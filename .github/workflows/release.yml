@@ -13,16 +13,20 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   release:
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # originally v7, v7.0.1
         with:
-          ref: ${{ inputs.version || github.ref }}
+          persist-credentials: false
+          ref: refs/tags/${{ inputs.version || github.ref_name }}
           fetch-depth: 0
 
       - name: Resolve and validate release version
@@ -52,7 +56,7 @@ jobs:
             }
           }
           if ($version -eq 'v2.0.0-rc.1') { throw 'Published RC.1 is immutable; do not rebuild or replace its assets.' }
-          git describe --exact-match --tags HEAD
+          if ((git describe --exact-match --tags HEAD) -cne $version) { throw "Tag identity mismatch" }
           if ($LASTEXITCODE) { throw 'Release must use an existing exact tag.' }
           "version=$version" >> $env:GITHUB_OUTPUT
           if ($version -match '-') { "prerelease=true" >> $env:GITHUB_OUTPUT } else { "prerelease=false" >> $env:GITHUB_OUTPUT }
@@ -131,18 +135,32 @@ jobs:
             ${{ steps.build.outputs.acceptance_path }}
           if-no-files-found: error
 
-      - name: Prepare GitHub release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60
+  publish:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          tag_name: ${{ steps.meta.outputs.version }}
-          name: Whinset ${{ steps.meta.outputs.version }}
-          body_path: docs/releases/${{ steps.meta.outputs.version }}.md
-          draft: false
-          prerelease: ${{ steps.meta.outputs.prerelease }}
-          make_latest: ${{ steps.meta.outputs.prerelease && 'false' || 'true' }}
-          fail_on_unmatched_files: true
-          files: |
-            ${{ steps.build.outputs.archive_path }}
-            ${{ steps.build.outputs.bootstrap_path }}
-            ${{ steps.build.outputs.sums_path }}
-            ${{ steps.build.outputs.acceptance_path }}
+          persist-credentials: false
+          ref: refs/tags/${{ needs.release.outputs.version }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: whinset-release-${{ needs.release.outputs.version }}
+          path: payload
+      - working-directory: payload
+        run: sha256sum -c SHA256SUMS.txt
+      - name: Publish a new verified Windows archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release.outputs.version }}
+          PRERELEASE: ${{ needs.release.outputs.prerelease }}
+        run: |
+          flags=()
+          if [[ "$PRERELEASE" == true ]]; then
+            flags+=(--prerelease --latest=false)
+          else
+            flags+=(--latest)
+          fi
+          gh release create "$VERSION" payload/* --verify-tag --title "Whinset $VERSION" --notes-file "docs/releases/$VERSION.md" "${flags[@]}"
