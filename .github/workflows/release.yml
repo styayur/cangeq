@@ -153,7 +153,7 @@ jobs:
         with:
           name: whinset-release-${{ needs.release.outputs.version }}
           path: payload
-      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+      - uses: styayur/pfgav/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
         with:
           phase: candidate
           directory: payload
@@ -181,7 +181,7 @@ jobs:
           path: payload
       - working-directory: payload
         run: sha256sum -c SHA256SUMS.txt
-      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+      - uses: styayur/pfgav/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
         with:
           phase: preflight
           directory: payload
@@ -202,7 +202,7 @@ jobs:
             flags+=(--latest)
           fi
           gh release create "$VERSION" payload/* --verify-tag --title "Whinset $VERSION" --notes-file "docs/releases/$VERSION.md" "${flags[@]}"
-      - uses: styayur/portfolio-governance/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+      - uses: styayur/pfgav/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
         with:
           phase: published
           directory: payload
