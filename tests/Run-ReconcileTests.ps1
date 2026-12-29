@@ -481,4 +481,7 @@ try {
     if(Microsoft.PowerShell.Management\Test-Path -LiteralPath $testRoot){Remove-Item -LiteralPath $testRoot -Recurse -Force}
 }
 Write-Output "$script:passed passed; $script:failed failed; Windows registry, installers, volumes and UAC NOT RUN"
-if($script:failed){exit 1}
+# A negative CLI fixture deliberately sets global LASTEXITCODE. When the suite
+# runs in-process, return the suite result, not the last simulated application code.
+if ($script:failed -or $script:passed -lt 30) { exit 1 }
+exit 0

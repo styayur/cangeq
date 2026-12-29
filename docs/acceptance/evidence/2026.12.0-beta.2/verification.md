@@ -35,3 +35,19 @@ Local Run-StewardInspect.ps1 -StressEntries 10000 generated ten thousand six-byt
 | PowerShell 7.7 | 10000 | 60000 | 363 | 207962112 | 210 | 6 |
 
 Long path fixture creation ran only on PowerShell 7. No million-entry performance claim. W1–W8 are NOT RUN. The separate package component test cannot establish a GUI installation, interactive UAC, Windows 11 clean machine acceptance or real recovery.
+
+### Extended evidence
+
+[Extended run 52523176812](https://github.com/styayur/cangeq/actions/runs/52523176812) on 3d4c869 completed the following before the newly included reconciliation suite leaked the negative fixture's exit code. The job failed even after 30 successful assertions. The fix checks the failure count and minimum 30 passes, then returns the suite exit code. Use the subsequent full run for the downstream hardening result.
+
+| Hosted Windows fixture | 5.1 | 7 |
+| --- | ---: | ---: |
+| Inventory, capacity and guards | 37 | 38 |
+| Projects and tasks, including revocation | 33 | 33 |
+| Drift and handoff | 41 | 41 |
+| Stewardship WPF controls | 108 | 108 |
+| Site identity | 8 | 8 |
+| Genesis plan / storage / workflow | 23 / 42 / 99 | 23 / 42 / 99 |
+| Setup / fresh setup | 41 / 15 | 41 / 15 |
+
+The child event observer detected its positive control. Neither engine launched a direct child during the measured inspect operation. No increase was seen in process-owned socket counts across eight samples on 5.1 and six on 7. Managed settings, output directory entries, PATH, selected overrides and Run/RunOnce values matched. This measures product behavior within a defined scope. No claim about whole-system writes or packet-level silence. The isolated Ubuntu job passed 14 guard and 7 runtime checks. Five native uv cases were NOT RUN because the runner had no uv.
