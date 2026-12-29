@@ -2,6 +2,12 @@
 
 旧版 `whinset` 命令与设置继续可用。参见[兼容矩阵](cangeq.md)。在解压目录或源码目录运行 `.\cangeq.ps1 help source-preflight` 查看[只读源码恢复预检](source-preflight.md)。该命令默认离线，跳过常规会话日志与安装初始化。
 
+## Stewardship · 仅适用于 v2026.12.0-beta.2
+
+[观察与容量](inspect-storage.md) · [项目与任务](projects-tasks.md) · [差异与重装交接](stewardship.md)
+
+在 PowerShell 中运行 `.\cangeq.ps1 help handoff` 查看参数。inspect、capacity、projects、tasks、snapshot、diff、reconcile、handoff 跳过会话日志、事件文件、安装器和提权。详细输出使用 -Json，退出 0 仍需检查证据。任务登记和推进会写本地状态。报告仅显式指定全路径新文件时创建。
+
 ## 工作空间
 
 `workspace inspect|plan|validate|apply|export|import|snapshot` 支持 `-Json`。无参数仅列盘，指定 `-BlueprintPath` 默认预览，显式执行另需 `-ExpectedReviewHash` 和 `-ConfirmCreate`。[完整示例和状态](workspace.md)

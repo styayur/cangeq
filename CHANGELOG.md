@@ -2,6 +2,11 @@
 
 本文件记录 cangeq 与 Whinset 的版本演进。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，新版本采用 [CalVer](docs/cangeq.md)；`2.x` 开发线以交付 ZIP 与各版本 `VALIDATION.md` 为准。
 
+## [2026.12.0-beta.2](docs/releases/v2026.12.0-beta.2.md) — Stewardship（预发布）
+
+- 从解压包运行离线环境观察、容量预算、多项目预检、任务复核、配置比较与 T0–T7 重装交接。新增独立 WPF 工作台和[当天操作单](docs/day-of.md)。
+- 保留 Genesis 单项目语义、WinGet 与部署契约。Whinset v2.6.0 仍为稳定推荐，未签名，W1–W8 单独跟踪。
+
 ## [2026.12.0-beta.1](docs/releases/v2026.12.0-beta.1.md) — Genesis（预发布）
 
 - Whinset 更名为 cangeq，定位为 Windows 工作站全生命周期管理工具。采用 UTC 日历版本 `YYYY.M.MICRO`。稳定版仍为 Whinset v2.6.0。

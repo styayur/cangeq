@@ -1,5 +1,6 @@
 ﻿#requires -Version 5.1
-# cangeq GUI (WPF view). Pure UI layer:
+param([switch]$Steward)
+# cangeq GUI (WPF view). Stewardship runs in its own unprivileged worker runspace.
 # - data shaping lives in ui/Whinset.Gui.Model.ps1 (pure, testable functions);
 # - all product behavior runs as CLI child processes (cangeq.ps1 plan/apply/cancel/doctor/storage/recover);
 # - every CLI call is asynchronous: the window never blocks, stale results are discarded,
@@ -34,6 +35,13 @@ $script:AniEncoding = [Text.Encoding]::Default
 $script:InstanceMutex = New-Object System.Threading.Mutex($false, 'Whinset.Gui.SingleInstance')
 if (-not $script:InstanceMutex.WaitOne(0)) {
     [Console]::Out.WriteLine('cangeq GUI is already running.')
+    exit 0
+}
+
+. (Join-Path $uiRoot 'Whinset.Gui.Steward.ps1')
+if ($Steward) {
+    try { [void](New-StewardWindow).ShowDialog() }
+    finally { $script:InstanceMutex.ReleaseMutex() }
     exit 0
 }
 
@@ -80,7 +88,7 @@ $xamlText = [IO.File]::ReadAllText((Join-Path $uiRoot 'Whinset.Gui.xaml'), (New-
 $window = [System.Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader ([xml]$xamlText)))
 
 $script:Ui = @{}
-foreach ($name in @('WorkspaceTab','WorkspacePanel','WorkspaceDrive','DiscoverBtn','WorkspaceRole','AddRoleBtn','RemoveRowBtn','ReadBlueprintBtn','WriteBlueprintBtn','SnapshotBtn','InitializeBtn','PreviewBtn','WorkspaceMessage','WorkspaceTree','WorkspaceGrid','SettingsTabs','PlanDetails','CopyBtn','ScanBtn','ScanText','LoadPresetBtn','SaveMineBtn','AddProfileBtn','ProfileBox','LanguageBtn','RecoveryNotice','InfoBtn','AdvancedBox','MainTabs','VersionText','EnvStatusText','StatusText','DoctorGrid','PackageGrid','SearchBox','FilterBox','EmptySelectText','SelectCountText','DefaultBtn','ClearSelBtn','ExportPresetBtn','NextToReviewBtn','ReviewBtn','NextToExecuteBtn','PlanInfoText','PlanGrid','BlockersText','StorageSummaryText','StorageTargetText','StorageIssueText','StorageReloadBtn','StorageValidateBtn','StorageSaveBtn','StorageRevertBtn','StorageDefaultsBtn','StorageDriveBox','StorageRerootBtn','StorageRoleBox','StoragePathBox','StorageApplyPathBtn','RootsGrid','DisksGrid','RefreshDrivesBtn','ImportBtn','ExportBtn','SettingsText','OpenSettingsFileBtn','StartBtn','CancelBtn','OpenRunFolderBtn','RunProgressBar','ExecSummaryText','ElevationBannerText','EventListBox','ResultBannerText','ResultSummaryText','ContractGrid','ResultDetailText','StatusRefreshBtn','RecoverInspectBtn','RecoverRefreshBtn','RecoverRetryBtn','RecoveryBannerText','RecoveryDetailText','PendingGrid','OpenRecoveryRunFolderBtn','ExportResultBtn','OpenResultRunFolderBtn')) {
+foreach ($name in @('StewardBtn','WorkspaceTab','WorkspacePanel','WorkspaceDrive','DiscoverBtn','WorkspaceRole','AddRoleBtn','RemoveRowBtn','ReadBlueprintBtn','WriteBlueprintBtn','SnapshotBtn','InitializeBtn','PreviewBtn','WorkspaceMessage','WorkspaceTree','WorkspaceGrid','SettingsTabs','PlanDetails','CopyBtn','ScanBtn','ScanText','LoadPresetBtn','SaveMineBtn','AddProfileBtn','ProfileBox','LanguageBtn','RecoveryNotice','InfoBtn','AdvancedBox','MainTabs','VersionText','EnvStatusText','StatusText','DoctorGrid','PackageGrid','SearchBox','FilterBox','EmptySelectText','SelectCountText','DefaultBtn','ClearSelBtn','ExportPresetBtn','NextToReviewBtn','ReviewBtn','NextToExecuteBtn','PlanInfoText','PlanGrid','BlockersText','StorageSummaryText','StorageTargetText','StorageIssueText','StorageReloadBtn','StorageValidateBtn','StorageSaveBtn','StorageRevertBtn','StorageDefaultsBtn','StorageDriveBox','StorageRerootBtn','StorageRoleBox','StoragePathBox','StorageApplyPathBtn','RootsGrid','DisksGrid','RefreshDrivesBtn','ImportBtn','ExportBtn','SettingsText','OpenSettingsFileBtn','StartBtn','CancelBtn','OpenRunFolderBtn','RunProgressBar','ExecSummaryText','ElevationBannerText','EventListBox','ResultBannerText','ResultSummaryText','ContractGrid','ResultDetailText','StatusRefreshBtn','RecoverInspectBtn','RecoverRefreshBtn','RecoverRetryBtn','RecoveryBannerText','RecoveryDetailText','PendingGrid','OpenRecoveryRunFolderBtn','ExportResultBtn','OpenResultRunFolderBtn')) {
     $script:Ui[$name] = $window.FindName($name)
     if ($null -eq $script:Ui[$name]) { throw "XAML control missing: $name" }
 }
@@ -829,6 +837,12 @@ function Set-PackageSelection([string[]]$Keys,[switch]$Append) {
     Update-SelectGrid
     Update-StartButtonState
 }
+
+$script:Ui.StewardBtn.Add_Click({
+    $deskView=New-StewardWindow -Chinese $script:Zh
+    $deskView.Owner=$window
+    [void]$deskView.ShowDialog()
+})
 
 $script:Ui.LanguageBtn.Add_Click({
     $script:Zh=!$script:Zh

@@ -2,7 +2,7 @@
 
 ## Supported version
 
-Security fixes target the current `main` branch. Stable Latest is `v2.6.0`. Genesis v2026.12.0-beta.1 and Whinset 3.x are unsigned prereleases. [W1–W8](https://github.com/styayur/cangeq/issues/44) remain outstanding. Historical assets remain immutable.
+Security fixes target the current `main` branch. Stable Latest is `v2.6.0`. Stewardship v2026.12.0-beta.2, Genesis v2026.12.0-beta.1 and Whinset 3.x are unsigned prereleases. [W1–W8](https://github.com/styayur/cangeq/issues/44) remain outstanding. Historical assets remain immutable.
 
 ## Report privately
 
@@ -15,6 +15,10 @@ Include the affected version, Windows/PowerShell/WinGet versions, exact command,
 ## Security-sensitive areas
 
 This project can install packages and, when explicitly requested, enable Windows features, modify user/machine environment values, configure WSL/Docker and execute installer/vendor tooling. Reports about command injection, plan tampering, path traversal, plan/nonce substitution, catalog substitution, checksum bypass, unsafe state handling, unintended system modification or UAC orchestration defects are in scope.
+
+## Private observation and handoff
+
+Stewardship runs before session startup. Inspect only authorized local directories. Use long paths outside junctions, shared write locations and synchronizing folders. Keep the selected roots and report parents stable while working. Changes during a scan can invalidate results. Inventory, task ledgers, snapshots and handoff files are sensitive plaintext. Use an access-restricted destination and retain an independently trusted digest. Never put secrets into notes. The checksum detects corruption and cannot identify the author. Imported observations cannot authorize elevation or deployment. Explicit project verification sends authorized public identifiers, refs and resolved commit IDs to GitHub. See [limits](docs/stewardship.md).
 
 ## Operating boundary
 

@@ -1,3 +1,9 @@
+# cangeq v2026.12.0-beta.2 — Stewardship
+
+[验收映射](docs/acceptance/evidence/2026.12.0-beta.2/verification.md) · [验收矩阵](docs/acceptance/windows-v2026.12.0-beta.2.json) · [交接边界](docs/stewardship.md)
+
+双引擎、解压包演练、浏览器与一次性真实安装分别计证。合成环境结果不代表真实重装。W1–W8 仍为 NOT RUN。下列内容为历史记录。
+
 # cangeq v2026.12.0-beta.1 — Genesis
 
 [双引擎验证及未测清单](docs/acceptance/evidence/2026.12.0-beta.1/verification.md) · [验收矩阵](docs/acceptance/windows-v2026.12.0-beta.1.json) · [升级说明](docs/cangeq.md)

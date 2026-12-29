@@ -11,7 +11,7 @@ param(
     [ArgumentCompleter({
         param($commandName,$parameterName,$wordToComplete,$commandAst,$fakeBoundParameters)
         $word = if ($null -eq $wordToComplete) { '' } else { [string]$wordToComplete }
-        foreach ($candidate in @('help','plan','apply','status','doctor','resolve','recover','storage','workspace','install-cli','version','foundation','update','genesis','migration','cancel','contract','source-preflight')) {
+        foreach ($candidate in @('help','plan','apply','status','doctor','resolve','recover','storage','workspace','install-cli','version','foundation','update','genesis','migration','cancel','contract','source-preflight','inspect','capacity','projects','tasks','snapshot','diff','reconcile','handoff')) {
             if (-not $word -or $candidate -like "$word*") { [System.Management.Automation.CompletionResult]::new($candidate,$candidate,[System.Management.Automation.CompletionResultType]::ParameterValue,$candidate) }
         }
     })]
@@ -119,6 +119,11 @@ param(
     [string]$Drive = '',
     [string]$Role = '',
     [switch]$ConfirmCreate,
+    [string]$Root, [string]$InputPath, [string]$Before, [string]$After,
+    [string]$StatePath, [string]$Id, [string]$Filter, [string]$Scenario,
+    [string]$ProjectsPath, [string]$Checkpoint, [string]$ReviewPath,
+    [int]$MaxDepth, [int]$MaxEntries, [int]$MaxSeconds, [string]$CancelPath,
+    [switch]$Share,
     [Alias('?')][switch]$Help
 )
 $ErrorActionPreference = 'Stop'
@@ -126,6 +131,11 @@ $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding($false)
 $cliArguments=@{}
 foreach ($name in $PSBoundParameters.Keys) { $cliArguments[$name]=$PSBoundParameters[$name] }
+if ($Command -in @('inspect','capacity','projects','tasks','snapshot','diff','reconcile','handoff') -or ($Command -eq 'help' -and $Topic -in @('inspect','capacity','projects','tasks','snapshot','diff','reconcile','handoff'))) {
+    . (Join-Path $PSScriptRoot 'scripts\Steward.ps1')
+    Invoke-StewardCli $cliArguments
+    exit $LASTEXITCODE
+}
 # No module import, session log, inventory or environment setup for this observer.
 if ($Command -eq 'source-preflight') {
     if ($Help) {

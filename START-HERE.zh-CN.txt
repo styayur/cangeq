@@ -1,7 +1,7 @@
-﻿cangeq v2026.12.0-beta.1 — Genesis（预发布，未签名）
+﻿cangeq v2026.12.0-beta.2 — Stewardship（预发布，未签名）
 
-1. 对照本次发行的 SHA256SUMS.txt 核验 ZIP，再完整解压到非系统盘的新目录，例如 D:\setup\cangeq-2026.12.0-beta.1。
-2. 双击 Run.bat。仅初始化目录时请直接打开 cangeq-GUI.cmd → 设置 → 工作空间，详见 docs/workspace.md。
+1. 对照本次发行的 SHA256SUMS.txt 核验 ZIP，再完整解压到非系统盘的新目录，例如 D:\setup\cangeq-2026.12.0-beta.2。
+2. 重装交接先读 docs/day-of.md。在解压目录运行 .\cangeq.ps1 inspect storage。仅部署软件时双击 Run.bat。仅初始化目录时请直接打开 cangeq-GUI.cmd → 设置 → 工作空间，详见 docs/workspace.md。
 3. 按回车安装 / 整理当前选择；输入 2 可自选软件；输入 3 可查看日志。
 4. 需要管理员权限时，按 Windows 的 UAC 提示授权。
 5. 预发布图形界面：双击 cangeq-GUI.cmd（普通权限运行，仅存在于包含 ui/ 的版本；详情见 docs/gui.md）。

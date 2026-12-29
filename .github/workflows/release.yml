@@ -81,6 +81,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-SourcePreflightTests.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-StewardInspect.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-StewardProjects.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-StewardReview.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-StewardGui.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-Tests.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-WhinsetTests.ps1
@@ -106,6 +114,14 @@ jobs:
           ./tests/Run-CangeqTests.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-SourcePreflightTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-StewardInspect.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-StewardProjects.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-StewardReview.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-StewardGui.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-Tests.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -141,6 +157,10 @@ jobs:
           if ($result.ArchiveSha256 -cne $again.ArchiveSha256) { throw 'Release is not reproducible.' }
           if ($result.BootstrapSha256 -cne $again.BootstrapSha256 -or
               [IO.File]::ReadAllText($result.SumsPath) -cne [IO.File]::ReadAllText($again.SumsPath)) { throw 'Detached assets differ.' }
+          ./tests/Run-StewardBundle.ps1 -Archive $result.ArchivePath -Hosted
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tests/website.cjs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           "archive_path=$($result.ArchivePath)" >> $env:GITHUB_OUTPUT
           "archive_name=$(Split-Path $result.ArchivePath -Leaf)" >> $env:GITHUB_OUTPUT
           "bootstrap_path=$($result.BootstrapPath)" >> $env:GITHUB_OUTPUT
@@ -236,8 +256,43 @@ jobs:
           fi
           title="cangeq $VERSION"
           if [[ "$VERSION" == v2026.12.0-beta.1 ]]; then title+=" — Genesis"; fi
+          if [[ "$VERSION" == v2026.12.0-beta.2 ]]; then title+=" — Stewardship"; fi
           gh release create "$VERSION" payload/* --verify-tag --title "$title" --notes-file "docs/releases/$VERSION.md" "${flags[@]}"
       - name: Verify published payload and exact producer identity
         run: python3 -I -B .github/scripts/verify_release.py published
         env:
           GH_TOKEN: ${{ github.token }}
+
+  public-zip:
+    needs: [release, publish]
+    if: contains(needs.release.outputs.version, '-beta.') && needs.release.outputs.prerelease == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - name: Download public ZIP without credentials
+        shell: pwsh
+        env:
+          TAG: ${{ needs.release.outputs.version }}
+        run: |
+          $archive = "cangeq-$env:TAG-windows.zip"
+          curl.exe -q -fsSL --retry 5 --retry-all-errors --proto '=https' --output $archive "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:TAG/$archive"
+          if ($LASTEXITCODE) { throw 'Public ZIP unavailable.' }
+      - name: Verify attested producer before opening the ZIP
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release.outputs.version }}
+        run: |
+          gh attestation verify "cangeq-$env:TAG-windows.zip" --repo $env:GITHUB_REPOSITORY --signer-workflow "$env:GITHUB_REPOSITORY/.github/workflows/release.yml" --source-digest $env:GITHUB_SHA --source-ref $env:GITHUB_REF
+          if ($LASTEXITCODE) { throw 'Unverified release.' }
+      - name: Start from the public ZIP on a fresh Windows runner without a source checkout
+        shell: powershell
+        env:
+          TAG: ${{ needs.release.outputs.version }}
+        run: |
+          $file = (Get-Item "cangeq-$env:TAG-windows.zip").FullName
+          Expand-Archive -LiteralPath $file -DestinationPath unpacked
+          ./unpacked/tests/Run-StewardBundle.ps1 -Archive $file -Hosted

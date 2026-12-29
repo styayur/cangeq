@@ -1,6 +1,25 @@
 # cangeq GUI
 
-Topology 新增 **设置 → 工作空间**。[目录蓝图与快照 / Workspace guide](workspace.md)。软件选择与目录预览各自确认。
+## Stewardship 重装准备
+
+解压 Stewardship Beta 后，用普通账户在解压目录执行 `.\cangeq-GUI.cmd -Steward`，可直接打开交接工具。此入口避开常规部署界面的启动扫描、会话日志和安装器初始化。若已打开部署界面，点顶栏 **重装准备** 进入相同窗口。两种入口共用单实例锁。部署界面原有的环境检测会继续运行。
+
+在“工作空间”下拉框选择一类检查，再选操作。按 **i** 展开随包的离线指南，再按一次回到证据。表格支持列排序。输入关键词筛选名称、状态和建议。按 Tab 移动焦点，回车或双击结果行展开证据，选中文本后按 Ctrl+C 复制完整路径。切换语言保留输入与结果，技术标识和原始证据保留原文。
+
+| 工作空间 | 实际操作 |
+| --- | --- |
+| 环境观察 | 选择“环境快照”，给出新建报告 JSON 的完整路径，保存 T0。勾选“仅输出脱敏摘要”时不能用作基线。 |
+| 空间分析 | 指定健康目录或一份范围清单，按需限制深度、条目和秒数。取消扫描会保留已观察范围和未覆盖项。用两次同口径报告比较变化，或输入[独立预算](inspect-storage.md)。 |
+| 项目源码 | 先按目录发现项目。正式复核使用指定目标与必要输入的项目清单，查看待发增量。核验公开目标仅在勾选联网时向 GitHub 请求证据。 |
+| 任务复核 | 输入[任务说明与状态路径](projects-tasks.md)。登记或确认下一步会先要求确认。执行退役预览，检查独有交付物和其他引用者。仅在明确公开授权时允许联网。 |
+| 配置漂移 | 比较两个私有快照，或对照期望配置。对照时不填写快照路径会现场观察。结果仅作建议。 |
+| 重装交接 | 使用旧机基线，选择仅系统卷或整个系统物理盘。评估影响后导出私有交接包。导入时核对身份和未决项。每个检查点使用独立观察与新输出路径，按[操作单](day-of.md)继续。 |
+
+报告路径可留空，仅导出交接包和记录阶段时必填。使用已有目录、完整路径和新的 `.json` 文件名，避开检查范围。任务状态另行管理。提交写入后请等待完成。若显示 Partial、Unknown 或错误，先核对权限、卷和路径，再缩小范围重试。请保留原始文件，退出时关闭窗口。工具不删除文件，不能证明已备份或允许擦除。
+
+## 软件部署与目录蓝图
+
+**设置 → 工作空间** 仍用于目录初始化。[目录蓝图与快照 / Workspace guide](workspace.md)。软件选择与目录预览各自确认。
 
 Windows 11 上将完整 ZIP 解压到独立文件夹，以普通用户双击 `cangeq-GUI.cmd`（旧入口 `Whinset-GUI.cmd` 仍可用）。默认跟随 Windows 界面语言，右上角可切换本次会话语言。按 Tab 移动焦点、空格勾选、Ctrl+Tab 切换标签。点 i 查看说明。
 
@@ -14,5 +33,11 @@ Windows 11 上将完整 ZIP 解压到独立文件夹，以普通用户双击 `ca
 软件预设只包含 `{"SchemaVersion":1,"Packages":["Git","uv"]}`。导入替换勾选，不执行。个人预设使用启动时 GUI 设置路径旁的 `my-environment.json`，完整机器配置仍通过设置导入导出。beta.2 旧式预设含 Storage，是完整配置，导入前请核对磁盘。
 
 ## English
+
+For Stewardship, run `.\cangeq-GUI.cmd -Steward` from the extracted folder to bypass deployment startup checks. Alternatively, choose **Stewardship** from the main window. Press **i** for local input formats. Choose Observation for a private baseline, Capacity for a bounded scan, Projects and Tasks for changes and retirements, Changes for drift, and Reinstallation for an impact assessment, export or checkpoint. Select a row and press Enter to inspect evidence. Ctrl+C copies selected text. Review incomplete results before retrying.
+
+Explicit task registration and advancement update the chosen ledger after confirmation. Allow online access only for approved public projects. Use a new absolute JSON path outside the scanned roots for reports. Export and record require a new file. An independent backup remains essential. [Handoff guide](stewardship.md) · [Day-of checklist](day-of.md)
+
+### Deployment
 
 Start `cangeq-GUI.cmd` as a standard user. Add profiles or select Custom to clear. Save as mine stores a separate selection. Import only changes checkboxes. Review automatically probes again. Check locations and warnings, continue and confirm deployment. Results distinguish verification from installer exit. Copy diagnostics includes counts, exit code and restart flag only. Settings contains environment checks, recovery, storage and full configuration. After an upgrade generate a new plan. [CLI](cli.md) · [Contracts](interface-contract.md) · [History](../CHANGELOG.md)

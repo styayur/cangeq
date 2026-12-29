@@ -4,7 +4,7 @@
 
 Check which source files still need a backup before reinstalling Windows 11. On a new PC, review software and developer tools, reuse verified installations and create missing folders on the drives you choose.
 
-[Website](https://styayur.github.io/cangeq/) · [简体中文](README.zh-CN.md) · [Migration guide](docs/cangeq.md) · [Release notes](docs/releases/v2026.12.0-beta.1.md) · [Change history](CHANGELOG.md)
+[Website](https://styayur.github.io/cangeq/) · [简体中文](README.zh-CN.md) · [Migration guide](docs/cangeq.md) · [Release notes](docs/releases/v2026.12.0-beta.2.md) · [Change history](CHANGELOG.md)
 
 ## Choose a version
 
@@ -14,6 +14,10 @@ Check which source files still need a backup before reinstalling Windows 11. On 
 | [cangeq v2026.12.0-beta.1 · Genesis](https://github.com/styayur/cangeq/releases/tag/v2026.12.0-beta.1) | Try source preflight, the GUI and workspace layouts. | `cangeq-v2026.12.0-beta.1-windows.zip` |
 
 Genesis is an **unsigned prerelease**. [Real deployment checks W1–W8](https://github.com/styayur/cangeq/issues/44) remain open. Compare the archive's SHA-256 with its entry in `SHA256SUMS.txt` before extracting it into a new folder. Keep the old version and back up your settings. [Verification instructions](docs/bootstrap.md)
+
+## Stewardship · v2026.12.0-beta.2
+
+For this unsigned Beta only, extract the ZIP and run `.\cangeq.ps1 inspect storage` or `.\cangeq-GUI.cmd -Steward` in standard PowerShell. Check [capacity](docs/inspect-storage.md), review [pending source and finished tasks](docs/projects-tasks.md) and [compare settings and prepare a handoff](docs/stewardship.md). Offline by default. No automatic deletion. Read the [day sheet](docs/day-of.md) and verify backups independently.
 
 ## Check your source before reinstalling
 

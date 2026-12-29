@@ -12,8 +12,6 @@
 <meta property="og:url" content="https://styayur.github.io/cangeq/">
 <meta property="og:title" content="cangeq · Windows Workstation Lifecycle Management">
 <meta property="og:description" content="Plan software deployment and workspace folders on Windows 11. Check Git projects before reinstalling.">
-<meta property="og:image" content="https://styayur.github.io/cangeq/docs/assets/cangeq-web.png">
-<meta property="og:image:alt" content="cangeq · Genesis software deployment example">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23255b50' rx='6'/%3E%3Cpath d='M24 7H7v18h17M13 13l3 3-3 3m6 0h4' stroke='white' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
 <title>cangeq · Windows 工作站全生命周期管理工具</title>
 <style>
@@ -45,8 +43,8 @@ h1[lang=zh-CN]{line-height:1.32;letter-spacing:0}
 h2{font-size:clamp(24px,3vw,32px);letter-spacing:-.02em}
 h3{font-size:20px}
 p{color:var(--muted);max-width:62ch;margin:14px 0}
-.hero,.split{display:grid;grid-template-columns:1fr 1fr;gap:7%;align-items:center}
-.hero{padding:82px 0}
+.hero,.split{display:grid;grid-template-columns:1fr 1.1fr;gap:6%;align-items:center}
+.hero{padding:56px 0}
 .hero>*,.split>*{min-width:0}
 .intro p{font-size:18px;margin:22px 0 28px}
 .primary{display:inline-flex;gap:8px;align-items:center;background:var(--accent);color:white;font-weight:600;padding:11px 18px;border-radius:7px;text-decoration:none}
@@ -55,20 +53,21 @@ p{color:var(--muted);max-width:62ch;margin:14px 0}
 small,.caption,footer{color:var(--muted);font-size:14px}
 small{display:block;margin-top:14px}
 .demo{background:white;border:1px solid #c6d6cd;border-radius:12px;box-shadow:0 12px 32px #1d322e09;overflow:hidden}
-.caption{display:flex;align-items:center;gap:9px;padding:15px 24px;background:var(--tint)}
-.caption svg{margin-right:auto}
-.info{display:inline-grid;place-items:center;border:1px solid currentColor;border-radius:50%;width:20px;height:20px;font:italic bold 14px Georgia,serif}
-.tabs{padding:0 24px;border-bottom:1px solid var(--line);display:flex;gap:24px}
-.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 2px;color:var(--muted)}
+.caption{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 22px;background:var(--tint)}
+.caption strong{color:var(--ink);font-weight:600;font-size:16px}
+.caption small{margin:0}
+select{font:inherit;color:var(--ink);background:white;border:1px solid #8ba69b;border-radius:5px;padding:7px;min-height:42px}
+.tabs{padding:0 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:12px 5px;color:var(--muted)}
 .tabs [aria-pressed=true]{color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
-.example{padding:10px 24px 16px}
-.example div{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
-.example div:before{content:"";width:8px;height:8px;border:2px solid #567a70;border-radius:50%;flex-shrink:0}
-.example div:first-child:before{background:#567a70}
-.example div:last-of-type:before{border-color:#94642b}
-.example span{margin-left:auto;color:var(--accent);font-size:14px}
-.example div:last-of-type span{color:#815323}
+.example{padding:8px 22px 14px}
+.example div{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);position:relative;font-weight:500}
+.example div:after{content:"";position:absolute;bottom:-1px;width:var(--fill,0%);height:3px;background:#418373}
+.example span{color:var(--accent);font-size:14px;text-align:right}
+.example div:last-of-type:after{background:#a77832}
 .example p{margin-bottom:0;font-size:15px;min-height:3.3em}
+.action{background:white;padding-top:4px;padding-bottom:18px}
+#next{min-height:44px;border-color:var(--accent);font-weight:600}
 code{font: .94em/1.55 Consolas,monospace;color:var(--ink)}
 .release{display:grid;grid-template-columns:1fr 1.25fr auto;gap:36px;align-items:center;padding:24px 0}
 .release+.release{border-top:1px solid var(--line)}
@@ -88,7 +87,6 @@ footer{padding:26px 0 50px;gap:12px 22px}
 footer strong{margin-right:auto;color:var(--ink)}
 @media(max-width:960px){
  .hero{gap:4%}.release{grid-template-columns:1fr 1.3fr;gap:16px}.release .row{grid-column:2}
- .tabs{gap:16px}
 }
 @media(max-width:800px){
  header{gap:10px 18px;padding:14px 0}
@@ -97,10 +95,10 @@ footer strong{margin-right:auto;color:var(--ink)}
  .release{gap:12px}.release .row{grid-column:1}
  .hero,section{padding:34px 0}
  .intro p{font-size:16px;margin:16px 0 20px}.demo{max-width:520px}
- .tabs,.example,.caption{padding-inline:16px}.tabs{gap:12px;font-size:15px}
+ .tabs,.example,.caption{padding-inline:16px}.tabs{font-size:15px}
  .example p{min-height:0}.example div{gap:8px}
 }
-@media(max-width:400px){nav{font-size:14px;gap:6px}.row{gap:12px}.primary{padding:10px 12px}.tabs{font-size:14px;gap:10px}.example{font-size:14px}.example span{font-size:13px}}
+@media(max-width:400px){nav{font-size:14px;gap:6px}.row{gap:12px}.primary{padding:10px 12px}.tabs{font-size:14px;gap:3px}.tabs button{padding:11px 1px}.tabs,.example,.caption{padding-inline:12px}.example{font-size:14px}.example span{font-size:13px}}
 </style>
 </head>
 <body>
@@ -120,49 +118,34 @@ cangeq</a>
 <main id="main">
 <section class="hero">
 <div class="intro">
-<h1 lang="zh-CN">Windows 工作站<br>全生命周期管理工具</h1>
-<h1 lang="en">Windows Workstation Lifecycle Management</h1>
-<p lang="zh-CN">新装 Windows 11 后，检查已有软件，按需补齐开发工具，规划工作目录。下次重装前，先核对还有哪些源码只保存在本机。</p>
-<p lang="en">Set up a Windows 11 PC, keep existing software, add missing development tools and plan your folders. Before reinstalling, check which source changes may still be local.</p>
+<h1 lang="zh-CN">重装 Windows 前，<br>看清该保留什么</h1>
+<h1 lang="en">Know what to keep before reinstalling Windows</h1>
+<p lang="zh-CN">核对本地源码、任务成果和备份缺口。新机就绪后，按需补齐开发工具，复查工作目录与配置。</p>
+<p lang="en">Find local changes and missing backups. After setup, review development tools, folders and settings on your new PC.</p>
 <div class="row">
 <a class="primary" href="#downloads"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 1v11m-5-5 5 5 5-5M2 13v3h14v-3"/></svg><span lang="zh-CN">选择下载版本</span><span lang="en">Choose a release</span></a>
 <a href="#start"><span lang="zh-CN">快速开始</span><span lang="en">Quick start</span> ↓</a>
 </div>
-<small lang="zh-CN">原名 Whinset · 稳定版 v2.6.0 · Genesis 为实验性 Beta</small>
-<small lang="en">Formerly Whinset · Stable v2.6.0 · Genesis is an experimental beta</small>
+<small lang="zh-CN">Windows 11 · 日常装机推荐 Whinset v2.6.0</small>
+<small lang="en">Windows 11 · Whinset v2.6.0 recommended for everyday setup</small>
 </div>
 <div class="demo">
 <div class="caption">
-<svg width="24" height="19" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1" y="1" width="22" height="13" rx="2"/><path d="M12 14v4M6 18h12"/></svg>
-<span lang="zh-CN">Genesis 示例 · 不读取本机数据</span><span lang="en">Genesis example · No device access</span>
-<a class="info" href="#guide" title="使用手册 / Guides" aria-label="使用手册 / Guides">i</a>
+<strong lang="zh-CN">工作站演练</strong><strong lang="en">Test workstation</strong>
+<select id="sample" aria-label="示例场景 / Sample scenario"></select>
 </div>
 <div class="tabs">
-<button type="button" aria-controls="software" aria-pressed="true"><span lang="zh-CN">软件部署</span><span lang="en">Software</span></button>
-<button type="button" aria-controls="workspace" aria-pressed="false"><span lang="zh-CN">工作空间</span><span lang="en">Workspace</span></button>
-<button type="button" aria-controls="source" aria-pressed="false"><span lang="zh-CN">源码预检</span><span lang="en">Source check</span></button>
+<button aria-pressed="true" aria-controls="example"><span lang="zh-CN">空间</span><span lang="en">Space</span></button>
+<button aria-pressed="false" aria-controls="example"><span lang="zh-CN">源码</span><span lang="en">Source</span></button>
+<button aria-pressed="false" aria-controls="example"><span lang="zh-CN">任务</span><span lang="en">Tasks</span></button>
+<button aria-pressed="false" aria-controls="example"><span lang="zh-CN">交接</span><span lang="en">Handoff</span></button>
 </div>
-<div class="example" id="software">
-<div>Git <span lang="zh-CN">复用已有安装</span><span lang="en">Keep installed</span></div>
-<div>Visual Studio Code <span lang="zh-CN">待安装</span><span lang="en">Install</span></div>
-<div>PowerShell 7 <span lang="zh-CN">需确认权限</span><span lang="en">Review permissions</span></div>
-<p lang="zh-CN">叠加软件预设，核对安装位置、权限和协议。支持自选路径的软件优先安装在非系统盘。</p>
-<p lang="en">Combine presets and review locations, permissions and terms. Install on a non-system drive where supported.</p>
+<div class="example" id="example" aria-live="polite"></div>
+<div class="caption action">
+<small lang="zh-CN">合成示例 · 不访问本机</small><small lang="en">Sample data · No device access</small>
+<button id="next"></button>
 </div>
-<div class="example" id="workspace" hidden>
-<div><code>D:\apps\tools</code><span lang="zh-CN">已存在</span><span lang="en">Already exists</span></div>
-<div><code>D:\work\projects</code><span lang="zh-CN">待创建</span><span lang="en">Create folder</span></div>
-<div><code>F:\archive</code><span lang="zh-CN">可选卷离线</span><span lang="en">Optional drive offline</span></div>
-<p lang="zh-CN">选择卷和目录布局，预览并确认后只创建缺少的目录。不会移动文件或更改分区。</p>
-<p lang="en">Choose a volume and preview its layout. Confirmation creates missing folders only. Files and partitions stay in place.</p>
-</div>
-<div class="example" id="source" hidden>
-<div><code>sample / main</code><span lang="zh-CN">离线检查</span><span lang="en">Offline check</span></div>
-<div><code>src/app.ps1</code><span lang="zh-CN">未跟踪</span><span lang="en">Untracked</span></div>
-<div><code>PendingDelta</code><span lang="zh-CN">需核对本地改动</span><span lang="en">Review local changes</span></div>
-<p lang="zh-CN">只读检查单个 Git 工作树。离线结果无法证明远端副本完整，重装前需独立恢复并验证。</p>
-<p lang="en">Inspect one Git worktree without changing it. An offline result cannot verify a remote copy. Test restoration separately.</p>
-</div>
+<noscript>启用 JavaScript 体验示例。Enable JavaScript to try the demo.</noscript>
 </div>
 </section>
 <section id="downloads">
@@ -174,20 +157,26 @@ cangeq</a>
 <div class="row"><a id="stable-zip" class="download" href="https://github.com/styayur/cangeq/releases/download/v2.6.0/Whinset-v2.6.0.zip"><span lang="zh-CN">稳定版 ZIP</span><span lang="en">Stable ZIP</span> ↓</a>
 <a id="stable-hash" href="https://github.com/styayur/cangeq/releases/download/v2.6.0/SHA256SUMS.txt" aria-label="Whinset v2.6.0 SHA-256">SHA-256</a></div>
 </div>
+<div class="release" id="stewardship" data-version="v2026.12.0-beta.2">
+<div><h3>Stewardship Beta</h3><small>v2026.12.0-beta.2</small></div>
+<p lang="zh-CN">核对项目、任务和重装交接清单。未签名预发布版，<a href="https://github.com/styayur/cangeq/issues/44">实机验收仍未完成</a>。您自行备份和重装 Windows。</p>
+<p lang="en">Review projects, tasks and handoff records. Unsigned prerelease with <a href="https://github.com/styayur/cangeq/issues/44">open checks</a>. Back up and reinstall Windows yourself.</p>
+<div class="row" id="stewardship-state"><span lang="zh-CN">候选版 · 暂无下载</span><span lang="en">Candidate · No download yet</span></div>
+</div>
 <div class="release" id="preview">
-<div><h3><a href="https://github.com/styayur/cangeq/releases/tag/v2026.12.0-beta.1">cangeq · Genesis Beta</a></h3><small>v2026.12.0-beta.1</small></div>
+<div><h3><a href="https://github.com/styayur/cangeq/releases/tag/v2026.12.0-beta.1">Genesis <span lang="zh-CN">历史版</span><span lang="en">Archive</span></a></h3><small>v2026.12.0-beta.1</small></div>
 <p lang="zh-CN">试用图形界面、目录蓝图和只读源码预检。无 Authenticode 签名，<a href="https://github.com/styayur/cangeq/issues/44">W1–W8 实机与专项验收</a>尚未执行。</p>
 <p lang="en">Explore the GUI, workspace blueprints and read-only source preflight. No Authenticode signature. <a href="https://github.com/styayur/cangeq/issues/44">W1–W8 acceptance checks</a> remain untested.</p>
-<div class="row"><a id="beta-zip" class="download" href="https://github.com/styayur/cangeq/releases/download/v2026.12.0-beta.1/cangeq-v2026.12.0-beta.1-windows.zip">Beta ZIP ↓</a>
-<a id="beta-hash" href="https://github.com/styayur/cangeq/releases/download/v2026.12.0-beta.1/SHA256SUMS.txt" aria-label="Genesis Beta SHA-256">SHA-256</a></div>
+<div class="row"><a id="genesis-zip" class="download" href="https://github.com/styayur/cangeq/releases/download/v2026.12.0-beta.1/cangeq-v2026.12.0-beta.1-windows.zip">Genesis ZIP ↓</a>
+<a id="genesis-hash" href="https://github.com/styayur/cangeq/releases/download/v2026.12.0-beta.1/SHA256SUMS.txt" aria-label="Genesis Beta SHA-256">SHA-256</a></div>
 </div>
 <small lang="zh-CN">以 <a href="https://github.com/styayur/cangeq/releases">GitHub 发行页</a>为准。解压前，在下载目录运行 <code>Get-FileHash .\文件名.zip</code>，对照同一版本的 <code>SHA256SUMS.txt</code>。摘要不符请停止。</small>
 <small lang="en">Check the <a href="https://github.com/styayur/cangeq/releases">GitHub releases</a>. Before extracting, run <code>Get-FileHash .\filename.zip</code> with the downloaded filename. Stop if the digest differs from that version’s <code>SHA256SUMS.txt</code>.</small>
 </section>
 <section id="start">
 <h2 lang="zh-CN">快速开始</h2><h2 lang="en">Quick start</h2>
-<p lang="zh-CN">先备份重要资料。完成 Windows 11 初始化，准备 Windows PowerShell 5.1、WinGet 1.8 或更新版本、网络和一块长期可用的非系统 NTFS 卷。</p>
-<p lang="en">Back up important files first. Finish Windows 11 setup and have Windows PowerShell 5.1, WinGet 1.8 or later, an internet connection and a persistent non-system NTFS drive ready.</p>
+<p lang="zh-CN">先备份重要资料。新机部署软件需完成 Windows 11 初始化，并准备 Windows PowerShell 5.1、WinGet 1.8 或更新版本、网络和一块长期可用的非系统 NTFS 卷。</p>
+<p lang="en">Back up important files first. For software deployment, finish Windows 11 setup and have Windows PowerShell 5.1, WinGet 1.8 or later, an internet connection and a persistent non-system NTFS drive ready.</p>
 <div class="split">
 <div>
 <h3 lang="zh-CN">用稳定版初始化新电脑</h3><h3 lang="en">Set up a new PC with Stable</h3>
@@ -203,16 +192,16 @@ cangeq</a>
 </ol>
 </div>
 <div>
-<h3 lang="zh-CN">单独试用 Genesis Beta</h3><h3 lang="en">Try Genesis Beta separately</h3>
+<h3 lang="zh-CN">用 Stewardship Beta 准备交接</h3><h3 lang="en">Prepare with Stewardship Beta</h3>
 <ol lang="zh-CN">
-<li>解压到新目录。以普通用户打开 <code>cangeq-GUI.cmd</code>，选择软件并审阅计划。确认部署会接受协议并开始安装。</li>
-<li>在“设置 → 工作空间”中预览目录。创建目录需要单独确认。</li>
-<li>核对源码时，在解压目录打开 PowerShell，按<a href="https://github.com/styayur/cangeq/blob/main/docs/source-preflight.md">只读预检指南</a>指定 Git 项目和目标引用。</li>
+<li>仅适用于 Stewardship。完整解压后，在该目录打开 PowerShell，运行 <code>.\cangeq.ps1 inspect storage</code> 核对卷身份。</li>
+<li>运行 <code>.\cangeq-GUI.cmd -Steward</code>。先保存环境快照，选择健康目录，再复核待发增量。</li>
+<li>从“重装交接”导出私有清单。先验证独立备份，再按<a href="https://github.com/styayur/cangeq/blob/main/docs/stewardship.md">离线手册</a>逐项核对。</li>
 </ol>
 <ol lang="en">
-<li>Extract into a new folder. Open <code>cangeq-GUI.cmd</code> as a standard user. Select tools and review the plan. Confirming deployment accepts terms and starts installation.</li>
-<li>Preview folders under Settings → Workspace. Creating folders requires separate confirmation.</li>
-<li>For Git projects, open PowerShell in the extracted folder. Follow the <a href="https://github.com/styayur/cangeq/blob/main/docs/source-preflight.md">read-only preflight guide</a> to choose a worktree and target ref.</li>
+<li>Stewardship only. Extract into a new folder. Open PowerShell there and run <code>.\cangeq.ps1 inspect storage</code> to check volume identities.</li>
+<li>Run <code>.\cangeq-GUI.cmd -Steward</code>. Save a snapshot, choose a healthy folder and review pending changes.</li>
+<li>Export a private handoff under Reinstallation. Verify independent backups and follow the <a href="https://github.com/styayur/cangeq/blob/main/docs/stewardship.md">offline guide</a>.</li>
 </ol>
 </div>
 </div>
@@ -230,8 +219,14 @@ cangeq</a>
 <a href="https://github.com/styayur/cangeq/blob/main/docs/cli.md">CLI</a>
 <a href="https://github.com/styayur/cangeq/blob/main/docs/workspace.md"><span lang="zh-CN">工作空间</span><span lang="en">Workspace</span></a>
 <a href="https://github.com/styayur/cangeq/blob/main/VALIDATION.md"><span lang="zh-CN">验收记录</span><span lang="en">Validation</span></a></p>
-<small lang="zh-CN">历史界面截图</small><small lang="en">Screenshots from previous releases</small>
-<div class="row"><a href="./docs/assets/gui-habitation.png">Habitation</a><a href="./docs/assets/gui-topology.png">Topology</a></div>
+<details>
+<summary><span lang="zh-CN">在 Beta 中预览软件选择</span><span lang="en">Preview software in the beta</span></summary>
+<p><span lang="zh-CN">以轻量编辑器为例，预览安装来源与身份。</span><span lang="en">Review the source and identity of a text editor.</span></p>
+<p data-package="Notepad3" data-id="Rizonesoft.Notepad3" data-source="winget">Notepad3 · <code>Rizonesoft.Notepad3</code> · winget</p>
+<code>.\cangeq.ps1 plan -Package Notepad3 -Offline -Json</code>
+<p lang="zh-CN">此预览会写会话日志。确认部署前须联网重新核验。</p>
+<p lang="en">This preview writes a session log. Check again online before confirming deployment.</p>
+</details>
 </div>
 <div>
 <details open>
@@ -246,8 +241,8 @@ cangeq</a>
 </details>
 <details>
 <summary><span lang="zh-CN">预检能证明可以重装吗？</span><span lang="en">Can preflight confirm it’s safe to reinstall?</span></summary>
-<p lang="zh-CN">不能。<code>source-preflight</code> 默认离线。显式联网时只比对指定公开提交的归档。请在独立介质恢复源码、依赖和重要数据并验证构建。完整自动恢复与 Agent 自动治理仍是未来方向。</p>
-<p lang="en">No. <code>source-preflight</code> works offline by default. Optional online checks compare a specified public commit archive. Restore code, dependencies and important data on independent media and verify a build. Full automatic restoration and autonomous agent management remain future work.</p>
+<p lang="zh-CN">不能。<code>source-preflight</code> 默认离线。显式联网时只比对指定公开提交的归档。请在独立介质恢复源码、依赖和重要数据并验证构建。无需授权清理或迁移。</p>
+<p lang="en">No. <code>source-preflight</code> works offline by default. Optional online checks compare a specified public commit archive. Restore code, dependencies and important data on independent media and verify a build. No cleanup or migration is authorized by the report.</p>
 </details>
 </div>
 </div>
@@ -278,15 +273,83 @@ locale.addEventListener('click', () => {
     history.replaceState(null, '', next);
   }
 });
-const tabs = document.querySelectorAll('.tabs button');
-for (const button of tabs) {
-  button.addEventListener('click', () => {
-    for (const tab of tabs) {
-      tab.setAttribute('aria-pressed', String(tab === button));
-      document.getElementById(tab.getAttribute('aria-controls')).hidden = tab !== button;
-    }
-  });
+const tabs = [...document.querySelectorAll('.tabs button')];
+const sample = document.querySelector('#sample');
+const next = document.querySelector('#next');
+const example = document.querySelector('#example');
+const scenarios = [
+  ['待发源码', 'Local changes'], ['副本离线', 'Offline copy'], ['已核验交付', 'Verified work']
+];
+let step = 0;
+function draw() {
+  const zh = document.documentElement.lang === 'zh-CN';
+  const t = (cn, en) => zh ? cn : en;
+  const scenario = sample.value || '0';
+  sample.replaceChildren(...scenarios.map((labels, i) => new Option(t(...labels), i)));
+  sample.value = scenario;
+  const offline = scenario === '1';
+  const pending = scenario === '0';
+  const frames = [
+    [
+      ['Atlas / main', '6 GiB', 25],
+      ['Atlas / draft', '4 GiB', 17],
+      ['render-08', '14 GiB', 58],
+      t('已选目录共 24 GiB。先检查最大的任务是否仍有独有成果。','These folders hold 24 GiB. Check the largest task for unique work before excluding it.')
+    ],
+    [
+      ['Atlas / main', t('公开归档匹配','Archive matches')],
+      ['src/map.ts', pending ? t('未跟踪','Untracked') : t('目标树已覆盖','In target tree')],
+      ['assets/atlas.bin', offline ? t('独立副本离线','Copy offline') : t('已回读','Read back')],
+      pending ? t('下一版缺少 map.ts。保留草稿，在独立目录重建。','The next build needs map.ts. Keep the draft and rebuild separately.') :
+        offline ? t('暂时无法确认构建输入。找回介质后重新核对。','The build input is unverified. Reconnect the copy and check it again.') :
+        t('独立恢复和构建已通过。检查任务的交付记录。','An independent restore and build passed. Check task delivery records.')
+    ],
+    [
+      ['Atlas / draft', pending ? t('保留增量','Keep changes') : t('无独有改动','No unique edits')],
+      ['render-08', offline ? t('需复核','Review') : t('已结束，可排除','Delivered · Exclude')],
+      ['exports/map.png', offline ? t('只有一份','Only copy') : t('交付已确认','Delivery verified')],
+      offline ? t('暂时保留任务目录，先确认成果副本。','Keep this task until the deliverable has a verified copy.') :
+        t('交付已核实，且没有其他任务依赖它。排除迁移不会删除文件。','Delivery is verified and no other task needs it. Exclusion leaves files in place.')
+    ],
+    [
+      [t('待保留','Keep'), pending ? 'src/map.ts' : offline ? 'render-08' : t('无项目增量','No project delta')],
+      [t('排除迁移','Exclude'), offline ? t('暂无','None') : 'render-08'],
+      [t('本人复核','Personal check'), t('资料与恢复介质','Files and recovery media')],
+      t('导出示例清单供阅读。它不能用作备份或擦除许可。','Export a sample checklist for review. It cannot back up files or authorize erasure.')
+    ]
+  ];
+  tabs.forEach((tab,i) => tab.setAttribute('aria-pressed', String(i === step)));
+  example.replaceChildren();
+  const frame = frames[step];
+  for (const [name,status,share] of frame.slice(0,3)) {
+    const row = document.createElement('div');
+    const value = document.createElement('span');
+    value.textContent = status;
+    row.append(name,value);
+    if (share) row.style.setProperty('--fill',share+'%');
+    example.append(row);
+  }
+  const outcome = document.createElement('p');
+  outcome.textContent = frame[3];
+  example.append(outcome);
+  next.textContent = [
+    t('查看源码 →','Check source →'),t('核对任务 →','Review tasks →'),
+    t('生成计划 →','Plan handoff →'),t('导出示例 ↓','Export sample ↓')
+  ][step];
+  next.onclick = () => {
+    if (step < 3) { step++; draw(); return; }
+    const data = {sampleOnly:true, scenario:t(...scenarios[+scenario]), checklist:frame.slice(0,3), note:frame[3]};
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+    link.download = 'cangeq-example.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href),10000);
+  };
 }
+tabs.forEach((tab,i) => tab.addEventListener('click', () => { step=i; draw(); }));
+sample.addEventListener('change',draw);
+locale.addEventListener('click',draw);
+draw();
 </script>
 </body>
 </html>
