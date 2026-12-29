@@ -73,6 +73,8 @@ try {
         if ((Test-Path "$fixture\logs") -or (Test-Path "$fixture\private.json")) { throw 'Unexpected session or settings.' }
         $legacy=& "$pkg\whinset.ps1" version -Json | ConvertFrom-Json
         if ($LASTEXITCODE -or $legacy.Version -cne $info.Version -or (Test-BundleCommand version).Version -cne $info.Version) { throw 'CLI identity differs.' }
+        & "$pkg\tests\Run-Architecture.ps1"
+        if ($LASTEXITCODE) { throw 'Architecture bundle check failed.' }
         & "$pkg\tests\Run-StewardGui.ps1" -Screenshots $Screenshots
         & "$pkg\tests\Run-StewardReview.ps1"
         if ($LASTEXITCODE) { throw 'Rehearsal failed.' }

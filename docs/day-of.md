@@ -1,6 +1,6 @@
 # 重装当天操作单 · Stewardship Beta
 
-**本人操作。清单没有备份效力。任何一项证据不足都先停下，保留旧盘与原件。** 全程避开 E 盘。仅检查无需管理员、Git、WinGet 或联网。不要从 `Run.bat`、`apply` 或引导脚本开始。
+**本人操作。清单没有备份效力。任何一项证据不足都先停下，保留旧盘与原件。** 只访问已核实的卷。仅检查无需管理员、Git、WinGet 或联网。不要从 `Run.bat`、`apply` 或引导脚本开始。
 
 **① 先核验工具。** 从 [v2026.12.0-beta.2](https://github.com/styayur/cangeq/releases/tag/v2026.12.0-beta.2) 取 Windows ZIP 和 SHA256SUMS.txt。在健康本地目录打开普通 Windows PowerShell 5.1 或 7，逐段执行。未签名，另核对发行来源。策略阻止时停止，勿降低系统安全策略。
 

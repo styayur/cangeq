@@ -45,6 +45,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-StewardReview.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-Architecture.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-StewardGui.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Contract and event protocol on Windows PowerShell 5.1
@@ -116,6 +118,8 @@ jobs:
           ./tests/Run-StewardProjects.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-StewardReview.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-Architecture.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-StewardGui.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

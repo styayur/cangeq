@@ -153,7 +153,8 @@ Write-Output "PASS $count Stewardship GUI assertions"
 $startCount=$count
 $page=[IO.File]::ReadAllText((Join-Path $root 'index.html'))
 $catalog=Get-Content (Join-Path $root 'config/packages.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-$tag='v'+$catalog.CatalogVersion
+$tag='v2026.12.0-beta.2' # Keep the live download under test until Architecture is published.
+Assert-View ($page.Contains('id="architecture" class="layout-preview" data-version="v'+$catalog.CatalogVersion+'"') -and !$page.Contains('/download/v'+$catalog.CatalogVersion+'/')) 'Architecture preview must match catalog without an unpublished download'
 $asset="cangeq-$tag-windows.zip"
 $repository='https://github.com/styayur/cangeq'
 $downloads="$repository/releases/download"

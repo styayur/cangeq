@@ -87,6 +87,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-StewardReview.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-Architecture.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-StewardGui.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-Tests.ps1
@@ -120,6 +122,8 @@ jobs:
           ./tests/Run-StewardProjects.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-StewardReview.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-Architecture.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-StewardGui.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -257,6 +261,7 @@ jobs:
           title="cangeq $VERSION"
           if [[ "$VERSION" == v2026.12.0-beta.1 ]]; then title+=" — Genesis"; fi
           if [[ "$VERSION" == v2026.12.0-beta.2 ]]; then title+=" — Stewardship"; fi
+          if [[ "$VERSION" == v2026.12.0-beta.3 ]]; then title+=" — Architecture"; fi
           gh release create "$VERSION" payload/* --verify-tag --title "$title" --notes-file "docs/releases/$VERSION.md" "${flags[@]}"
       - name: Verify published payload and exact producer identity
         run: python3 -I -B .github/scripts/verify_release.py published

@@ -19,14 +19,16 @@ function Test-WhinsetDiscoveryPath {
     param([Parameter(Mandatory)][string]$Path)
     # Registration values and PATH are observations, not executable instructions.
     if ($Path -notmatch '^[A-Za-z]:\\' -or $Path -match '[\x00-\x1f*?]' -or $Path.Substring(3) -match '(?:^|\\)\.\.(?:\\|$)') { return $false }
-    $cursor=$Path
+    $cursor=$Path.Substring(0,3)
     try {
-        while ($cursor) {
+        if ($env:CANGEQ_ACCESS_BINDINGS) { Assert-CangeqAccess $Path }
+        foreach ($part in $Path.Substring(3).Split('\')) {
+            if (!$part) { continue }
+            $cursor=[IO.Path]::Combine($cursor,$part)
             if (Test-Path -LiteralPath $cursor) {
                 $item=Get-Item -LiteralPath $cursor -Force -ErrorAction Stop
-                if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }
+                if ($item.Attributes -band 0x541400) { return $false }
             }
-            $cursor=Split-Path $cursor -Parent
         }
         return $true
     } catch { return $false }
@@ -279,7 +281,7 @@ function Get-WhinsetDriverArchiveIndex {
             foreach ($item in @(Get-ChildItem -LiteralPath $node.Path -Force -ErrorAction Stop)) {
                 $entries++
                 if ($entries -gt ($MaxFiles*4) -or $result.Files.Count -ge $MaxFiles) { $result.Errors+='Index limit reached; no further files examined.';$queue.Clear();break }
-                if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { $result.Errors+='A redirected archive entry was skipped.';continue }
+                if ($item.Attributes -band 0x541400) { $result.Errors+='A redirected archive entry was skipped.';continue }
                 if ($item.PSIsContainer) { if ($node.Depth -lt 3) { $queue.Enqueue([pscustomobject]@{Path=$item.FullName;Depth=($node.Depth+1)}) };continue }
                 if ($item.Extension -notin @('.exe','.msi','.inf','.cab','.zip','.7z')) { continue }
                 $version=''

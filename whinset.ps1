@@ -11,7 +11,7 @@ param(
     [ArgumentCompleter({
         param($commandName,$parameterName,$wordToComplete,$commandAst,$fakeBoundParameters)
         $word = if ($null -eq $wordToComplete) { '' } else { [string]$wordToComplete }
-        foreach ($candidate in @('help','plan','apply','status','doctor','resolve','recover','storage','workspace','install-cli','version','foundation','update','genesis','migration','cancel','contract','source-preflight','inspect','capacity','projects','tasks','snapshot','diff','reconcile','handoff')) {
+        foreach ($candidate in @('help','plan','apply','status','doctor','resolve','recover','storage','workspace','install-cli','version','foundation','update','genesis','migration','cancel','contract','source-preflight','inspect','capacity','projects','tasks','snapshot','diff','reconcile','handoff','workstation')) {
             if (-not $word -or $candidate -like "$word*") { [System.Management.Automation.CompletionResult]::new($candidate,$candidate,[System.Management.Automation.CompletionResultType]::ParameterValue,$candidate) }
         }
     })]
@@ -131,7 +131,7 @@ $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding($false)
 $cliArguments=@{}
 foreach ($name in $PSBoundParameters.Keys) { $cliArguments[$name]=$PSBoundParameters[$name] }
-if ($Command -in @('inspect','capacity','projects','tasks','snapshot','diff','reconcile','handoff') -or ($Command -eq 'help' -and $Topic -in @('inspect','capacity','projects','tasks','snapshot','diff','reconcile','handoff'))) {
+if ($Command -in @('inspect','capacity','projects','tasks','snapshot','diff','reconcile','handoff','workstation') -or ($Command -eq 'help' -and $Topic -in @('inspect','capacity','projects','tasks','snapshot','diff','reconcile','handoff','workstation'))) {
     . (Join-Path $PSScriptRoot 'scripts\Steward.ps1')
     Invoke-StewardCli $cliArguments
     exit $LASTEXITCODE

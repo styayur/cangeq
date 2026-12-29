@@ -57,7 +57,7 @@ try {
         $source = Join-Path $root ('docs/' + $name)
         if (Test-Path -LiteralPath $source) { Copy-Item -LiteralPath $source -Destination (Join-Path $docsStage $name) -Force }
     }
-    foreach ($relative in @("releases/$Version.md", "acceptance/windows-$Version.json", "acceptance/evidence/$($script:WhinsetVersion)", "assets/brand","assets/cangeq-web.png", "assets/gui-habitation.png", "assets/gui-topology.png", "acceptance/reconcile-$($script:WhinsetVersion)")) {
+    foreach ($relative in @("releases/$Version.md", "acceptance/windows-$Version.json", "acceptance/evidence/$($script:WhinsetVersion)", "assets/brand","assets/cangeq-web.png", "assets/gui-habitation.png", "assets/gui-topology.png", "assets/architecture.png", "acceptance/reconcile-$($script:WhinsetVersion)")) {
         $source = Join-Path $root ('docs/' + $relative)
         if (Test-Path -LiteralPath $source) {
             $destination = Join-Path $docsStage $relative

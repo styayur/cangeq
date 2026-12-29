@@ -87,7 +87,33 @@ function Get-WhinsetStorageLayout {
         }
         $providedPolicy = Get-WhinsetStorageValue $Storage 'Policy'
         if ($null -ne $providedPolicy) {
-            Assert-WhinsetStorageFields -Object $providedPolicy -Allowed @('SystemInstallExceptions','ProtectedPaths','UvLinkMode') -Context 'Storage.Policy'
+            Assert-WhinsetStorageFields -Object $providedPolicy -Allowed @('SystemInstallExceptions','ProtectedPaths','UvLinkMode','PackageDirectories') -Context 'Storage.Policy'
+            $directories=Get-WhinsetStorageValue $providedPolicy 'PackageDirectories'
+            if ($null -ne $directories) {
+                if ($layoutName -ne 'SplitRoots' -or $directories -isnot [array] -or $directories.Count -gt 64) { throw 'Expected SplitRoots PackageDirectories array.' }
+                $overrides=@{}
+                foreach ($entry in $directories) {
+                    if ($entry -isnot [string] -or $entry -cnotmatch '\A([A-Za-z0-9]+)=([\p{L}\p{Nd}_. \\-]{1,120})\z') { throw 'Require key=relative directory.' }
+                    $key=$Matches[1]; $child=$Matches[2]
+                    if ($overrides.ContainsKey($key) -or (Get-WhinsetPackageDeployment $key).LocationRole -ne 'Apps') { throw 'Duplicate or unsupported application location.' }
+                    foreach ($part in $child.Split('\')) {
+                        if (!$part -or $part -match '^[. ]|[. ]$|^(?:con|aux|prn|nul|(?:com|lpt)[0-9¹²³]) *(?:\.|$)') { throw 'Unsafe package directory.' }
+                    }
+                    $overrides[$key]=$child
+                }
+                $occupied=@($roots.Runtime,$roots.Tools,$roots.Cli)
+                $current=Read-WhinsetCatalog -Path (Join-Path (Get-WhinsetRepositoryRoot) 'config/packages.json')
+                foreach ($app in $current.Packages) {
+                    if (!$app.Deployment -or $app.Deployment.LocationRole -ne 'Apps') { continue }
+                    $child=if ($overrides.ContainsKey($app.Key)) { $overrides[$app.Key] } else { $app.Deployment.Subdirectory }
+                    $dest=Resolve-WhinsetDataRoot ($roots.Apps+'\'+$child)
+                    foreach ($other in $occupied) {
+                        if ((Test-WhinsetStorageContains $dest $other -AllowEqual) -or (Test-WhinsetStorageContains $other $dest -AllowEqual)) { throw "Overlapping package location for $($app.Key)." }
+                    }
+                    $occupied+=$dest
+                }
+                $policy.PackageDirectories=@($directories|Sort-Object)
+            }
             $exceptions = Get-WhinsetStorageValue $providedPolicy 'SystemInstallExceptions' @()
             if ($null -eq $exceptions -or $exceptions -is [string] -or $exceptions -isnot [Collections.IEnumerable]) { throw 'SystemInstallExceptions must be an array of exact package keys.' }
             foreach ($exception in @($exceptions)) { if ($exception -isnot [string] -or $exception -cnotmatch '^[A-Za-z][A-Za-z0-9]*$') { throw 'SystemInstallExceptions must contain exact package keys, not paths, wildcards or a global flag.' } }
@@ -471,6 +497,11 @@ function Get-WhinsetPackageLocation {
     $deployment=Get-WhinsetPackageDeployment -Key $Key
     if (-not $deployment -or $deployment.LocationRole -eq 'Native') { return '' }
     $parent=if ($deployment.LocationRole -eq 'Tools') { $Storage.Tools } else { $Storage.Programs }
+    if ($deployment.LocationRole -eq 'Apps') {
+        foreach ($override in (Get-WhinsetStorageValue $Storage.Policy 'PackageDirectories' @())) {
+            if ($override.Split('=')[0] -eq $Key) { return ($parent + '\' + $override.Split('=')[1]) }
+        }
+    }
     return ($parent + '\' + $deployment.Subdirectory)
 }
 

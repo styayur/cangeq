@@ -16,6 +16,10 @@ assert(chrome,'Chrome for Windows is required');
 const profile = fs.mkdtempSync(path.join(os.tmpdir(),'cangeq-site-'));
 const server = http.createServer((request,response)=>{
   const href = request.url.split('?')[0];
+  if(href==='/cangeq/docs/assets/architecture.png'){
+    response.writeHead(200,{'Content-Type':'image/png'});
+    return response.end(fs.readFileSync(path.join(root,'docs/assets/architecture.png')));
+  }
   const home = href === '/cangeq/';
   response.writeHead(home?200:404,{'Content-Type':'text/html; charset=UTF-8'});
   response.end(fs.readFileSync(path.join(root,home?'index.html':'404.html')));
@@ -115,6 +119,13 @@ async function run() {
         return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
       });
     }.toString()+')()','Low contrast');
+    if(!live || await evaluate('!!document.querySelector("#architecture")')){
+      await check('document.querySelector("#architecture img").naturalWidth>800','Missing WPF frame');
+      await evaluate('document.querySelector("#app-root").value="Software";document.querySelector("#app-root").dispatchEvent(new Event("input"))');
+      await check('document.querySelector("#sample-path").textContent.includes("Software")','Folder change');
+      await evaluate('document.querySelector("#sample-change").click()');
+      await check('document.querySelector("#sample-path").textContent.includes("Program Files")','Fallback example');
+    }
     await shot('home-'+width);
     await evaluate('document.querySelector("#locale").focus()');
     await call('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});

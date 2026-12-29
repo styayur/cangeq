@@ -4,6 +4,9 @@
 function Get-StewardHelp {
     @"
 Stewardship / 只读观察与交接 · docs/stewardship.md
+  workstation capture -OutputPath profile.json
+  workstation preview -InputPath profile.json [-ExpectedReviewHash digest]
+  workstation refresh -InputPath profile.json -OutputPath updated.json
   inspect [all|storage|software|runtimes|startup|workspace] [-Share]
   capacity scan -Root <dir> [-MaxDepth n -MaxEntries n -MaxSeconds n -CancelPath file]
   capacity budget -InputPath budget.json | capacity compare -Before a.json -After b.json
@@ -38,6 +41,10 @@ function Invoke-Steward {
         if ($command -eq 'tasks' -and $Options.Action -in 'register','advance') { throw 'Save task state separately from observation reports.' }
     }
     switch ($command) {
+        'workstation' {
+            . (Join-Path $PSScriptRoot 'Architecture.ps1')
+            $result=Invoke-CangeqWorkstation $Options
+        }
         { $_ -in 'inspect','snapshot' } {
             . (Join-Path $PSScriptRoot 'StewardInspect.ps1')
             if (!$Options.Action) { $Options.Action = 'all' }

@@ -99,6 +99,14 @@ footer strong{margin-right:auto;color:var(--ink)}
  .example p{min-height:0}.example div{gap:8px}
 }
 @media(max-width:400px){nav{font-size:14px;gap:6px}.row{gap:12px}.primary{padding:10px 12px}.tabs{font-size:14px;gap:3px}.tabs button{padding:11px 1px}.tabs,.example,.caption{padding-inline:12px}.example{font-size:14px}.example span{font-size:13px}}
+.layout-preview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.42fr);gap:32px;align-items:center}
+.layout-preview img{width:100%;height:auto;border:1px solid var(--line);border-radius:9px}
+.layout-preview input{display:block;font:inherit;color:var(--ink);padding:9px;border:1px solid #879fa0;border-radius:6px;background:white;width:100%;max-width:100%}
+.layout-preview output{display:block;padding:12px;background:#e8f1fa;color:#15395a;border-left:3px solid #0067b8;margin:14px 0;overflow-wrap:anywhere}
+.layout-preview button{min-height:44px;white-space:normal}
+.layout-preview label{display:block;margin-top:12px}
+:focus-visible{outline:3px solid #005e9d;outline-offset:3px}
+@media(max-width:810px){.layout-preview{grid-template-columns:100%;gap:16px}}
 </style>
 </head>
 <body>
@@ -118,13 +126,13 @@ cangeq</a>
 <main id="main">
 <section class="hero">
 <div class="intro">
-<h1 lang="zh-CN">重装 Windows 前，<br>看清该保留什么</h1>
-<h1 lang="en">Know what to keep before reinstalling Windows</h1>
-<p lang="zh-CN">核对本地源码、任务成果和备份缺口。新机就绪后，按需补齐开发工具，复查工作目录与配置。</p>
-<p lang="en">Find local changes and missing backups. After setup, review development tools, folders and settings on your new PC.</p>
+<h1 lang="zh-CN">规划新电脑，<br>带走工作站方案</h1>
+<h1 lang="en">Plan a new PC and bring your tools back</h1>
+<p lang="zh-CN">重装前检查源码和备份缺口。新机按工作流选择软件与开发工具。下方可预览正在开发的方案导出与恢复。</p>
+<p lang="en">Check source changes and backups before reinstalling. Pick apps and developer tools for your new PC. Preview portable recovery in the upcoming Architecture Beta.</p>
 <div class="row">
 <a class="primary" href="#downloads"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 1v11m-5-5 5 5 5-5M2 13v3h14v-3"/></svg><span lang="zh-CN">选择下载版本</span><span lang="en">Choose a release</span></a>
-<a href="#start"><span lang="zh-CN">快速开始</span><span lang="en">Quick start</span> ↓</a>
+<a href="#architecture"><span lang="zh-CN">试用布局预览</span><span lang="en">Try a layout</span> ↓</a>
 </div>
 <small lang="zh-CN">Windows 11 · 日常装机推荐 Whinset v2.6.0</small>
 <small lang="en">Windows 11 · Whinset v2.6.0 recommended for everyday setup</small>
@@ -147,6 +155,25 @@ cangeq</a>
 </div>
 <noscript>启用 JavaScript 体验示例。Enable JavaScript to try the demo.</noscript>
 </div>
+</section>
+<section id="architecture" class="layout-preview" data-version="v2026.12.0-beta.3">
+<div>
+<small>v2026.12.0-beta.3 · Architecture</small>
+<h2 lang="zh-CN">先看目录会怎么变</h2><h2 lang="en">Preview the layout</h2>
+<p lang="zh-CN">开发预览，尚未发布。旧机导出选择，新机重新绑定工作卷。先确认目录，再审阅协议与软件。网页仅使用虚构示例，请勿输入个人路径。</p>
+<p lang="en">In development. Export choices on the old PC, bind a new drive and confirm folders before deployment. Use sample names only. This demo runs locally.</p>
+<label for="app-root"><span lang="zh-CN">应用目录</span><span lang="en">Applications folder</span></label>
+<input id="app-root" maxlength="40" value="apps" autocomplete="off" spellcheck="false">
+<label for="app-sub"><span lang="zh-CN">Notepad3 子目录</span><span lang="en">Notepad3 subfolder</span></label>
+<input id="app-sub" maxlength="68" value="Editors\Notepad3" autocomplete="off" spellcheck="false">
+<output id="sample-path" aria-live="polite"></output>
+<button type="button" id="sample-change"><span lang="zh-CN">模拟安装器改用系统盘</span><span lang="en">Simulate a system drive fallback</span></button>
+<small lang="zh-CN">已装的 7-Zip 留在原位。Chrome 由厂商决定。可携带方案不含个人文件或凭据。</small>
+<small lang="en">Keep an existing 7-Zip in place. Chrome controls its destination. The portable profile contains no personal files or credentials.</small>
+</div>
+<div><img src="docs/assets/architecture.png" alt="cangeq WPF · 目录规划合成示例 / Synthetic folder planning example" width="1220" height="840">
+<small lang="zh-CN">新版桌面界面，合成数据离屏渲染。安装位置可能偏离请求，须安装后复核。</small>
+<small lang="en">Actual WPF view with synthetic data, rendered offscreen. Confirm the real destination after installation.</small></div>
 </section>
 <section id="downloads">
 <h2 lang="zh-CN">下载 Windows 版本</h2><h2 lang="en">Downloads for Windows</h2>
@@ -350,6 +377,24 @@ tabs.forEach((tab,i) => tab.addEventListener('click', () => { step=i; draw(); })
 sample.addEventListener('change',draw);
 locale.addEventListener('click',draw);
 draw();
+const rootName=document.getElementById('app-root'), childName=document.getElementById('app-sub');
+const demoPath=document.getElementById('sample-path'), changeTarget=document.getElementById('sample-change');
+let fallback=false;
+function updateDest(){
+ const zh=document.documentElement.lang==='zh-CN';
+ const components=[rootName.value,...childName.value.split('\\')];
+ const unsafe=components.some(v=>!/^[\p{L}\d_-][\p{L}\d_ .-]*$/u.test(v)||/[. ]$/.test(v)||/^(?:con|aux|prn|nul|(?:com|lpt)\d)(?:\.|$)/i.test(v));
+ demoPath.textContent=unsafe?(zh?'请填写有效的相对目录。':'Choose valid relative names.'):
+  (zh?'请求位置  ':'Requested  ')+'F:\\'+components.join('\\')+
+  (fallback?(zh?' · 位置偏离，模拟回读为 ':' · Simulated mismatch at ')+'C:\\Program Files\\Notepad3':'');
+ changeTarget.disabled=unsafe;
+ changeTarget.setAttribute('aria-pressed',String(fallback));
+}
+rootName.addEventListener('input',updateDest);
+childName.addEventListener('input',updateDest);
+changeTarget.addEventListener('click',()=>{fallback=!fallback;updateDest()});
+locale.addEventListener('click',updateDest);
+updateDest();
 </script>
 </body>
 </html>

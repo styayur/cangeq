@@ -4,7 +4,7 @@
 
 ## 操作顺序
 
-在普通 Windows PowerShell 5.1 或 PowerShell 7 中打开解压目录。可改用 `.\cangeq-GUI.cmd -Steward`，从下拉菜单选择观察、容量、项目、任务、差异或重装交接。`help handoff` 查看参数。默认离线，观察命令不建立安装会话、请求提权或刷新软件源。`-Json` 输出完整对象，`-OutputPath` 仅在已有本地目录创建新的绝对路径 .json。保留旧文件，使用长路径名，避开链接、网络、云端占位、风险 E 盘与被查目录。退出 0 仅表示报告生成，参数和写入失败退出 2。
+在普通 Windows PowerShell 5.1 或 PowerShell 7 中打开解压目录。可改用 `.\cangeq-GUI.cmd -Steward`，从下拉菜单选择观察、容量、项目、任务、差异或重装交接。`help handoff` 查看参数。默认离线，观察命令不建立安装会话、请求提权或刷新软件源。`-Json` 输出完整对象，`-OutputPath` 仅在已有本地目录创建新的绝对路径 .json。保留旧文件，使用长路径名，避开链接、网络、云端占位、未经批准的卷与被查目录。退出 0 仅表示报告生成，参数和写入失败退出 2。
 
 1. 用 [inspect、capacity](inspect-storage.md) 查看来源覆盖、同盘分区和目标峰值。缺失、拒绝、离线或部分覆盖要逐项确认。`-Share` 仅输出脱敏来源汇总，不能作基线。
 2. 用 [projects、tasks](projects-tasks.md) 对照 GitHub 和下一版目标。只检查明确选定的目录。仅对已授权公开项目显式使用 `-Online`。已结束任务默认不迁移，仍需保留独有源码、研究成果和个人资料。仅 `tasks register` 和 `tasks advance` 更新指定状态。回收止于建议。
