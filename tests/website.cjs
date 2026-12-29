@@ -127,6 +127,20 @@ async function run() {
       await evaluate('document.querySelector("#sample-change").click()');
       await check('document.querySelector("#sample-path").textContent.includes("Program Files")','Fallback example');
     }
+    await check('document.querySelectorAll("#recovery-steps ol[lang="+document.documentElement.lang+"] li").length===4','Recovery checklist incomplete');
+    const commands=await evaluate('[...document.querySelectorAll(".copy-command")].filter(b=>b.offsetHeight).map(b=>b.previousElementSibling.textContent)');
+    assert.deepEqual(commands,['.\\cangeq.ps1 inspect storage','.\\cangeq-GUI.cmd -Steward']);
+    checked++;
+    if(process.env.GITHUB_ACTIONS==='true' && process.env.RUNNER_ENVIRONMENT==='github-hosted') {
+      // Exercise the browser's real write operation only on disposable hosted runners.
+      await call('Page.bringToFront');
+      await call('Runtime.evaluate',{expression:'[...document.querySelectorAll(".copy-command")].find(b=>b.offsetHeight).click()',userGesture:true});
+      for(let i=0;i<100;i++) {
+        if(await evaluate('!!document.querySelector(".copy-command[data-state=copied]")')) break;
+        await sleep(30);
+      }
+      await check('!!document.querySelector(".copy-command[data-state=copied]")','Clipboard write failed');
+    }
     await shot('home-'+width);
     await evaluate('document.querySelector("#locale").focus()');
     await call('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
