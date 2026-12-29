@@ -128,19 +128,24 @@ async function run() {
       await check('document.querySelector("#sample-path").textContent.includes("Program Files")','Fallback example');
     }
     await check('document.querySelectorAll("#recovery-steps ol[lang="+document.documentElement.lang+"] li").length===4','Recovery checklist incomplete');
+    await evaluate('document.querySelector("#guide .copy-command").closest("details").open=true');
     const commands=await evaluate('[...document.querySelectorAll(".copy-command")].filter(b=>b.offsetHeight).map(b=>b.previousElementSibling.textContent)');
-    assert.deepEqual(commands,['.\\cangeq.ps1 inspect storage','.\\cangeq-GUI.cmd -Steward']);
+    assert.deepEqual(commands,['.\\cangeq.ps1 inspect storage','.\\cangeq-GUI.cmd -Steward','.\\cangeq.ps1 plan -Package Notepad3 -Offline -Json']);
     checked++;
     if(process.env.GITHUB_ACTIONS==='true' && process.env.RUNNER_ENVIRONMENT==='github-hosted') {
       // Exercise the browser's real write operation only on disposable hosted runners.
       await call('Page.bringToFront');
-      await call('Runtime.evaluate',{expression:'[...document.querySelectorAll(".copy-command")].find(b=>b.offsetHeight).click()',userGesture:true});
-      for(let i=0;i<100;i++) {
-        if(await evaluate('!!document.querySelector(".copy-command[data-state=copied]")')) break;
-        await sleep(30);
+      for (const [index,command] of commands.entries()) {
+        const button='[...document.querySelectorAll(".copy-command")].filter(b=>b.offsetHeight)['+index+']';
+        await call('Runtime.evaluate',{expression:button+'.click()',userGesture:true});
+        for(let i=0;i<100;i++) {
+          if(await evaluate(button+'.dataset.state==="copied"')) break;
+          await sleep(30);
+        }
+        await check(button+'.dataset.state==="copied"','Clipboard write failed for '+command);
       }
-      await check('!!document.querySelector(".copy-command[data-state=copied]")','Clipboard write failed');
     }
+    await evaluate('document.querySelector("#guide .copy-command").closest("details").open=false');
     await shot('home-'+width);
     await evaluate('document.querySelector("#locale").focus()');
     await call('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32});
