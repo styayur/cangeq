@@ -91,7 +91,11 @@ function Invoke-StewardCli {
             if ($Options.Json) { ConvertTo-Json -InputObject $result -Depth 48 -Compress }
             else {
                 $result.Summary
-                if ($result.Rows) { $result.Rows | Format-Table -Wrap | Out-String -Width 128 }
+                if ($result.Schema -eq 'cangeq.inspect/1' -and $result.Scope -eq 'all' -and !$Options.Detailed) {
+                    'Use -Detailed for rows or -Json for a private snapshot. / 用 -Detailed 查看明细，-Json 输出私有快照。'
+                } elseif ($result.Rows -and $Options.Command -in 'projects','tasks') {
+                    $result.Rows | Format-Table Name,Status,Next,Details -Wrap | Out-String -Width 128
+                } elseif ($result.Rows) { $result.Rows | Format-Table -Wrap | Out-String -Width 128 }
                 if ($Options.OutputPath) { "Saved / 已保存 $($Options.OutputPath)" }
             }
         }

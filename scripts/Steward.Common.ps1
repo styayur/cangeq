@@ -9,6 +9,9 @@ function Resolve-StewardPath {
     foreach ($part in $parts) {
         if (!$part -or $part -match '[ .]$|~[0-9]|^(CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(\.|$)') { throw 'Unsafe path component.' }
     }
+    if ($NewFile -and ($parts -contains '.git' -or $parts -contains 'sessions' -or $parts -contains 'archived_sessions')) {
+        throw 'Do not write observations into repository metadata or session directories.'
+    }
     $full = [IO.Path]::GetFullPath($Path)
     foreach ($boundary in $Outside) {
         if (!$boundary) { continue }

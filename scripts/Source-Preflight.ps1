@@ -64,6 +64,7 @@ function Assert-SourceBoundary([string]$Root, $Evidence) {
         foreach ($entry in [IO.DirectoryInfo]::new($queue.Pop()).EnumerateFileSystemInfos()) {
             if (++$entries -gt 50000) { throw 'ScopeLimit' }
             if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'ReparsePoint' }
+            if ($entry.Attributes -band 0x441000) { throw 'OfflinePlaceholder' }
             if ($entry.Name -eq '.git' -and $entry.FullName -ne $metadata) { throw 'NestedRepository' }
             if ($entry.FullName -eq "$metadata\worktrees") { $Evidence.SharedHistory = $true }
             if ($entry.Attributes -band [IO.FileAttributes]::Directory) { $queue.Push($entry.FullName) }
@@ -92,7 +93,7 @@ function Assert-SourceBoundary([string]$Root, $Evidence) {
     }
 }
 
-function Invoke-ReadOnlyGit([string]$Root, [string[]]$Arguments, [switch]$AllowNoMatch, [string]$InputText) {
+function Invoke-ReadOnlyGit([string]$Root, [string[]]$Arguments, [switch]$AllowNoMatch, [string]$InputText, [string]$GitDir = "$Root\.git") {
     # Use built-ins only. Arguments are constants, validated ref names or object IDs.
     # No credentials, managed filters, optional index updates or implicit network fetches.
     $start = [Diagnostics.ProcessStartInfo]::new()
@@ -114,7 +115,7 @@ function Invoke-ReadOnlyGit([string]$Root, [string[]]$Arguments, [switch]$AllowN
     $start.EnvironmentVariables['GIT_NO_REPLACE_OBJECTS'] = '1'
     $start.EnvironmentVariables['GIT_ALLOW_PROTOCOL'] = 'none'
     $start.Arguments = '--no-pager --no-optional-locks --no-lazy-fetch ' +
-        ('--git-dir="{0}\.git" --work-tree="{0}" ' -f $Root) +
+        ('--git-dir="{1}" --work-tree="{0}" ' -f $Root,$GitDir) +
         '-c core.hooksPath=NUL -c core.fsmonitor=false -c core.untrackedCache=false ' +
         '-c core.attributesFile= -c core.excludesFile= -c maintenance.auto=false ' +
         '-c gc.auto=0 -c status.submoduleSummary=false ' + ($Arguments -join ' ')
