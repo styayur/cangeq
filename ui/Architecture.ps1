@@ -1,6 +1,9 @@
 ﻿#requires -Version 5.1
 param([switch]$Restore,[switch]$Capture,[switch]$NoShow,[string]$ProfilePath='')
 $ErrorActionPreference='Stop'
+if ($Restore -and !$ProfilePath) { $ProfilePath=$env:CANGEQ_PROFILE_PATH }
+$previewOnly=$env:CANGEQ_PREVIEW_ONLY -eq '1'
+if ($previewOnly -and (!$Restore -or !$ProfilePath)) { throw 'Preview requires one explicit profile.' }
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
 $ui=$PSScriptRoot
 $repo=Split-Path $ui -Parent
@@ -68,6 +71,7 @@ function Set-ArchitectureNavigation([double]$Width=$win.ActualWidth) {
         $button=[Windows.Controls.Button]::new()
         $label=L $pages[$i]
         $button.Tag=$i;$button.ToolTip=$label
+        if ($previewOnly -and $i -in 0,4,6) { $button.IsEnabled=$false }
         $button.HorizontalContentAlignment='Left'
         $button.FontFamily='Segoe Fluent Icons, Segoe MDL2 Assets, Segoe UI, Microsoft YaHei UI'
         $button.Padding='11,11'
@@ -104,6 +108,12 @@ function Set-ArchitectureView([string]$View) {
     Set-Visible $c.Create ($View -eq 'Folders' -and [bool]$state.Hash -and !$env:CANGEQ_ACCESS_BINDINGS)
     Set-Visible $c.Review ($View -in 'Folders','Created','Result' -and !$env:CANGEQ_ACCESS_BINDINGS)
     Set-Visible $c.Apply ($View -eq 'Software' -and [bool]$state.Install -and !$env:CANGEQ_ACCESS_BINDINGS)
+    if ($previewOnly) {
+        foreach ($key in 'Plan','Save','Capture','Recapture','Browse','Refresh','Preview','Create','Review','Apply','Classic','Handoff','Inspect','Volume','Configure','Strict') {
+            $c[$key].IsEnabled=$false
+            Set-Visible $c[$key] $false
+        }
+    }
     Set-Visible $c.Progress $state.Busy
     Set-Visible $c.Cancel ($state.Busy -and $state.Job -notin 'Apply','Create')
 }
@@ -246,7 +256,7 @@ function Show-ArchitecturePage([int]$Page) {
     Update-ArchitectureTree
 }
 function Start-ArchitectureClassic([switch]$Steward) {
-    if ($env:CANGEQ_ACCESS_BINDINGS) {throw 'Restricted inspection session.'}
+    if ($previewOnly -or $env:CANGEQ_ACCESS_BINDINGS) {throw 'Restricted inspection session.'}
     $arg='-NoProfile -STA -ExecutionPolicy RemoteSigned -File "'+$ui+'\Whinset.Gui.ps1"'
     if($Steward){$arg+=' -Steward'}
     Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -ArgumentList $arg -WorkingDirectory $repo -WindowStyle Hidden
@@ -299,9 +309,11 @@ function Set-ArchitectureBusy([bool]$busy) {
 }
 function Start-ArchitectureJob([string]$Job) {
     if ($state.Busy) {return}
+    if ($previewOnly) { throw 'Offline profile preview only.' }
     if ($Job -in 'Folders','Create','Software' -and !$c.Volume.SelectedItem) {throw (L '先刷新卷并核对目标盘。|Detect and select a volume first.')}
     $state.Error=''
-    $request=@{Job=$Job;Hash='';Profile=$state.Profile;Volume=$c.Volume.SelectedItem;Pins=$state.Pins
+    $state.Events=[Collections.Concurrent.ConcurrentQueue[string]]::new()
+    $request=@{Job=$Job;Progress=$state.Events;Hash='';Profile=$state.Profile;Volume=$c.Volume.SelectedItem;Pins=$state.Pins
         Selected=@(Get-SelectedKeys);Configure=[bool]$c.Configure.IsChecked;Strict=[bool]$c.Strict.IsChecked;Confirmed=$false}
     if ($Job -eq 'Create') {
         if (!$state.Hash -or $state.View -ne 'Folders') { throw 'Review folders again.' }
@@ -309,7 +321,7 @@ function Start-ArchitectureJob([string]$Job) {
     }
     if ($Job -eq 'Apply') {
         if (!$state.Install -or $state.View -ne 'Software') { throw 'Review software again.' }
-        $request.Confirmed=$true;$request.Args=$state.Install.Args;$request.Hash=$state.Install.Hash
+        $request.Confirmed=$true;$request.DirectoryHash=$state.Install.DirectoryHash;$request.Hash=$state.Install.Hash
         $state.Install=$null
     }
     $state.Job=$Job
@@ -321,6 +333,11 @@ function Start-ArchitectureJob([string]$Job) {
     $timer.Start()
 }
 function Complete-ArchitectureJob {
+    $line=''
+    while ($state.Events.TryDequeue([ref]$line)) {
+        $c.Log.AppendText([Environment]::NewLine+$line)
+        $c.Log.ScrollToEnd()
+    }
     if (!$state.Handle.IsCompleted) {return}
     $timer.Stop()
     try {
@@ -352,7 +369,7 @@ function Complete-ArchitectureJob {
                 $lines+=@(foreach($i in $r.Items){"$($i.Status)   $($i.Path)   ·   $($i.Role)"})
                 $c.Log.Text=$lines -join $nl
                 Set-ArchitectureView $(if($state.Job -eq 'Folders'){'Folders'}else{'Created'})
-                $c.Review.IsEnabled=!$r.Blocked
+                $c.Review.IsEnabled=!$r.Blocked -and !@($r.Items|Where-Object Status -eq Create).Count
                 $c.Status.Text=if($r.Blocked){L '目录冲突或卷身份变化。保留已完成项目，重新审阅。|Conflict or changed volume. Review again.'}else{L '仅创建目录无需联网。核对软件将调用 WinGet，可能联网刷新来源。|Folder creation works offline. Software review may refresh WinGet sources.'}
             }
             Software {
@@ -360,6 +377,7 @@ function Complete-ArchitectureJob {
                 $state.Install=if(!$blocked){$r}
                 $lines=@(L '请核对来源、权限、协议和配置。只在已确认的新机继续。|Review sources, privileges, terms and settings. Continue on a confirmed new PC only.')
                 $lines+=@($r.Blockers)+@($r.Warnings)
+                $lines+=@("SHA-256   $($r.Hash)")
                 $lines+=@(foreach ($i in $r.Items) {"$($i.Key)  ·  $($i.Privilege)  ·  $($i.Mode)  ·  $($i.Action)  $($i.Desired)    $($i.Evidence) $($i.Observed)"})
                 $lines+=@(foreach ($i in $r.Steps) {"$($i.Id)  ·  $($i.Action)  ·  $($i.Privilege)"})
                 $lines+=@(foreach ($v in $r.Variables) {"$($v.Status)   $($v.Key)   →   $($v.Desired)"})
@@ -386,7 +404,7 @@ function Complete-ArchitectureJob {
     } catch { $state.Error=$_.ScriptStackTrace;$c.Status.Text=$_.Exception.Message; $state.Install=$null;Set-Visible $c.Apply $false }
     finally {
         $state.Worker.Dispose();$state.Worker=$null;Set-ArchitectureBusy $false
-        if ($state.View -in 'Folders','Created' -and $r.Blocked) { $c.Review.IsEnabled=$false }
+        if ($state.View -in 'Folders','Created' -and ($r.Blocked -or @($r.Items|Where-Object Status -eq Create).Count)) { $c.Review.IsEnabled=$false }
     }
 }
 
@@ -403,18 +421,19 @@ $win.Add_SizeChanged({Set-ArchitectureNavigation})
 $c.Language.Add_Click({$state.English=!$state.English;Set-ArchitectureLanguage;if ($state.View -eq 'Edit'){Update-ArchitectureTree $state.Item.Key}})
 $c.Theme.Add_Click({$state.Mode=switch ($state.Mode) { System {'Dark'} Dark {'Light'} Light {'Contrast'} default {'System'} }; Set-ArchitectureTheme;Set-ArchitectureNavigation})
 $c.Browse.Add_Click({Invoke-ArchitectureAction {
-    if ($env:CANGEQ_ACCESS_BINDINGS){throw (L '受限模式请填入允许路径。|Enter a permitted path in restricted mode.')}
+    if ($previewOnly -or $env:CANGEQ_ACCESS_BINDINGS){throw (L '受限模式请填入允许路径。|Enter a permitted path in restricted mode.')}
     $dlg=[Microsoft.Win32.OpenFileDialog]::new()
     $dlg.Filter='cangeq (*.json)|*.json';$dlg.DereferenceLinks=$false
     if ($dlg.ShowDialog($win)) {$c.FilePath.Text=$dlg.FileName;$c.Restore.Focus()|Out-Null}
 }})
 $c.Restore.Add_Click({Invoke-ArchitectureAction {
-    $p=Read-CangeqProfile $c.FilePath.Text
+    if ($previewOnly -and $c.FilePath.Text -cne $ProfilePath) { throw 'Preview path changed.' }
+    $p=Read-CangeqProfile $c.FilePath.Text $env:CANGEQ_PROFILE_DIGEST
     $state.Imported=$c.FilePath.Text
     Set-ArchitectureProfile $p
 }})
 $c.Save.Add_Click({Invoke-ArchitectureAction {
-    if ($env:CANGEQ_ACCESS_BINDINGS) {throw 'Use the scoped CLI exporter in restricted mode.'}
+    if ($previewOnly -or $env:CANGEQ_ACCESS_BINDINGS) {throw 'Use the scoped CLI exporter in restricted mode.'}
     $dlg=[Microsoft.Win32.SaveFileDialog]::new();$dlg.Filter='cangeq (*.json)|*.json'
     $dlg.FileName='Workstation-'+[datetime]::Now.ToString('yyyyMMdd-HHmmss')+'.json'
     if ($dlg.ShowDialog($win)) {
@@ -464,4 +483,9 @@ if ($ProfilePath) {$c.FilePath.Text=$ProfilePath}
 if ($Restore) {$c.Status.Text=L '选择私有方案并核对独立保存的摘要。|Choose the profile and compare your separately kept digest.'}
 if ($Capture) { $c.Status.Text=L '点击采集并审阅。只读取登记信息和工具元数据。|Choose Capture and review to read registration and tool metadata.' }
 if ($env:CANGEQ_ACCESS_BINDINGS) { $c.Classic.IsEnabled=$false; $c.Inspect.IsEnabled=$false; $c.Handoff.IsEnabled=$false }
+if ($previewOnly) {
+    $c.FilePath.IsReadOnly=$true
+    Set-ArchitectureProfile (Read-CangeqProfile $ProfilePath $env:CANGEQ_PROFILE_DIGEST)
+    $c.Status.Text=(L '仅离线预览，不探测卷，不写入。|Offline only. No drive scan or changes.')+' '+$c.Status.Text
+}
 if (!$NoShow) {[void]$win.ShowDialog()}

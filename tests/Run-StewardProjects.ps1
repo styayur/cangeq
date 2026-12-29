@@ -76,6 +76,8 @@ try {
     $batch = Invoke-Batch @($item,$other,$done) -Verify
     Confirm-StewardResult ($batch.TotalProjects -eq 3 -and $batch.Rows.Status -contains 'RemoteRecoverable' -and $batch.Rows.Details -contains 'PublicRefRateLimited' -and $batch.Rows.Details -contains 'PublicConsentRequired') 'Partial online result, rate limit and explicit consent'
     Confirm-StewardResult ($indexHash -ceq (Get-FileHash -LiteralPath "$repo\.git\index").Hash) 'Observation preserves Git index'
+    $duplicates=Invoke-Batch @($item,$item,$item,$item,$item) -Verify
+    Confirm-StewardResult ($duplicates.TotalTargets -eq 5 -and $duplicates.Network.Refs -eq 1 -and $duplicates.Network.Archives -eq 1 -and $duplicates.Network.Reused -eq 4) 'Same-run proof reuse retains all targets'
     $malformed = $item.Clone()
     $malformed.Public = @($true)
     $rejected = (Invoke-Batch $malformed -Verify).Rows[0]

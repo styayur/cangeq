@@ -560,7 +560,7 @@ function Invoke-WhinsetPackageOperation {
             Set-WhinsetOperationRecord -State $State -OperationId $Operation.Id -Status 'Running' -Detail "Retry attempt $attempt of $maxAttempts" -IncrementAttempt
             Save-WhinsetRunState -State $State -Paths $Paths
         }
-        Write-WhinsetRunEvent -RunDirectory $Paths.RunDirectory -Type 'install.start' -Data @{ OperationId=$Operation.Id; Package=$Operation.PackageId; Source=$Operation.Source; Attempt=$attempt; InstallLocation=$installLocation; LocationPolicy=$(if($installLocation){'Requested'}else{'VendorManaged'}) }
+        Write-WhinsetRunEvent -RunDirectory $Paths.RunDirectory -Type 'install.start' -Data @{ OperationId=$Operation.Id; Package=$Operation.PackageId; Source=$Operation.Source; Attempt=$attempt; DesiredLocation=$installLocation; InstallLocation=$(if($package.Key -ne 'Rustup'){$installLocation}); LocationPolicy=$(if($package.Key -eq 'Rustup'){'ToolManaged'}elseif($installLocation){'Requested'}else{'VendorManaged'}) }
         # WinGet exposes no install percentage; report an indeterminate stage instead of a fabricated number.
         Write-WhinsetEvent -Name 'package.progress' -RunId $State.RunId -Phase 'Installation' -Data @{ OperationId=$Operation.Id; PackageKey=$Operation.PackageKey; Stage='Installing'; Attempt=$attempt; MaxAttempts=$maxAttempts } -Progress ([ordered]@{ Indeterminate = $true })
         try {

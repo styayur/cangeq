@@ -15,6 +15,7 @@ $script:WhinsetContractItemStates = @(
 )
 $script:WhinsetEventSink = $null
 
+$script:ArchitectureProgress=$null
 function Set-WhinsetEventSink {
     param([AllowEmptyString()][string]$Path)
     if ([string]::IsNullOrWhiteSpace($Path)) { $script:WhinsetEventSink = $null; return }
@@ -37,6 +38,10 @@ function Write-WhinsetEvent {
         [AllowNull()][hashtable]$Data = @{},
         [AllowNull()]$Progress = $null
     )
+    if ($null -ne $script:ArchitectureProgress -and $Name -in $script:WhinsetEventNames) {
+        $label=if ($Data -and $Data['PackageKey'] -match '\A[A-Za-z0-9._-]{1,64}\z') { $Data['PackageKey'] } else { '' }
+        $script:ArchitectureProgress.Enqueue("$Name   $label")
+    }
     if ($null -eq $script:WhinsetEventSink) { return }
     if ($Name -notin $script:WhinsetEventNames) { throw "Unknown event name: $Name" }
     if ($Severity -notin @('debug','info','warning','error')) { throw "Unknown event severity: $Severity" }

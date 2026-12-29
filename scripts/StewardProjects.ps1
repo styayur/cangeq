@@ -158,6 +158,15 @@ function Get-StewardRemoteEvidence($Entry, $Evidence, $Context, $Files, $Budget,
         return
     }
     $sha = $Evidence.TargetCommit
+    # Consent is per target. Cache successful comparisons for this invocation
+    # only. Distinguish case-sensitive refs and different local trees.
+    $key = "$repo|$ref|$sha|$($Evidence.TargetTree)"
+    if ($Budget.Verified.ContainsKey($key)) {
+        $Evidence.Reference = $Budget.Verified[$key]
+        $Evidence.Remote = 'ArchiveVerified'
+        $Budget.Reused++
+        return
+    }
     if ($ref) {
         if ($ref -cnotmatch '\A(heads|tags)/[A-Za-z0-9_][A-Za-z0-9._/-]{0,240}\z' -or $ref -match '\.\.|//|[/.]$') {
             throw 'InvalidPublicRef'
@@ -178,7 +187,10 @@ function Get-StewardRemoteEvidence($Entry, $Evidence, $Context, $Files, $Budget,
         for ($i = 0; $i -lt $fields.Count - 1; $i += 6) {
             if ($fields[$i+2] -eq 'set' -and $fields[$i+5] -eq 'crlf') { [void]$crlf.Add($fields[$i]) }
         }
-        if (Invoke-StewardArchive $repo $sha $Files $crlf) { $Evidence.Remote = 'ArchiveVerified' }
+        if (Invoke-StewardArchive $repo $sha $Files $crlf) {
+            $Evidence.Remote = 'ArchiveVerified'
+            $Budget.Verified[$key]=[string]$Evidence.Reference
+        }
         else { $Issues.Add('ArchiveMismatch') }
     } catch { $Issues.Add('ArchiveUnavailable') }
 }
@@ -352,8 +364,10 @@ function Get-StewardBatch($Entries, $Budget, [bool]$Network, [bool]$Discover) {
     # strict mode and private helper names must not leak into the dispatcher.
     . (Join-Path $PSScriptRoot 'Source-Preflight.ps1')
     $authorized = @(
-        foreach ($entry in $Entries) {
+        if ($Budget.ContainsKey('Authorized')) { $Budget.Authorized }
+        else { foreach ($entry in $Entries) {
             try { Resolve-StewardPath -Path $entry.Path -Directory } catch { continue }
+        }
         }
     )
     $gitPath = $null
@@ -366,7 +380,7 @@ function Get-StewardBatch($Entries, $Budget, [bool]$Network, [bool]$Discover) {
 }
 
 function New-StewardRequestBudget {
-    @{Timer=[Diagnostics.Stopwatch]::StartNew();Refs=4;Archives=4;Excluded=@()}
+    @{Timer=[Diagnostics.Stopwatch]::StartNew();Refs=4;Archives=4;Excluded=@();Reused=0;Verified=[Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)}
 }
 
 function Invoke-StewardProjects([hashtable]$Options) {
@@ -389,6 +403,25 @@ function Invoke-StewardProjects([hashtable]$Options) {
     }
     $budget = New-StewardRequestBudget
     $budget.Excluded = $outside
+    $budget.Authorized=@(foreach ($entry in $entries) {
+        try { Resolve-StewardPath -Path $entry.Path -Directory } catch { continue }
+    })
+    # A previous report can only change order. Re-evaluate all targets using
+    # current roots, public opt-ins, worktree state and a fresh request budget.
+    if ($Options['Before']) {
+        $prior=Read-StewardJson $Options.Before
+        if ($prior.Schema -cne 'cangeq.projects/1' -or $prior.Filter -or $prior.Rows -isnot [array] -or
+            $prior.Rows.Count -ne $prior.TotalProjects) { throw 'Supply a complete previous projects report.' }
+        $pending=@{}; $aged=@{}
+        foreach ($row in $prior.Rows) {
+            foreach ($target in $row.Targets) {
+                if ($target.Issues -contains 'RequestLimit' -or $target.Issues -contains 'BatchTimeout') { $pending[$target.Path]=1 }
+                elseif ($target.Status -eq 'Undetermined' -or !$target.Evidence.AtUtc -or
+                    ([datetimeoffset]::UtcNow-[datetimeoffset]$target.Evidence.AtUtc).TotalDays -gt 7) { $aged[$target.Path]=1 }
+            }
+        }
+        $entries=@($entries|Sort-Object {if ($pending[$_.Path]) {0} elseif ($aged[$_.Path]) {1} else {2}})
+    }
     $batches=@()
     $targets=@(for ($start=0;$start -lt $entries.Count;$start+=64) {
         $end=[Math]::Min($start+64,$entries.Count)
@@ -438,6 +471,7 @@ function Invoke-StewardProjects([hashtable]$Options) {
     )
     [pscustomobject]@{
         Schema='cangeq.projects/1'; Rows=$rows; TotalProjects=$groups.Count; TotalTargets=$targets.Count
+        Network=[ordered]@{Refs=4-$budget.Refs;Archives=4-$budget.Archives;Reused=$budget.Reused}
         Batches=$batches; Requested=$entries.Count; Filter=[string]$Options.Filter
         CoverageGaps=$gaps.ToArray(); OutsideRoots=$outside
         Summary="项目 / Projects $($groups.Count) · 目标 / Targets $($targets.Count) · 范围缺口 / Coverage gaps $($gaps.Count)"

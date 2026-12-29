@@ -103,6 +103,11 @@ Deny-Architecture {Invoke-Steward @{Command='handoff';Action='record';InputPath=
     $targets=@(foreach ($n in 0..95) { @{Path="$fixture\p$n";Index=$n} })
     Write-StewardJson "$fixture\manifest.json" @{SchemaVersion=1;Projects=$targets}
     $r=Invoke-StewardProjects @{InputPath="$fixture\manifest.json";Action='recovery-plan'}
+    $r.Rows[-1].Targets[-1].Issues=@('RequestLimit')
+    $retry=$r.Rows[-1].Targets[-1].Path
+    Write-StewardJson "$fixture\previous.json" $r
+    $again=Invoke-StewardProjects @{InputPath="$fixture\manifest.json";Before="$fixture\previous.json";Action='recovery-plan'}
+    Confirm-Architecture ($again.TotalTargets -eq 96 -and $again.Batches[0].Retry -contains $retry) 'recheck with previous budget gaps first'
     Confirm-Architecture ($r.TotalTargets -eq 96 -and $r.TotalProjects -eq 48 -and $r.Batches.Count -eq 2 -and $r.Batches[1].Count -eq 32 -and @($r.Rows|Where-Object Status -eq PendingDelta).Count -eq 8) 'synthetic aggregation of 96 targets with shared histories and issue labels'
 }
 . "$repo\ui\Architecture.ps1" -NoShow -Restore -ProfilePath $path
@@ -159,5 +164,13 @@ $c.FilePath.Clear()
 $state.Mode='Light';Set-ArchitectureTheme;Show-ArchitecturePage 0
 Save-ArchitectureFrame 'home' 1140 730 1
 $win.Close()
+$priorPreview=$env:CANGEQ_PREVIEW_ONLY
+try {
+    $env:CANGEQ_PREVIEW_ONLY='1'
+    . "$repo\ui\Architecture.ps1" -NoShow -Restore -ProfilePath $path
+    Confirm-Architecture ($state.View -eq 'Edit' -and !$c.Refresh.IsEnabled -and !$c.Save.IsEnabled -and !$c.Apply.IsEnabled -and !$state.Volumes.Count) 'profile-only mode has no device discovery or writes'
+    Deny-Architecture {Start-ArchitectureJob Volumes} 'no preview worker'
+    $win.Close()
+} finally { $env:CANGEQ_PREVIEW_ONLY=$priorPreview }
 Write-Output "$countChecks Architecture assertions. No deployment or remote verification."
 $global:LASTEXITCODE=0

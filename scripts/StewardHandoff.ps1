@@ -194,11 +194,17 @@ function Invoke-StewardHandoff([hashtable]$Options) {
     foreach ($gap in $body.ProjectGaps) { $blockers.Add([string]$gap) }
     if (!$body.Projects.Count -and !$body.ProjectGaps.Count) { $blockers.Add('ProjectsNotChecked') }
     foreach ($p in $body.Projects) {
+        $decision=@($needs.Exclusions|Where-Object { $_.Name -ceq $p.Name -and $_.Reason -is [string] -and $_.Reason.Trim() })
+        if ($decision.Count -eq 1 -and $p.Status -in 'RemoteRecoverable','Undetermined' -and
+            $p.Details -notmatch 'Delta|Branch|Stash|Ignored|Submodule|Lfs|RequiredFile|SharedHistory|CopyUnavailable') {
+            $rows+=[pscustomobject]@{Kind='Scope';Key=$p.Name;Status='ExcludedByUser';Detail=$decision[0].Reason;Evidence='Declared'}
+            continue
+        }
         if ($p.Status -ne 'Completed') { $blockers.Add("Project/$($p.Status)") }
     }
     foreach ($kind in 'UniqueData','Pending','Workflows') { if ($needs.$kind) { $blockers.Add("Confirm/$kind") } }
     foreach ($reason in $comparison.Reasons) { $blockers.Add([string]$reason) }
-    if (@($comparison.Rows|Where-Object Status -in 'Conflict','Unknown','Incomparable','Missing','Changed').Count) { $blockers.Add('Drift') }
+    if (@($comparison.Rows|Where-Object Status -in 'Conflict','Unknown','Incomparable','Missing','Changed','VersionChanged','SourceChanged','IdentityChanged','PathChanged','ScopeChanged').Count) { $blockers.Add('Drift') }
     # Neither an imported checksum nor a human statement establishes independent recovery.
     $blockers.Add('IndependentReadbackUnverified')
     $reasons=@($blockers | Sort-Object -Unique)
