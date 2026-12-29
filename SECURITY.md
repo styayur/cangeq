@@ -2,7 +2,7 @@
 
 ## Supported version
 
-Security fixes target the current `main` branch. Stable Latest is `v2.6.0`. Stewardship v2026.12.0-beta.2, Genesis v2026.12.0-beta.1 and Whinset 3.x are unsigned prereleases. [W1–W8](https://github.com/styayur/cangeq/issues/44) remain outstanding. Historical assets remain immutable.
+Security fixes target the current `main` branch. Stable Latest is `v2.6.0`. Architecture v2026.12.0-beta.3 (A2 blocked), Stewardship v2026.12.0-beta.2, Genesis v2026.12.0-beta.1 and Whinset 3.x are unsigned prereleases. [W1–W8](https://github.com/styayur/cangeq/issues/44) remain outstanding. Historical assets remain immutable.
 
 ## Architecture profiles
 

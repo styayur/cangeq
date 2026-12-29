@@ -6,9 +6,11 @@
 
 [官网](https://styayur.github.io/cangeq/) · [English](README.md) · [迁移指南](docs/cangeq.md) · [发行说明](docs/releases/v2026.12.0-beta.2.md) · [变更记录](CHANGELOG.md)
 
-## Architecture · v2026.12.0-beta.3 开发中
+## Architecture · v2026.12.0-beta.3
 
-在未签名开发包中，旧机运行 `cangeq-GUI.cmd -Capture`，保存审阅后的选择，另存 SHA-256。新机进入 Windows 11 桌面后运行 `cangeq-GUI.cmd -Restore`，导入方案，核对工作卷并审阅目录。软件安装与环境设置单独确认。个人文件、待发源码、WSL 数据和账户恢复手段仍须独立备份。
+2026-12-29 UTC，维护者仅批准此实验性 Beta 在 A2=BLOCKED 时公开预发布。缺少可丢弃的 Windows 11 客户端，真实 GUI 安装、失败重试和新普通终端仍待验收。W1–W8 为 NOT RUN。[问题 #44](https://github.com/styayur/cangeq/issues/44) 保持开放。未获 Authenticode 签名。StableEligible=false，稳定 Latest 仍为 v2.6.0。
+
+旧机运行 `cangeq-GUI.cmd -Capture`，保存审阅后的选择，另存 SHA-256。新机进入 Windows 11 桌面后运行 `cangeq-GUI.cmd -Restore`，导入方案，核对工作卷并审阅目录。软件安装与环境设置单独确认。勾选初始化可配置 Node.js、核验 npm、按需安装 pnpm 12 和通过 uv 配置 Python。新开普通 PowerShell 7 检查命令。个人文件、待发源码、WSL 数据和账户恢复手段仍须独立备份。
 
 [桌面流程](docs/gui.md) · [重装操作单](docs/day-of.md) · [Architecture 说明](docs/releases/v2026.12.0-beta.3.md) · [验收证据](VALIDATION.md)
 

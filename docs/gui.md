@@ -1,6 +1,6 @@
 # cangeq GUI
 
-## Architecture 开发包 · 工作站
+## Architecture Beta 3 · 工作站
 
 在普通用户的 64 位 Windows 11 桌面运行 `cangeq-GUI.cmd`。入口使用系统 Windows PowerShell 5.1 和 WPF。若安全策略拦截，请停止并核验来源。保留 `-Classic` 原部署台及 `-Steward` 观察台。
 
@@ -8,6 +8,15 @@
 2. **恢复我的工作站** 选择方案后可离线看目录、软件与人工项。刷新卷，重新核实当前固定 NTFS 工作卷和容量。切换日常、开发、按需组合。在软件页按名称、来源、类别或位置能力搜索，切换单项后从目录页复核。
 3. 把 apps 改为 Software，再为 Notepad3 填入 `Editors\Notepad3`。请求位置随应用根变化。7-Zip 只有重新发现后才能显示原位复用。Chrome 由厂商决定。uv 的 Python 与缓存路径按相应根派生。位置和峰值未知时请留余量。先审阅并单独创建缺少的目录。
 4. 软件审阅可联网。核对软件、来源、权限、环境变量和协议，严格位置模式会暂停不能保证位置的安装。移除未确定项再审阅。仅在新机确认后开始恢复。保留日志并看位置回读。重启或联网后重新审阅。用新普通终端检查编辑器、Git、语言环境和最小工程。
+
+### 开发工具与新终端
+
+旧方案导入后，初始化默认关闭。仅安装工具仍会设置审阅过的存储变量与 uv 保护入口。勾选初始化时，根据已选项检查全部配置任务，包括 Git LFS、Conda 等。确认后才下载和修改环境。导出保留开启或关闭的意图，不保留权限。
+
+- fnm 的 Node 填主版本或完整版本，auto 优先复用可用默认版本，其次复用最新已装版本，缺少时下载 LTS。按项目 engines、.node-version 或 .nvmrc 核对。用户 PATH 前置已验证的实体目录，保留原 PowerShell 脚本和 Open-DevShell.cmd。切换项目版本时单独检查 fnm 会话。
+- 用所选 Node 检查 npm。pnpm 留空即跳过。需要时按 packageManager 填精确的 12.x.y，npm 从官方 registry 获取对应 Windows 原生包，禁用安装脚本，验证版本后前置独立目录。其他版本请按项目说明手动配置。不要同时启用多个管理器。
+- uv 根据 requires-python 和锁文件复用或安装一个 Python 3 分支或补丁版，前置 python-bin。机器 PATH 可能优先于用户 PATH。冲突时先核对已有安装，手动选择管理方式。查看私有运行记录中的 RecoveryData，恢复修改前的用户变量和 PATH 前先保留后续更改。
+- 重开普通 PowerShell 7，在可信的空目录用脚本绝对路径运行 `scripts\Test-DeveloperTerminal.ps1`。先核对路径，再加 `-CheckVersions`。按需指定 `-Tools git,gh,pwsh,fnm,node,npm,pnpm,uv,python,dotnet,codex`。对照 `pwsh -NoProfile`，检查登录脚本或代理注入。仅报告版本不代表工程可运行。另测 Git 暂存、venv 和可信小项目。若 dotnet 仅有运行时，按 global.json 从 Microsoft 安装对应 SDK 并复查 `dotnet --list-sdks`。
 
 ![合成数据的目录与软件预览](assets/architecture.png)
 

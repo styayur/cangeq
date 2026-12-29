@@ -88,6 +88,8 @@ param(
     [AllowNull()]$Storage = $null,
     [switch]$AllowSystemInstall,
     [ValidatePattern('^3\.[0-9]+(?:\.[0-9]+)?$')][string]$PythonVersion = '3.15',
+    [ValidatePattern('\A(?:auto|[1-9][0-9]{1,2}(?:\.[0-9]{1,3}\.[0-9]{1,4})?)?\z')][string]$NodeVersion = '',
+    [ValidatePattern('\A(?:[1-9][0-9]{0,2}\.[0-9]{1,3}\.[0-9]{1,4})?\z')][string]$PnpmVersion = '',
     [switch]$SkipCondaInit,
     [switch]$EnableWsl,
     [switch]$EnableDocker,

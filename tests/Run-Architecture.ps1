@@ -117,6 +117,28 @@ function Press-ArchitectureButton($button) {
 }
 Press-ArchitectureButton $c.Restore
 Confirm-Architecture ($state.View -eq 'Edit' -and !$c.Volume.SelectedItem -and !$state.Hash) 'offline WPF import, no previous drive or consent'
+Confirm-Architecture (!$c.Configure.IsChecked -and $c.RuntimeHint.Text -match '旧方案|Legacy') 'legacy profile prompts for explicit setup'
+$c.Configure.IsChecked=$true
+Press-ArchitectureButton $c.Configure
+$c.NodeVersion.Text='24'
+$c.PnpmVersion.Text='12.31.0'
+$c.PythonVersion.Text='3.13'
+$c.Strict.IsChecked=$true
+$intent=ConvertFrom-StewardJson (Get-ArchitectureExport).Payload
+$updated=(Update-CangeqProfile $intent $inv).Profile
+Set-ArchitectureProfile $updated
+Confirm-Architecture ($c.Configure.IsChecked -and $c.Strict.IsChecked -and $c.PythonVersion.Text -eq '3.13' -and $c.NodeVersion.Text -eq '24' -and $c.PnpmVersion.Text -eq '12.31.0' -and !$state.Install) 'preserve configuration intent across export, refresh and import without authority'
+$state.Hash='reviewed';$state.Install=@{Hash='reviewed'}
+$c.NodeVersion.Text='22'
+Confirm-Architecture (!$state.Hash -and !$state.Install) 'runtime edits discard consent'
+$c.Configure.IsChecked=$false
+$disabled=ConvertFrom-StewardJson (Get-ArchitectureExport).Payload
+Confirm-Architecture ($disabled.Configure -is [bool] -and !$disabled.Configure) 'explicit tools-only survives export'
+$disabled.Configure='false'
+Deny-Architecture { Test-CangeqProfile $disabled } 'reject imported truthy strings'
+$updated.PnpmVersion='latest --global'
+Deny-Architecture {Test-CangeqProfile $updated} 'reject command-shaped package versions'
+Set-ArchitectureProfile (Read-CangeqProfile $path)
 $state.Volumes=@($volume,$other)
 $c.Volume.DisplayMemberPath='Drive';$c.Volume.ItemsSource=$state.Volumes;$c.Volume.SelectedIndex=0
 Update-ArchitectureTree Apps

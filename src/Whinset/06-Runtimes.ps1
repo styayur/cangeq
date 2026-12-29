@@ -228,9 +228,10 @@ function Invoke-WhinsetManagedPythonOperation {
             $installationStatus='Installed'
         } else { $installationStatus='Existing' }
         $verificationStatus='Passed';$phase='Configuration'
+        $previousPath=Get-WhinsetRawEnvironmentEntry User Path
         $commands=Initialize-WhinsetPythonCommands -Plan $Plan -UvPath $uv -Version $python.Version
         if (-not $commands.Success) { return (New-WhinsetOperationResult -Status Failed -Error $commands.Error -StopAll:$commands.TimedOut -Phase Configuration -InstallationStatus $installationStatus -VerificationStatus Passed -ErrorDetails $commands.ErrorDetails) }
-        return (New-WhinsetOperationResult -Status Succeeded -Detail "Python $($python.Version) verified; existing versions and project pins preserved. Commands and non-C paths are ready." -Phase Complete -InstallationStatus $installationStatus -VerificationStatus Passed -RecoveryData @{PythonPath=$python.Path;PythonVersion=$python.Version;UvPath=$uv;Cache=$env:UV_CACHE_DIR})
+        return (New-WhinsetOperationResult -Status Succeeded -Detail "Python $($python.Version) verified; existing versions and project pins preserved. Commands and non-C paths are ready." -Phase Complete -InstallationStatus $installationStatus -VerificationStatus Passed -RecoveryData @{PreviousPath=$previousPath;PythonPath=$python.Path;PythonVersion=$python.Version;UvPath=$uv;Cache=$env:UV_CACHE_DIR})
     } catch {
         return (New-WhinsetOperationResult -Status Failed -Error $_.Exception.Message -Phase $phase -InstallationStatus $installationStatus -VerificationStatus $(if($phase -eq 'Verification'){'Failed'}else{$verificationStatus}) -ErrorDetails (ConvertTo-WhinsetErrorDetails -ErrorRecord $_ -Phase $phase))
     }
@@ -302,6 +303,14 @@ function Get-WhinsetVerifiedFnmNode {
 
 function Select-WhinsetExistingFnmNode {
     param([Parameter(Mandatory)]$Plan,[Parameter(Mandatory)][string]$FnmPath,[Parameter(Mandatory)][string]$Multishell)
+    $requested=Get-WhinsetStorageValue $Plan.Request NodeVersion ''
+    if ($requested -and $requested -ne 'auto') {
+        $use=Invoke-WhinsetExternalCommand $FnmPath @('use',$requested) 30
+        if ($use.Success) { return (Get-WhinsetVerifiedFnmNode $Plan $FnmPath $Multishell) }
+        $installed=Invoke-WhinsetExternalCommand $FnmPath @('list') 30
+        if (!$installed.Success -or $installed.Output -match ('v'+[regex]::Escape($requested)+'(?:\.|\s|$)')) { throw 'Could not select the requested Node version. Check fnm before retrying.' }
+        return [pscustomobject]@{Status='Missing'}
+    }
     # use without --install-if-missing never downloads or resolves a newer LTS.
     $use=Invoke-WhinsetExternalCommand -FilePath $FnmPath -ArgumentList @('use','default') -TimeoutSeconds 30
     if ($use.Success) {
@@ -328,6 +337,52 @@ function Select-WhinsetExistingFnmNode {
     return (Get-WhinsetVerifiedFnmNode -Plan $Plan -FnmPath $FnmPath -Multishell $Multishell)
 }
 
+function Initialize-WhinsetNodeCommands {
+    param($Plan,[string]$Multishell,[string]$Version)
+    $layout=Get-WhinsetPlanStorage -Plan $Plan
+    $dir=Assert-WhinsetFnmShellTarget $Plan $Multishell
+    $node=Resolve-WhinsetRuntimePath "$dir\node.exe" $dir Leaf
+    $npm=Resolve-WhinsetRuntimePath "$dir\node_modules\npm\bin\npm-cli.js" $dir Leaf
+    [void](Resolve-WhinsetRuntimePath "$dir\npm.cmd" $dir Leaf)
+    $result=Invoke-WhinsetExternalCommand $node @($npm,'--version') 30 $layout.Temp
+    if (!$result.Success -or $result.Output.Trim() -notmatch '^\d+\.\d+\.\d+$') { throw 'Bundled npm could not be verified. Check the selected Node installation.' }
+    $receipt=@{ResolvedNode=$Version;NodePath=$dir;Npm=$result.Output.Trim();PreviousPath=(Get-WhinsetRawEnvironmentEntry User Path);Pnpm='';PnpmStatus='NotRequested'}
+    $pin=$Plan.Request.PnpmVersion
+    if ($pin) {
+        # The native pnpm 12 package needs neither Corepack nor lifecycle scripts.
+        if ($pin -cnotmatch '\A12\.[0-9]{1,3}\.[0-9]{1,4}\z' -or $env:PROCESSOR_ARCHITECTURE -notin 'AMD64','ARM64') { throw 'Use an exact pnpm 12 version on x64 or arm64, or leave blank for manual setup.' }
+        $arch=if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') {'arm64'} else {'x64'}
+        $package="@pnpm/exe.win32-$arch"
+        $prefix="$($layout.Tools)\pnpm\$pin"
+        $binary="$prefix\pnpm.exe"
+        Initialize-WhinsetOwnedStorageDirectory $prefix $layout Tools
+        [void](Assert-WhinsetStoragePath $binary)
+        $receipt.PnpmStatus='Existing'
+        if (![IO.File]::Exists($binary)) {
+            $stage="$($layout.Temp)\pnpm-$([guid]::NewGuid().ToString('N'))"
+            Initialize-WhinsetOwnedStorageDirectory $stage $layout Temp
+            $arguments=@($npm,'install','--global','--prefix',$stage,'--ignore-scripts','--no-audit','--no-fund','--strict-ssl=true','--registry=https://registry.npmjs.org/',"--@pnpm:registry=https://registry.npmjs.org/","$package@$pin")
+            $install=Invoke-WhinsetExternalCommand $node $arguments $Plan.Execution.InstallTimeoutSeconds $stage
+            if (!$install.Success) { throw "npm could not install $package@$pin. Check connectivity and registry trust. Retry after review." }
+            $source="$stage\node_modules\$package"
+            $files=@(Get-ChildItem -LiteralPath $source -Recurse -File -Filter '*.exe')
+            if ($files.Count -ne 1) { throw 'Expected a single pnpm executable.' }
+            $verified=Resolve-WhinsetRuntimePath $files[0].FullName $stage Leaf
+            $probe=Invoke-WhinsetExternalCommand $verified @('--version') 30 $stage
+            if (!$probe.Success -or $probe.Output.Trim() -cne $pin) { throw 'Package executable did not report the reviewed pnpm version.' }
+            [IO.File]::Copy($verified,$binary,$false)
+            $receipt.PnpmStatus='Installed'
+        }
+        $check=Invoke-WhinsetExternalCommand $binary @('--version') 30 $prefix
+        if (!$check.Success -or $check.Output.Trim() -cne $pin) { throw 'pnpm version mismatch. Existing files preserved. Inspect the destination before retrying.' }
+        $receipt.Pnpm=$pin
+    }
+    # Persist only the verified installation, never a per-shell link or process PATH.
+    [void](Add-WhinsetUserPathEntry $dir -Prepend)
+    if ($pin) { [void](Add-WhinsetUserPathEntry $prefix -Prepend) }
+    $receipt
+}
+
 function Invoke-WhinsetFnmOperation {
     param([Parameter(Mandatory)]$Plan)
     $phase='Discovery';$installationStatus='NotStarted';$verificationStatus='NotRun'
@@ -338,11 +393,13 @@ function Invoke-WhinsetFnmOperation {
         $phase='Configuration'
         $multishell=Initialize-WhinsetFnmSession -Plan $Plan -FnmPath $fnm
         $phase='Discovery'
+        $requested=Get-WhinsetStorageValue $Plan.Request NodeVersion ''
+        $explicit=$requested -and $requested -ne 'auto'
         $node=Select-WhinsetExistingFnmNode -Plan $Plan -FnmPath $fnm -Multishell $multishell
         if ($node.Status -eq 'Failed') { return (New-WhinsetOperationResult -Status Failed -Error $node.Error -Phase $node.Phase -InstallationStatus $node.InstallationStatus -VerificationStatus Failed -ErrorDetails $node.ErrorDetails) }
         if ($node.Status -eq 'Missing') {
             $phase='Installation'
-            $arguments=@('install','--lts','--use')
+            $arguments=@('install',$(if ($explicit){$requested}else{'--lts'}),'--use')
             $install=Invoke-WhinsetExternalCommand -FilePath $fnm -ArgumentList $arguments -TimeoutSeconds ([int]$Plan.Execution.InstallTimeoutSeconds)
             if (-not $install.Success) {
                 $message="Node installation failed: $($install.Error) $($install.Output)"
@@ -355,13 +412,20 @@ function Invoke-WhinsetFnmOperation {
             $installationStatus='Installed'
         } else { $installationStatus='Existing' }
         $verificationStatus='Passed';$phase='Configuration'
-        if (-not $node.DefaultPresent) {
+        if ($explicit -and $node.Version -notmatch ('^v'+[regex]::Escape($requested)+'(?:\.|$)')) { throw 'fnm selected a different Node version. Review project requirements.' }
+        if (-not $explicit -and -not $node.DefaultPresent) {
             $arguments=@('default',$node.Version)
             $default=Invoke-WhinsetExternalCommand -FilePath $fnm -ArgumentList $arguments -TimeoutSeconds 30
             if (-not $default.Success) {
                 $message="Node $($node.Version) is usable, but the default could not be configured: $($default.Error) $($default.Output)"
                 return (New-WhinsetOperationResult -Status Failed -Error $message -Phase Configuration -InstallationStatus $installationStatus -VerificationStatus Passed -ErrorDetails (New-WhinsetRuntimeCommandError -Message $message -Command $fnm -Arguments $arguments -Result $default -Phase Configuration))
             }
+        }
+        if ($requested) {
+            $phase='Verification';$verificationStatus='Failed'
+            $receipt=Initialize-WhinsetNodeCommands $Plan $multishell $node.Version
+            $receipt.FnmPath=$fnm
+            return (New-WhinsetOperationResult -Status Succeeded -Detail "Node $($node.Version), npm $($receipt.Npm), pnpm $($receipt.PnpmStatus) $($receipt.Pnpm). Recheck command precedence in a fresh standard terminal." -Phase Complete -InstallationStatus $installationStatus -VerificationStatus Passed -RecoveryData $receipt)
         }
         return (New-WhinsetOperationResult -Status Succeeded -Detail "Node $($node.Version) verified; installed versions and project pins preserved. Open Open-DevShell.cmd to use it." -Phase Complete -InstallationStatus $installationStatus -VerificationStatus Passed -RecoveryData @{ResolvedNode=$node.Version;FnmPath=$fnm;FnmDirectory=$env:FNM_DIR})
     } catch {

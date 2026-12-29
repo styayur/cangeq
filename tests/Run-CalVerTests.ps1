@@ -91,5 +91,14 @@ try {
 } finally {
     if (Test-Path -LiteralPath $pin) { Remove-Item -LiteralPath $pin -Force }
 }
+$architecture='v2026.12.0-beta.3'
+$matrix=Get-Content -LiteralPath "$root/docs/acceptance/windows-$architecture.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+$decision=$matrix.ReleaseDecision
+Assert-CalVer ($decision.Version -ceq $architecture -and (ConvertFrom-CangeqTag $architecture).Prerelease -and $decision.Prerelease -and !$decision.Draft -and !$decision.Latest -and !$matrix.StableEligible -and $decision.StableLatest -ceq 'v2.6.0') 'Architecture prerelease authorization only'
+$a2=@($matrix.Checks|Where-Object Id -eq A2)
+Assert-CalVer ($a2.Count -eq 1 -and $a2[0].Status -ceq 'BLOCKED' -and $a2[0].Evidence -and (Test-Path -LiteralPath "$root/$($a2[0].Evidence)")) 'A2 remains blocked with evidence'
+Assert-CalVer (@($matrix.Checks|Where-Object { $_.Id -match '^W[1-8]$' -and $_.Status -ceq 'NOT RUN' }).Count -eq 8) 'open client checks'
+$workflow=[IO.File]::ReadAllText("$root/.github/workflows/release.yml")
+Assert-CalVer ($workflow.Contains('--prerelease --latest=false') -and $workflow.Contains('if (-not $release.Prerelease)') -and $workflow.Contains('-not $matrix.StableEligible') -and $workflow.Contains('Verify published payload and exact producer identity')) 'release channel, stable and provenance gates'
 Write-Output "CalVer: $count assertions and six publication sequences passed."
 exit 0

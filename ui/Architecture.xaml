@@ -71,14 +71,20 @@
         <CheckBox x:Name="Configure" Content="初始化开发环境|Configure runtimes"/>
         <CheckBox x:Name="Strict" Content="位置无法保证则暂停|Pause uncertain locations"/>
        </WrapPanel>
+       <WrapPanel x:Name="Versions" Margin="0,5,0,0">
+        <TextBlock Text="Node.js" VerticalAlignment="Center"/><TextBox x:Name="NodeVersion" Width="88" Margin="6,0,14,0" AutomationProperties.Name="Node.js auto / major / exact"/>
+        <TextBlock Text="pnpm" VerticalAlignment="Center"/><TextBox x:Name="PnpmVersion" Width="88" Margin="6,0,14,0" AutomationProperties.Name="pnpm exact or empty"/>
+        <TextBlock Text="Python" VerticalAlignment="Center"/><TextBox x:Name="PythonVersion" Width="80" Margin="6,0,0,0" AutomationProperties.Name="Python 3"/>
+       </WrapPanel>
+       <TextBlock x:Name="RuntimeHint" Foreground="{DynamicResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap"/>
       </StackPanel>
      </Border>
      <ScrollViewer Grid.Row="2" x:Name="Home" VerticalScrollBarVisibility="Auto">
       <StackPanel>
        <Border Style="{StaticResource Tile}" Margin="0,0,0,14" Padding="24">
         <StackPanel>
-         <TextBlock Text="从一份方案开始|Start with a workstation plan" FontSize="23" FontWeight="SemiBold"/>
-         <TextBlock Text="旧机导出选择，新机重新核对卷、应用与权限。离线浏览不会部署。|Carry choices from the old PC. Review drives, applications and permissions on this PC, even offline." Foreground="{DynamicResource Muted}" Margin="0,10,0,16"/>
+         <TextBlock Text="恢复我的工作站|Restore my workstation" FontSize="23" FontWeight="SemiBold"/>
+         <TextBlock Text="1  选择方案    2  核对卷与组合    3  审阅目录    4  确认软件和配置|1  Choose a profile    2  Check drive and groups    3  Review folders    4  Confirm software and settings" Foreground="{DynamicResource Muted}" Margin="0,10,0,16"/>
          <DockPanel><Button x:Name="Browse" DockPanel.Dock="Right" Content="选择文件…|Browse…"/><TextBox x:Name="FilePath" VerticalAlignment="Center" AutomationProperties.Name="方案 JSON / Profile JSON"/></DockPanel>
          <WrapPanel Margin="-3,9,0,0">
           <Button x:Name="Restore" Style="{StaticResource Primary}" Content="恢复我的工作站|Restore my workstation"/>
@@ -94,7 +100,7 @@
          <WrapPanel><Button x:Name="Capture" Content="采集并审阅|Capture and review"/><Button x:Name="Recapture" Content="重装前刷新我的方案|Refresh before reinstalling"/><Button x:Name="Handoff" Content="重装交接与证据|Handoff and evidence"/></WrapPanel>
         </StackPanel>
        </Border>
-       <TextBlock x:Name="HomeNote" Margin="6,18" Foreground="{DynamicResource Muted}" Text="仅在新机或隔离环境确认安装。所有第三方安装器都可能写入系统盘。|Only deploy on a new PC or in isolation. Installers may write to the system volume."/>
+       <TextBlock x:Name="HomeNote" Margin="6,18" Foreground="{DynamicResource Muted}" Text="实验性 Beta 3 · 未签名 · A2 受阻。Windows 11 实装、重试和新普通终端尚未验收。安装器可能写入系统盘。|Experimental Beta 3 · Unsigned · A2 blocked. Windows 11 deployment, retry and a fresh standard terminal remain untested. Installers may use the system drive."/>
       </StackPanel>
      </ScrollViewer>
      <Grid x:Name="Editor" Grid.Row="2">

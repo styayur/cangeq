@@ -45,3 +45,11 @@ The [hosted capacity rerun](https://github.com/styayur/cangeq/actions/runs/52551
 | 1,000,000 | 15,890 | 62,932.7 | 332,845,056 | 442 | 1 |
 
 The [live browser](https://github.com/styayur/cangeq/actions/runs/52551974897/job/162596413097) reported 51 checks and zero console errors. Separate anonymous HTTP checks confirmed all 24 external destinations, the WPF image and the three historical ZIP checksums. Independent Windows PowerShell 5.1 and PowerShell 7 builds of 71160c8 from a clean clone matched the three `LocalBundle` files. No public Architecture binary or tag is claimed.
+
+## 2026-12-29 UTC · Maintainer decision B
+
+2026-12-29 UTC，维护者仅批准此实验性 Beta 在 A2=BLOCKED 时公开预发布。缺少可丢弃的 Windows 11 客户端，真实 GUI 安装、失败重试和新普通终端仍待验收。W1–W8 为 NOT RUN。[问题 #44](https://github.com/styayur/cangeq/issues/44) 保持开放。未获 Authenticode 签名。StableEligible=false，稳定 Latest 仍为 v2.6.0。
+
+On 2026-12-29 UTC the maintainer approved an experimental prerelease for this Beta alone with A2=BLOCKED. A disposable Windows 11 client was unavailable. Real GUI installation, retry and a fresh standard-user terminal still need testing. W1–W8 remain NOT RUN. [Issue #44](https://github.com/styayur/cangeq/issues/44) stays open. No Authenticode signature. StableEligible=false. Stable Latest stays at v2.6.0.
+
+This decision supersedes the earlier A2 release hold above for v2026.12.0-beta.3 only. It changes no test result or evidence path. The hosted component, cross-runner WPF and offscreen tests cannot establish Windows 11 client acceptance. Client, directory, review, same-account elevation, release provenance and stable publication checks still apply. A known installation failure, privacy leak or data loss risk remains a blocker. No permission to erase data follows from publication.

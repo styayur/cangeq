@@ -71,6 +71,8 @@ function New-WhinsetPlan {
         [AllowNull()]$Storage = $null,
         [switch]$AllowSystemInstall,
         [ValidatePattern('^3\.[0-9]+(?:\.[0-9]+)?$')][string]$PythonVersion = '3.15',
+        [ValidatePattern('\A(?:auto|[1-9][0-9]{1,2}(?:\.[0-9]{1,3}\.[0-9]{1,4})?)?\z')][string]$NodeVersion = '',
+        [ValidatePattern('\A(?:[1-9][0-9]{0,2}\.[0-9]{1,3}\.[0-9]{1,4})?\z')][string]$PnpmVersion = '',
         [switch]$SkipCondaInit,
         [switch]$EnableWsl,
         [switch]$EnableDocker,
@@ -242,6 +244,9 @@ function New-WhinsetPlan {
     if (-not $ApplicationsOnly -and $EnableDocker) {
         $operations += New-WhinsetConfigOperation -Id 'user:docker-verify' -Kind 'docker-user' -Name 'Docker original-user verification' -Description 'Verify the original user daemon and optionally run hello-world; first-run setup may require manual action.' -Privilege 'user' -DependsOn @('system:docker','user:wsl-distribution') -SortKey 'docker-user' -Scope 'user' -Recovery (New-WhinsetRecovery -Class 'external' -Instructions 'Review Docker Desktop user settings and data manually.')
     }
+    if (($NodeVersion -or $PnpmVersion) -and (!$ConfigureEnvironment -or !$selectedKeys.ContainsKey('fnm'))) { throw 'Node and pnpm preferences require fnm and explicit runtime setup.' }
+    if ($PnpmVersion -and !$PnpmVersion.StartsWith('12.')) { throw 'Automated pnpm setup requires an exact pnpm 12 version. Leave blank for manual setup.' }
+    if ($PnpmVersion -and !$NodeVersion) { $NodeVersion='auto' }
     if (-not $ApplicationsOnly -and $ConfigureEnvironment) {
         if ($selectedKeys.ContainsKey('gitlfs')) {
             $recovery = New-WhinsetRecovery -Class 'manual' -Instructions 'Run git lfs uninstall for the current user if Git LFS hooks are no longer wanted.'
@@ -254,7 +259,12 @@ function New-WhinsetPlan {
             $operations += New-WhinsetConfigOperation -Id 'config:uv-python' -Kind 'config-uv' -Name 'uv-managed Python' -Description "Install Python $PythonVersion with uv; cache, interpreters and temporary downloads use non-C storage." -Privilege 'user' -DependsOn $uvDependencies -SortKey 'uv-python' -PackageKey 'uv' -PackageId 'astral-sh.uv' -Scope 'user' -Recovery $recovery
         }
         if ($selectedKeys.ContainsKey('fnm')) {
-            $operations += New-WhinsetConfigOperation -Id 'config:fnm-node' -Kind 'config-fnm' -Name 'fnm-managed Node LTS' -Description 'Install the current Node LTS and record the resolved version as the fnm default. Project version files remain unchanged.' -Privilege 'user' -DependsOn @('package:fnm') -SortKey 'fnm-node' -PackageKey 'fnm' -PackageId 'Schniz.fnm' -Scope 'user' -Recovery (New-WhinsetRecovery -Instructions 'Use fnm list/default/uninstall to manage explicitly chosen Node versions.')
+            $nodeHelp='Reuse a managed Node or install LTS. Project pins are preserved.'
+            if ($NodeVersion) {
+                $nodeHelp="fnm Node $NodeVersion (auto reuses or downloads LTS), verify npm, add the resolved Node directory to user PATH. Preserve shell profiles."
+                if ($PnpmVersion) { $nodeHelp+=" Install and verify pnpm@$PnpmVersion from registry.npmjs.org in Tools\pnpm\$PnpmVersion with user PATH priority. Extra downloads and npm cache." }
+            }
+            $operations += New-WhinsetConfigOperation -Id 'config:fnm-node' -Kind 'config-fnm' -Name 'fnm-managed Node' -Description $nodeHelp -Privilege 'user' -DependsOn @('package:fnm') -SortKey 'fnm-node' -PackageKey 'fnm' -PackageId 'Schniz.fnm' -Scope 'user' -Recovery (New-WhinsetRecovery -Instructions 'Use fnm list/default/uninstall to manage explicitly chosen Node versions.')
         }
         if ($selectedKeys.ContainsKey('miniforge')) {
             $instructions = 'Review the PowerShell profile change and conda auto_activate_base setting; reverse them manually if unwanted.'
@@ -303,6 +313,7 @@ function New-WhinsetPlan {
         AllowSystemInstall = [bool]$AllowSystemInstall
         PythonVersion = $PythonVersion
     }
+    if ($NodeVersion) { $request.NodeVersion=$NodeVersion; $request.PnpmVersion=$PnpmVersion }
     $identity = [ordered]@{
         SchemaVersion = $script:WhinsetSchemaVersion
         WhinsetVersion = $script:WhinsetVersion
@@ -437,7 +448,7 @@ function Get-WhinsetTrustedPlan {
     $request = $stored.Request
     $execution = $stored.Execution
     if ($null -eq $execution) { $execution = [pscustomobject]@{ MaxAttempts=2; InstallTimeoutSeconds=3600 } }
-    $rebuilt = New-WhinsetPlan -CatalogPath $trustedCatalog -Profile ([string]$request.Profile) -Package @($request.Packages) -Exclude @($request.Exclude) -Group @($request.Groups) -IncludePersonal:$request.IncludePersonal -SkipStoreApps:$request.SkipStoreApps -Stage ([string]$request.Stage) -ConfigureEnvironment:$request.ConfigureEnvironment -DataRoot ([string]$request.DataRoot) -Storage (Get-WhinsetStorageValue $request 'Storage') -DiscoverySnapshot (Get-WhinsetStorageValue $stored.Identity 'Observations' @()) -AllowSystemInstall:$request.AllowSystemInstall -PythonVersion ([string]$request.PythonVersion) -SkipCondaInit:$request.SkipCondaInit -EnableWsl:$request.EnableWsl -EnableDocker:$request.EnableDocker -DockerSmokeTest:$request.DockerSmokeTest -ApplicationsOnly:$request.ApplicationsOnly -MaxAttempts ([int]$execution.MaxAttempts) -InstallTimeoutSeconds ([int]$execution.InstallTimeoutSeconds) -Offline -Environment $stored.Environment -SessionId ([string](Get-WhinsetStorageValue $stored.Identity 'SessionId' ''))
+    $rebuilt = New-WhinsetPlan -CatalogPath $trustedCatalog -Profile ([string]$request.Profile) -Package @($request.Packages) -Exclude @($request.Exclude) -Group @($request.Groups) -IncludePersonal:$request.IncludePersonal -SkipStoreApps:$request.SkipStoreApps -Stage ([string]$request.Stage) -ConfigureEnvironment:$request.ConfigureEnvironment -DataRoot ([string]$request.DataRoot) -Storage (Get-WhinsetStorageValue $request 'Storage') -DiscoverySnapshot (Get-WhinsetStorageValue $stored.Identity 'Observations' @()) -AllowSystemInstall:$request.AllowSystemInstall -PythonVersion ([string]$request.PythonVersion) -NodeVersion (Get-WhinsetStorageValue $request 'NodeVersion' '') -PnpmVersion (Get-WhinsetStorageValue $request 'PnpmVersion' '') -SkipCondaInit:$request.SkipCondaInit -EnableWsl:$request.EnableWsl -EnableDocker:$request.EnableDocker -DockerSmokeTest:$request.DockerSmokeTest -ApplicationsOnly:$request.ApplicationsOnly -MaxAttempts ([int]$execution.MaxAttempts) -InstallTimeoutSeconds ([int]$execution.InstallTimeoutSeconds) -Offline -Environment $stored.Environment -SessionId ([string](Get-WhinsetStorageValue $stored.Identity 'SessionId' ''))
     if ([string]$rebuilt.PlanHash -ne $ExpectedPlanHash -or [string]$stored.PlanHash -ne $ExpectedPlanHash) { throw 'Plan hash verification failed after trusted reconstruction.' }
     $fields = @('Id','Kind','Privilege','DependsOn','PackageKey','PackageId','Source','Architecture','Scope','Version','VersionPolicy','InstallLocation','PlannedAction','Observation')
     $storedGraph = @($stored.Operations | Select-Object $fields)

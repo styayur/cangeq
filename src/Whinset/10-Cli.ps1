@@ -39,6 +39,8 @@ function Invoke-Whinset {
         [string]$HandoffPath = '',
         [switch]$AllowSystemInstall,
         [ValidatePattern('^3\.[0-9]+(?:\.[0-9]+)?$')][string]$PythonVersion = '3.15',
+        [ValidatePattern('\A(?:auto|[1-9][0-9]{1,2}(?:\.[0-9]{1,3}\.[0-9]{1,4})?)?\z')][string]$NodeVersion = '',
+        [ValidatePattern('\A(?:[1-9][0-9]{0,2}\.[0-9]{1,3}\.[0-9]{1,4})?\z')][string]$PnpmVersion = '',
         [switch]$SkipCondaInit,
         [switch]$EnableWsl,
         [switch]$EnableDocker,
@@ -228,7 +230,7 @@ function Invoke-Whinset {
                 if ($Json) { Write-Output (ConvertTo-WhinsetJson -Value $info -Depth 8) } else { Write-Output "cangeq $($info.Version)  PowerShell $($info.PowerShell) $($info.Edition)" }
             }
             'plan' {
-                $plan = New-WhinsetPlan -CatalogPath $ConfigPath -Profile $Profile -Package $Package -Exclude $Exclude -Group $Group -IncludePersonal:$IncludePersonal -SkipStoreApps:$SkipStoreApps -Stage $Stage -ConfigureEnvironment:$ConfigureEnvironment -DataRoot $DataRoot -Storage $Storage -AllowSystemInstall:$AllowSystemInstall -PythonVersion $PythonVersion -SkipCondaInit:$SkipCondaInit -EnableWsl:$EnableWsl -EnableDocker:$EnableDocker -DockerSmokeTest:$DockerSmokeTest -ApplicationsOnly:$ApplicationsOnly -MaxAttempts $MaxAttempts -InstallTimeoutSeconds $InstallTimeoutSeconds -Offline:$Offline
+                $plan = New-WhinsetPlan -CatalogPath $ConfigPath -Profile $Profile -Package $Package -Exclude $Exclude -Group $Group -IncludePersonal:$IncludePersonal -SkipStoreApps:$SkipStoreApps -Stage $Stage -ConfigureEnvironment:$ConfigureEnvironment -DataRoot $DataRoot -Storage $Storage -AllowSystemInstall:$AllowSystemInstall -PythonVersion $PythonVersion -NodeVersion $NodeVersion -PnpmVersion $PnpmVersion -SkipCondaInit:$SkipCondaInit -EnableWsl:$EnableWsl -EnableDocker:$EnableDocker -DockerSmokeTest:$DockerSmokeTest -ApplicationsOnly:$ApplicationsOnly -MaxAttempts $MaxAttempts -InstallTimeoutSeconds $InstallTimeoutSeconds -Offline:$Offline
                 if ($Json) {
                     $plan | Add-Member -NotePropertyName ReviewHash -NotePropertyValue (Get-WhinsetReviewHash $plan)
                     Write-Output (ConvertTo-WhinsetJson -Value $plan -Depth 60) } else { Write-WhinsetPlanHuman -Plan $plan -Detailed:$Detailed }
@@ -238,7 +240,7 @@ function Invoke-Whinset {
                     CatalogPath=$ConfigPath;Profile=$Profile;Package=$Package;Exclude=$Exclude;Group=$Group
                     IncludePersonal=[bool]$IncludePersonal;SkipStoreApps=[bool]$SkipStoreApps;Stage=$Stage
                     ConfigureEnvironment=[bool]$ConfigureEnvironment;DataRoot=$DataRoot;Storage=$Storage
-                    AllowSystemInstall=[bool]$AllowSystemInstall;PythonVersion=$PythonVersion;SkipCondaInit=[bool]$SkipCondaInit
+                    AllowSystemInstall=[bool]$AllowSystemInstall;PythonVersion=$PythonVersion;NodeVersion=$NodeVersion;PnpmVersion=$PnpmVersion;SkipCondaInit=[bool]$SkipCondaInit
                     EnableWsl=[bool]$EnableWsl;EnableDocker=[bool]$EnableDocker;DockerSmokeTest=[bool]$DockerSmokeTest
                     ApplicationsOnly=[bool]$ApplicationsOnly;MaxAttempts=$MaxAttempts;InstallTimeoutSeconds=$InstallTimeoutSeconds
                     StateDirectory=$StateDirectory

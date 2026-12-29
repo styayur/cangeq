@@ -1,6 +1,8 @@
 # 重装当天操作单
 
-## Architecture 开发包 · 方案恢复
+## Architecture Beta 3 · 方案恢复
+
+2026-12-29 UTC，维护者仅批准此实验性 Beta 在 A2=BLOCKED 时公开预发布。缺少可丢弃的 Windows 11 客户端，真实 GUI 安装、失败重试和新普通终端仍待验收。W1–W8 为 NOT RUN。[问题 #44](https://github.com/styayur/cangeq/issues/44) 保持开放。未获 Authenticode 签名。StableEligible=false，稳定 Latest 仍为 v2.6.0。
 
 1. 旧机核实来源和摘要，完整解压，运行 `cangeq-GUI.cmd -Capture`。采集或刷新，审阅并另存方案。单独记下 SHA-256。备好工具原包、方案、可靠的离线网络和存储驱动、账号恢复方式。
 2. 暂停编辑，独立备份并读回个人文件、待发源码、WSL、数据库、授权及必要输入。只重装系统卷也要核对重定向和跨卷依赖。整个物理设备重分区会影响同盘所有卷。人工逐项复核下列 G0–G5 与所有阻断原因。
