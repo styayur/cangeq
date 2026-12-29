@@ -38,6 +38,8 @@ $p = 'F:\Transfer'
  "Gates":[{"Id":"G0","Status":"NotRun"},{"Id":"G4","Status":"Confirm"}]}
 ```
 
+Architecture 开发包导出时若未指定参数，会在基线旁检查 `needs.json` 和未筛选的 `projects.json`。缺少证据会列入阻断原因。可在需求的 `Exclusions` 中为范围外项目记录 Name 与 Reason。已知待发增量仍保留。T0 后按 T1 到 T7、Day7、Day30 顺序使用新文件追加。查看时间线和原始来源。手工勾选无法证明独立介质可恢复。
+
 G0–G5 含义见操作单。Verified、Failed、NA 必须有 Reason，NotRun 和 Confirm 分别表示未测和需本人确认。Recovery 下 Source、PersonalData、Machine 的 Verified 或 Failed 均是本人提供的声明。未知保留 Unknown。导入校验失败请保留原件。即使绑定一致也不会自动迁移或授权清盘。盘符和身份冲突时禁止按原路径推断对象。
 
 ```powershell

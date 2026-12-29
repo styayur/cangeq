@@ -4,6 +4,12 @@
 
 Security fixes target the current `main` branch. Stable Latest is `v2.6.0`. Stewardship v2026.12.0-beta.2, Genesis v2026.12.0-beta.1 and Whinset 3.x are unsigned prereleases. [W1–W8](https://github.com/styayur/cangeq/issues/44) remain outstanding. Historical assets remain immutable.
 
+## Architecture profiles
+
+Treat all local reports, paths, version hints, checksums and project identities as private. Capture reads bounded registry and filesystem metadata. The portable JSON holds only catalog choices, version hints, relative folder preferences and manual categories. Store its payload digest separately. A matching internal checksum alone cannot authenticate an untrusted document. No credentials, previous approvals, installer switches, shell commands, remote URLs or volume bindings are accepted from the profile.
+
+Use the profile-only viewer for offline review. Select known healthy media independently. A private observation process may restrict drive letters to previously established device and volume proofs with `CANGEQ_ACCESS_BINDINGS`. Missing, ambiguous or changed proofs fail closed. This is process-level confinement. Never use drive letters alone as proof of physical independence. Keep unsafe devices disconnected from any fresh setup. Profiles and handoff reports never establish permission to erase data.
+
 ## Report privately
 
 Do not open a public issue for a vulnerability. Use GitHub private vulnerability reporting:

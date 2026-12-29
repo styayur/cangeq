@@ -6,18 +6,25 @@
 
 [官网](https://styayur.github.io/cangeq/) · [English](README.md) · [迁移指南](docs/cangeq.md) · [发行说明](docs/releases/v2026.12.0-beta.2.md) · [变更记录](CHANGELOG.md)
 
+## Architecture · v2026.12.0-beta.3 开发中
+
+在未签名开发包中，旧机运行 `cangeq-GUI.cmd -Capture`，保存审阅后的选择，另存 SHA-256。新机进入 Windows 11 桌面后运行 `cangeq-GUI.cmd -Restore`，导入方案，核对工作卷并审阅目录。软件安装与环境设置单独确认。个人文件、待发源码、WSL 数据和账户恢复手段仍须独立备份。
+
+[桌面流程](docs/gui.md) · [重装操作单](docs/day-of.md) · [Architecture 说明](docs/releases/v2026.12.0-beta.3.md) · [验收证据](VALIDATION.md)
+
 ## 选择版本
 
 | 下载 | 使用场景 | Windows 完整包 |
 | --- | --- | --- |
 | [Whinset v2.6.0 · 稳定版](https://github.com/styayur/cangeq/releases/latest) | 日常使用推荐，从 `Run.bat` 开始。 | `Whinset-v2.6.0.zip` |
+| [cangeq v2026.12.0-beta.2 · Stewardship](https://github.com/styayur/cangeq/releases/tag/v2026.12.0-beta.2) | 未签名 Beta，支持观察、比较和交接。 | `cangeq-v2026.12.0-beta.2-windows.zip` |
 | [cangeq v2026.12.0-beta.1 · Genesis](https://github.com/styayur/cangeq/releases/tag/v2026.12.0-beta.1) | 体验源码预检、图形界面和工作空间布局。 | `cangeq-v2026.12.0-beta.1-windows.zip` |
 
 Genesis 是**未签名预发布版**。[实机与专项验收 W1–W8](https://github.com/styayur/cangeq/issues/44) 尚未完成。先将 ZIP 的 SHA-256 与 `SHA256SUMS.txt` 对应行核对，再完整解压到新目录。保留旧版并备份设置。[校验步骤](docs/bootstrap.md)
 
 ## Stewardship · v2026.12.0-beta.2
 
-仅适用于本版未签名 Beta。完整解压后，在普通 PowerShell 运行 `.\cangeq.ps1 inspect storage` 或 `.\cangeq-GUI.cmd -Steward`。先看[卷与容量](docs/inspect-storage.md)，再核对[待发源码和已结束任务](docs/projects-tasks.md)，最后[比较配置和交接](docs/stewardship.md)。默认离线，不自动删除。重装当天先读[操作单](docs/day-of.md)。交接包不能代替独立备份。
+使用 Stewardship 时，完整解压后，在普通 PowerShell 运行 `.\cangeq.ps1 inspect storage` 或 `.\cangeq-GUI.cmd -Steward`。先看[卷与容量](docs/inspect-storage.md)，再核对[待发源码和已结束任务](docs/projects-tasks.md)，最后[比较配置和交接](docs/stewardship.md)。默认离线，不自动删除。重装当天先读[操作单](docs/day-of.md)。交接包不能代替独立备份。
 
 ## 重装前核对源码
 

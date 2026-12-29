@@ -1,6 +1,6 @@
 # cangeq 文档入口
 
-[Stewardship 观察与交接](stewardship.md) · [当天操作单](day-of.md) · [只读源码恢复预检](source-preflight.md) · [Whinset 升级兼容矩阵](cangeq.md)
+[Architecture 开发包与桌面入口](gui.md) · [Stewardship 观察与交接](stewardship.md) · [当天操作单](day-of.md) · [只读源码恢复预检](source-preflight.md) · [Whinset 升级兼容矩阵](cangeq.md)
 
 核验并完整解压到非系统盘后双击 `Run.bat`。回车安装 / 整理当前选择，`2` 自选，`3` 查看日志。旧 `Start-Whinset.cmd` 继续兼容。
 

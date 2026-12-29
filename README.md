@@ -6,18 +6,25 @@ Check which source files still need a backup before reinstalling Windows 11. On 
 
 [Website](https://styayur.github.io/cangeq/) · [简体中文](README.zh-CN.md) · [Migration guide](docs/cangeq.md) · [Release notes](docs/releases/v2026.12.0-beta.2.md) · [Change history](CHANGELOG.md)
 
+## Architecture · v2026.12.0-beta.3 in development
+
+In the unsigned development build, start `cangeq-GUI.cmd -Capture` on the old PC. Save your reviewed choices and keep their SHA-256 separately. On the new Windows 11 desktop, open `cangeq-GUI.cmd -Restore`, import the profile, confirm the work volume and review folders. Software installation and environment changes need their own review. The profile leaves personal files, unpublished source, WSL data and account recovery to your independent backups.
+
+[Desktop workflow](docs/gui.md) · [Reinstall checklist](docs/day-of.md) · [Architecture notes](docs/releases/v2026.12.0-beta.3.md) · [Evidence](VALIDATION.md)
+
 ## Choose a version
 
 | Download | When to use it | Windows archive |
 | --- | --- | --- |
 | [Whinset v2.6.0 · Stable](https://github.com/styayur/cangeq/releases/latest) | Recommended for daily use. Start with `Run.bat`. | `Whinset-v2.6.0.zip` |
+| [cangeq v2026.12.0-beta.2 · Stewardship](https://github.com/styayur/cangeq/releases/tag/v2026.12.0-beta.2) | Unsigned Beta for inspection, comparison and handoff. | `cangeq-v2026.12.0-beta.2-windows.zip` |
 | [cangeq v2026.12.0-beta.1 · Genesis](https://github.com/styayur/cangeq/releases/tag/v2026.12.0-beta.1) | Try source preflight, the GUI and workspace layouts. | `cangeq-v2026.12.0-beta.1-windows.zip` |
 
 Genesis is an **unsigned prerelease**. [Real deployment checks W1–W8](https://github.com/styayur/cangeq/issues/44) remain open. Compare the archive's SHA-256 with its entry in `SHA256SUMS.txt` before extracting it into a new folder. Keep the old version and back up your settings. [Verification instructions](docs/bootstrap.md)
 
 ## Stewardship · v2026.12.0-beta.2
 
-For this unsigned Beta only, extract the ZIP and run `.\cangeq.ps1 inspect storage` or `.\cangeq-GUI.cmd -Steward` in standard PowerShell. Check [capacity](docs/inspect-storage.md), review [pending source and finished tasks](docs/projects-tasks.md) and [compare settings and prepare a handoff](docs/stewardship.md). Offline by default. No automatic deletion. Read the [day sheet](docs/day-of.md) and verify backups independently.
+For Stewardship, extract the ZIP and run `.\cangeq.ps1 inspect storage` or `.\cangeq-GUI.cmd -Steward` in standard PowerShell. Check [capacity](docs/inspect-storage.md), review [pending source and finished tasks](docs/projects-tasks.md) and [compare settings and prepare a handoff](docs/stewardship.md). Offline by default. No automatic deletion. Read the [day sheet](docs/day-of.md) and verify backups independently.
 
 ## Check your source before reinstalling
 

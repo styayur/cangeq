@@ -7,6 +7,8 @@ on:
       - 'ui/Architecture*'
       - 'scripts/Architecture*'
       - 'tests/Run-Architecture*'
+      - 'tests/Run-StewardProjects.ps1'
+      - 'scripts/StewardProjects.ps1'
       - 'config/packages.json'
       - 'tests/Run-DisposablePackageTest.ps1'
       - '.github/workflows/disposable-integration.yml'
@@ -56,6 +58,47 @@ jobs:
           if ((Get-Content ./transfer/SHA256SUMS.txt) -cnotcontains "$hash  $($file.Name)") { throw 'Hash mismatch' }
           Expand-Archive $file.FullName ./portable
           ./portable/tests/Run-ArchitectureTransfer.ps1 -Mode Import -Transfer (Resolve-Path ./transfer).Path
+
+  projects:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Cross-volume Git fixtures and two batches with simulated HTTP
+        shell: pwsh
+        run: ./tests/Run-StewardProjects.ps1 -Scale
+
+  nushell:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Require all shell adapters with a verified temporary Nushell
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP/nu.zip"
+          Invoke-WebRequest -Uri 'https://github.com/nushell/nushell/releases/download/0.118.0/nu-0.118.0-x86_64-pc-windows-msvc.zip' -OutFile $zip -MaximumRetryCount 2
+          if ((Get-FileHash -LiteralPath $zip).Hash -ne '6ba22579b3c2c9a4a7754b195f83469b2dc2106642f5cc9d880d26300a8978b0') { throw 'Unexpected Nushell archive.' }
+          Expand-Archive -LiteralPath $zip -DestinationPath "$env:RUNNER_TEMP/nu"
+          $nu = @(Get-ChildItem "$env:RUNNER_TEMP/nu" -Recurse -File -Filter nu.exe)
+          if ($nu.Count -ne 1) { throw 'Expected exactly one nu.exe.' }
+          $env:Path = $nu[0].DirectoryName + ';' + $env:Path
+          ./tests/Run-ShellTests.ps1 -RequireGitBash -RequireNushell
+
+  production-pages:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Inspect public Pages with a clean browser
+        run: node tests/website.cjs --live
 
   capacity:
     if: github.event_name == 'workflow_dispatch'

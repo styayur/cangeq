@@ -1,5 +1,9 @@
 # 配置
 
+Architecture 开发包继续使用 SchemaVersion 1。可选 `Storage.Policy.PackageDirectories` 是目录中支持 Apps 位置请求的软件键与相对目录组成的字符串数组，例如 `["Notepad3=Editors\\Notepad3"]`。拒绝绝对路径、路径穿越、保留名和重叠。Rustup 保留工具管理逻辑。`ArtifactSources` 默认空数组，旧路径不能触发主动扫描。
+
+`cangeq.portable/1` 是有大小限制的选择快照。`cangeq.workstation/1` 只带相对偏好。现机重新建立设置、绑定和计划。指定方案可用进程变量 `CANGEQ_PROFILE_PATH` 配合 `-Restore`。独立摘要可用 `CANGEQ_PROFILE_DIGEST`。`CANGEQ_PREVIEW_ONLY=1` 仅在明确指定方案的恢复入口中提供无扫描、无写入的浏览模式。
+
 cangeq 同时识别 `CANGEQ_*` 与旧 `WHINSET_*` 用户配置项。同一项的新旧变量非空且值不一致时停止，不迁移历史路径。详见[新旧标识对照](cangeq.md)。
 
 普通用户在 `Run.bat` 中选择软件即可。2.5.1 将目录、软件选择和开发环境选项保存在一份 `settings.json` 中；本页供需要明确配置来源或维护兼容脚本时查阅。

@@ -119,7 +119,8 @@ async function run() {
         return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5;
       });
     }.toString()+')()','Low contrast');
-    if(!live || await evaluate('!!document.querySelector("#architecture")')){
+    {
+      await check('!!document.querySelector("#architecture")','Missing Architecture section');
       await check('document.querySelector("#architecture img").naturalWidth>800','Missing WPF frame');
       await evaluate('document.querySelector("#app-root").value="Software";document.querySelector("#app-root").dispatchEvent(new Event("input"))');
       await check('document.querySelector("#sample-path").textContent.includes("Software")','Folder change');

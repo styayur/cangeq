@@ -16,11 +16,11 @@ Foundation 处理固定材料和独立基础工具，与主流程共用 `config/
 .\cangeq.ps1 foundation plan -Package WUTNet
 .\cangeq.ps1 foundation apply -Package WUTNet
 .\cangeq.ps1 foundation doctor
-.\cangeq.ps1 foundation fetch -Package WUTNet -ArtifactDirectory E:\setup\whinset
+.\cangeq.ps1 foundation fetch -Package WUTNet -ArtifactDirectory F:\setup\whinset
 .\cangeq.ps1 update check
 ```
 
-`fetch` 把固定材料下载到指定目录；`genesis prepare` 可复制材料到本机并生成手动接续文件。E 盘作为来源或材料存放位置，不成为日常运行依赖。当前固定版本、文件大小和 SHA-256（检查文件内容是否一致的摘要）在 [config/foundation.json](../config/foundation.json)。
+`fetch` 把固定材料下载到指定目录；`genesis prepare` 可复制材料到本机并生成手动接续文件。已核实的介质可作为来源或材料存放位置，不成为日常运行依赖。当前固定版本、文件大小和 SHA-256（检查文件内容是否一致的摘要）在 [config/foundation.json](../config/foundation.json)。
 
 未指定软件的 Foundation 预设为 PowerShell7、ClashVerge、Bitwarden；显式 WHUT 预设再加 WUTNet。默认六项开发软件使用主流程，不由这些预设隐式添加。
 
