@@ -4,6 +4,8 @@
 
 ## 在新目录试用
 
+Stewardship v2026.12.0-beta.2 沿用以下兼容约定。新增[独立观察与交接](stewardship.md)采用独立版本的 JSON，旧部署文件保持原位。
+
 旧安装与部署记录留在原位。先从独立目录运行 `.\cangeq.ps1 version -Json`，检查 `RepositoryRoot` 和 `Version`，防止 PATH 仍指向旧版。再用 `.\cangeq.ps1 plan -Offline -Json` 审阅选择与目录。离线预览看不到完整的实时安装状态，执行前需在线重新生成计划。
 
 重装前需要核对 Git 源码时，可单独运行[源码恢复预检](source-preflight.md)。指定一个工作树和目标引用，确认本地增量、外部依赖及独立恢复证据。报告可能包含私人路径，不要直接贴到公开 issue。只读检查与安装流程相互独立。
@@ -39,7 +41,7 @@
 
 ## Upgrading from Whinset
 
-1. Finish any active run in its original version. Back up `settings.json` and keep the old program directory. Verify the [Genesis ZIP](bootstrap.md), extract separately and check `.\cangeq.ps1 version -Json`. Look for `ProductName=cangeq` and `Version=2026.12.0-beta.1`. The legacy `Name=Whinset` field stays available.
+1. Finish any active run in its original version. Back up `settings.json` and keep the old program directory. Verify the [Stewardship ZIP](bootstrap.md), extract separately and check `.\cangeq.ps1 version -Json`. Look for `ProductName=cangeq` and `Version=2026.12.0-beta.2`. The legacy `Name=Whinset` field stays available.
 2. Both command names share launchers, data paths, exit codes and locks. The seven overrides listed above accept either `CANGEQ_` or `WHINSET_`. Set one spelling or use identical values. Conflicting values stop execution. No folder move is required.
 3. Inspect `.\cangeq.ps1 storage inspect -Json` and review a new plan. Old records are readable. Old plans cannot authorize deployment. To return to the previous version, finish current jobs and reopen its original directory. Changes made by installers remain in effect.
 4. Update bookmarks and release automation to use [styayur/cangeq](https://github.com/styayur/cangeq) and the [project site](https://styayur.github.io/cangeq/). Compare UTC `YYYY.M.MICRO` numerically and distinguish `beta.N`, `rc.N` and stable. Keep historical tags unchanged.

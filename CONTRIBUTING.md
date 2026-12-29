@@ -26,7 +26,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Run-WhinsetTests
 Build and verify the release candidate:
 
 ```powershell
-pwsh -NoProfile -File .\scripts\Build-Release.ps1 -Version v2026.12.0-beta.1 -LocalBundle -AssetSuffix '-windows' -OutputDirectory $env:TEMP\cangeq-release
+pwsh -NoProfile -File .\scripts\Build-Release.ps1 -Version v2026.12.0-beta.2 -LocalBundle -AssetSuffix '-windows' -OutputDirectory $env:TEMP\cangeq-release
 ```
 
 [Build and release rules](docs/bootstrap.md) cover UTC calendar versions, checksums and release assets. Mocked tests do not certify real UAC, installers, Windows features or reboot continuation. Record real Windows 11 VM acceptance separately in `tests/VM-CHECKLIST.md`.

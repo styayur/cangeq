@@ -1,6 +1,6 @@
 # cangeq 文档入口
 
-[只读源码恢复预检](source-preflight.md) · [Whinset 升级兼容矩阵](cangeq.md)
+[Stewardship 观察与交接](stewardship.md) · [当天操作单](day-of.md) · [只读源码恢复预检](source-preflight.md) · [Whinset 升级兼容矩阵](cangeq.md)
 
 核验并完整解压到非系统盘后双击 `Run.bat`。回车安装 / 整理当前选择，`2` 自选，`3` 查看日志。旧 `Start-Whinset.cmd` 继续兼容。
 
@@ -17,7 +17,7 @@
 - [图形界面指南](gui.md)
 - [安装可靠性审计（3.0.0-beta.1 起，含 beta.2 定向整改）](install-reliability.md)
 - [Agent 与自动化集成指南](agent-automation.md)
-- [Genesis 发行说明](releases/v2026.12.0-beta.1.md)
+- [Stewardship 发行说明](releases/v2026.12.0-beta.2.md)
 - [下载校验与构建](bootstrap.md)
 - [历史发行](https://github.com/styayur/cangeq/releases)
 - [变更记录](../CHANGELOG.md)

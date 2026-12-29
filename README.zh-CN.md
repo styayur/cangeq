@@ -4,7 +4,7 @@
 
 重装 Windows 11 前，核对哪些源码还需要备份。新机就绪后，审阅软件与开发工具清单，复用已验证的安装，并在选定的磁盘上补齐工作目录。
 
-[官网](https://styayur.github.io/cangeq/) · [English](README.md) · [迁移指南](docs/cangeq.md) · [发行说明](docs/releases/v2026.12.0-beta.1.md) · [变更记录](CHANGELOG.md)
+[官网](https://styayur.github.io/cangeq/) · [English](README.md) · [迁移指南](docs/cangeq.md) · [发行说明](docs/releases/v2026.12.0-beta.2.md) · [变更记录](CHANGELOG.md)
 
 ## 选择版本
 
@@ -14,6 +14,10 @@
 | [cangeq v2026.12.0-beta.1 · Genesis](https://github.com/styayur/cangeq/releases/tag/v2026.12.0-beta.1) | 体验源码预检、图形界面和工作空间布局。 | `cangeq-v2026.12.0-beta.1-windows.zip` |
 
 Genesis 是**未签名预发布版**。[实机与专项验收 W1–W8](https://github.com/styayur/cangeq/issues/44) 尚未完成。先将 ZIP 的 SHA-256 与 `SHA256SUMS.txt` 对应行核对，再完整解压到新目录。保留旧版并备份设置。[校验步骤](docs/bootstrap.md)
+
+## Stewardship · v2026.12.0-beta.2
+
+仅适用于本版未签名 Beta。完整解压后，在普通 PowerShell 运行 `.\cangeq.ps1 inspect storage` 或 `.\cangeq-GUI.cmd -Steward`。先看[卷与容量](docs/inspect-storage.md)，再核对[待发源码和已结束任务](docs/projects-tasks.md)，最后[比较配置和交接](docs/stewardship.md)。默认离线，不自动删除。重装当天先读[操作单](docs/day-of.md)。交接包不能代替独立备份。
 
 ## 重装前核对源码
 
