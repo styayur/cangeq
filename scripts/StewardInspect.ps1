@@ -18,12 +18,13 @@ function New-StewardObservation($Kind,$Key,$Value,$Source,$Scope,$Status='Observ
 
 function Get-StewardPathState([string]$Path,[switch]$File) {
     # Query attributes one component at a time. Never use Test-Path on an unresolved final path.
-    if ($Path -notmatch '^[A-Z]:[\\/]' -or $Path -match '^E:|[\x00-\x1f*?"<>|%]' -or
+    if ($Path -notmatch '^[A-Z]:[\\/]' -or $Path -match '[\x00-\x1f*?"<>|%]' -or
         $Path -match '[\\/](?:sessions|archived_sessions)(?:[\\/]|$)' -or
         $Path.Substring(3) -match ':|(^|[\\/])(\.\.?|CON|NUL|AUX|PRN|COM[0-9¹²³]|LPT[0-9¹²³])(\.|[\\/]|$)|[. ]([\\/]|$)') {
         return 'NotRun'
     }
     try {
+        try { Assert-CangeqAccess $Path } catch { return 'NotRun' }
         $drive=[IO.DriveInfo]::new($Path.Substring(0,3))
         if ($drive.DriveType -eq 'NoRootDirectory') {return 'Offline'}
         if ($drive.DriveType -notin 'Fixed','Removable','Ram') {return 'NotRun'}
@@ -34,7 +35,7 @@ function Get-StewardPathState([string]$Path,[switch]$File) {
             if (!$part) {continue}
             $cursor=[IO.Path]::Combine($cursor,$part)
             $attributes=[IO.File]::GetAttributes($cursor)
-            if ($attributes -band 0x441400) {return 'Partial'} # reparse, offline or recall
+            if ($attributes -band 0x541400) {return 'Partial'} # reparse, offline or recall
         }
         if ([bool]($attributes -band [IO.FileAttributes]::Directory) -eq [bool]$File) {return 'Missing'}
         'Observed'
@@ -63,7 +64,7 @@ function Get-StewardTopology($Volumes,$Partitions,$Disks) {
     # Join by the current partition mapping only. Disk number is never an identity.
     foreach ($v in $Volumes) {
         $letter=[string]$v.DriveLetter
-        if ($letter -notmatch '^[A-Z]$' -or $letter -eq 'E') {continue}
+        if ($letter -notmatch '^[A-Z]$') {continue}
         $p=@($Partitions | Where-Object { [string]$_.DriveLetter -eq $letter })
         $partition=$null; $disk=$null; $status='Partial'; $reason='Unconfirmed physical mapping'
         if ($p.Count -eq 1) {
@@ -89,8 +90,8 @@ function Get-StewardVolumeData {
     # Only issue targeted local queries. Never probe excluded roots, remote paths or absent letters.
     $argsCim=@{ Namespace='root/Microsoft/Windows/Storage'; OperationTimeoutSec=5; ErrorAction='Stop' }
     $volumes=@(); $parts=@(); $disks=@()
-    foreach ($name in [Environment]::GetLogicalDrives()) {
-        if ($name -notmatch '^[A-Z]:\\$' -or $name -match '^E:') {continue}
+    foreach ($name in (Get-CangeqRoots)) {
+        if ($name -notmatch '^[A-Z]:\\$') {continue}
         $drive=[IO.DriveInfo]::new($name)
         if ($drive.DriveType -notin 'Fixed','Removable') {continue}
         $letter=$name[0]
@@ -226,7 +227,7 @@ function Get-StewardStartupFolders {
         $count=0
         foreach ($entry in [IO.DirectoryInfo]::new($path).EnumerateFileSystemInfos()) {
             if (++$count -gt 512) {throw 'SourceLimit'}
-            if ($entry.Attributes -band 0x441400) {
+            if ($entry.Attributes -band 0x541400) {
                 New-StewardObservation Startup $entry.Name $null StartupFolder $kind Partial 'Link or cloud placeholder'
                 continue
             }
@@ -417,7 +418,7 @@ function Invoke-StewardInspect([hashtable]$Options) {
         Schema='cangeq.inspect/1'; CollectorVersion=1; StartedUtc=$started; EndedUtc=[datetime]::UtcNow.ToString('o')
         Privilege=$privilege; Scope=$scope.ToLowerInvariant(); Share=$share; SystemDrive=$systemDrive
         Sources=$data.Sources.ToArray(); Volumes=$data.Volumes; Rows=$rows
-        Exclusions=@('E:','Network paths','Links and cloud content','Executable tests','Shell profiles','Unselected scopes')
+        Exclusions=@('Excluded or unbound volumes','Network paths','Links and cloud content','Executable tests','Shell profiles','Unselected scopes')
         Units='bytes, registration records'; Network='Offline'; OutsideRoots=$outside
         Summary="$summary. $issues observations need review. Counts describe source records. Names may overlap."
     }

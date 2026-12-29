@@ -1,10 +1,12 @@
 ﻿#requires -Version 5.1
+. (Join-Path $PSScriptRoot '../src/Whinset/00-Access.ps1')
 # Local, literal, existing parents only. Never consult a provider or expand variables.
 function Resolve-StewardPath {
     param([string]$Path, [switch]$Directory, [switch]$NewFile, [string[]]$Outside)
     if ($Directory) { $Path = $Path.TrimEnd('\','/') }
-    if ($Path -notmatch '\A[A-DF-Z]:[\\/].+' -or $Path.Substring(3) -match '[:*?"<>|\x00-\x1f]' -or
+    if ($Path -notmatch '\A[A-Z]:[\\/].+' -or $Path.Substring(3) -match '[:*?"<>|\x00-\x1f]' -or
         ($NewFile -and $Path -notmatch '\.json\z')) { throw 'Use a full local path on a healthy volume. New reports require .json.' }
+    Assert-CangeqAccess $Path
     $parts = $Path.Substring(3) -split '[\\/]'
     foreach ($part in $parts) {
         if (!$part -or $part -match '[ .]$|~[0-9]|^(CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(\.|$)') { throw 'Unsafe path component.' }
@@ -15,7 +17,7 @@ function Resolve-StewardPath {
     $full = [IO.Path]::GetFullPath($Path)
     foreach ($boundary in $Outside) {
         if (!$boundary) { continue }
-        if ($boundary -notmatch '\A[A-DF-Z]:[\\/]' -or $boundary.Substring(3) -match '[:*?"<>|\x00-\x1f]|~[0-9]|(^|[\\/])\.{1,2}([\\/]|$)') {
+        if ($boundary -notmatch '\A[A-Z]:[\\/]' -or $boundary.Substring(3) -match '[:*?"<>|\x00-\x1f]|~[0-9]|(^|[\\/])\.{1,2}([\\/]|$)') {
             throw 'Unsupported scope boundary.'
         }
         $prefix = [IO.Path]::GetFullPath($boundary).TrimEnd('\') + '\'
@@ -32,7 +34,7 @@ function Resolve-StewardPath {
             break
         }
         $attributes = [IO.File]::GetAttributes($cursor)
-        if ($attributes -band 0x441400) { throw 'Links, offline files and recall placeholders are excluded.' }
+        if ($attributes -band 0x541400) { throw 'Links, offline files and recall placeholders are excluded.' }
         if ([bool]($attributes -band [IO.FileAttributes]::Directory) -ne (!$last -or $Directory)) { throw 'Unexpected file or directory.' }
     }
     return $full

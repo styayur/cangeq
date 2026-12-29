@@ -1,4 +1,4 @@
-# Open components by the live volume GUID. Hold all ancestors against rename and
+﻿# Open components by the live volume GUID. Hold all ancestors against rename and
 # reparse changes until the leaf has been checked. Never recursively create a path.
 function Initialize-WhinsetDirectoryApi {
     if ('Whinset.WorkspaceDirectories' -as [type]) { return }
@@ -52,7 +52,7 @@ namespace Whinset {
                     held.Add(handle);
                     TagInfo info;
                     if(!GetFileInformationByHandleEx(handle,9,out info,8)) throw new Win32Exception(Marshal.GetLastWin32Error());
-                    if((info.Attributes & (DIRECTORY|REPARSE)) != DIRECTORY) return "Conflict";
+                    if((info.Attributes & (DIRECTORY|REPARSE|0x541000)) != DIRECTORY) return "Conflict";
                 }
                 return created ? "Created" : "Exists";
             } finally {
@@ -71,6 +71,7 @@ namespace Whinset {
 function Get-WhinsetWorkspaceVolume {
     param([string]$Letter)
     if ($Letter -notmatch '\A[A-Z]\z' -or $Letter -eq 'C' -or ($Letter+':') -eq $env:SystemDrive) { throw 'System or invalid drive.' }
+    Assert-CangeqAccess ($Letter+':\')
     Initialize-WhinsetDirectoryApi
     $root = $Letter+':\'
     $volume = [Whinset.WorkspaceDirectories]::Volume($root)
@@ -93,7 +94,8 @@ function Get-WhinsetWorkspaceVolume {
 }
 
 function Get-WhinsetWorkspaceDrives {
-    foreach ($drive in [IO.DriveInfo]::GetDrives()) {
+    foreach ($root in (Get-CangeqRoots)) {
+        $drive=[IO.DriveInfo]::new($root)
         if ($drive.DriveType -in @('Fixed','Removable') -and $drive.IsReady) {
             try { Get-WhinsetWorkspaceVolume $drive.Name.Substring(0,1) | Select-Object Drive,VolumeId,FileSystem,FreeGB,Removable }
             catch { Write-Verbose 'Excluded unsupported, inaccessible or system drive.' }

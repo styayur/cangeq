@@ -117,7 +117,7 @@ namespace Cangeq {
         // The caller validates the full ancestor chain first.
         public static bool HasSingleLink(string path) {
             if(String.IsNullOrEmpty(path) || path.Length<4 || path[1]!=':' || path[2]!='\\' ||
-                Char.ToUpperInvariant(path[0])=='E') return false;
+                Char.ToUpperInvariant(path[0])<'A' || Char.ToUpperInvariant(path[0])>'Z') return false;
             using(var file=Open(path)) {
                 FileInfo info;
                 return !file.IsInvalid && GetFileInformationByHandle(file,out info) &&

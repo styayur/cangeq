@@ -28,7 +28,5 @@
     "ConfigureEnvironment": true,
     "SkipCondaInit": true
   },
-  "ArtifactSources": [
-    { "Path": "E:\\setup\\whinset", "RequiredForDailyUse": false }
-  ]
+  "ArtifactSources": []
 }

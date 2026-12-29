@@ -13,6 +13,20 @@ permissions:
   contents: read
 
 jobs:
+  capacity:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Count real NTFS fixtures and measure cancellation
+        shell: pwsh
+        run: |
+          foreach ($count in 10000,100000,1000000) {
+            ./tests/Run-StewardInspect.ps1 -StressEntries $count
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+
   package-component:
     runs-on: windows-latest
     timeout-minutes: 30

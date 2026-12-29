@@ -1,5 +1,5 @@
 ﻿#requires -Version 5.1
-param([ValidateRange(0,30000)][int]$StressEntries=0)
+param([ValidateRange(0,1000000)][int]$StressEntries=0)
 $ErrorActionPreference='Stop'
 $repo=Split-Path $PSScriptRoot -Parent
 . (Join-Path $repo 'scripts/Steward.ps1')
@@ -197,11 +197,13 @@ try {
         Assert-Check ($live.Rows.Kind -contains 'Software' -and $live.Rows.Kind -contains 'Role') 'hosted registration and storage layout'
     }
     if ($StressEntries) {
+        if ($StressEntries -gt 30000 -and ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted')) { throw 'Large fixtures require a disposable hosted runner.' }
+        if ($StressEntries -gt 30000 -and [IO.DriveInfo]::new($case.Substring(0,3)).AvailableFreeSpace -lt 4GB) { throw 'Insufficient free space.' }
         if ([IO.DriveInfo]::new($case.Substring(0,3)).AvailableFreeSpace -lt 1GB) {throw 'Stress run needs 1 GiB free.'}
         $stress="$case\stress"
         [void][IO.Directory]::CreateDirectory($stress)
         for ($i=0;$i -lt $StressEntries;$i++) {[IO.File]::WriteAllText("$stress\$i.tmp",'sample')}
-        $load=Invoke-Steward @{Command='capacity';Action='scan';Root=$stress;MaxEntries=($StressEntries+1)}
+        $load=Invoke-Steward @{Command='capacity';Action='scan';Root=$stress;MaxEntries=($StressEntries+1);MaxSeconds=1500}
         Assert-Check ($load.Entries -eq $StressEntries -and $load.LogicalBytes -eq 6*$StressEntries -and $load.Status -eq 'Observed') 'bounded load'
         $sync=[hashtable]::Synchronized(@{Cancel=$false;Count=0})
         $run=[powershell]::Create()
@@ -218,6 +220,8 @@ try {
             $timer.Stop()
             Assert-Check ($stopped[0].StopReason -eq 'Cancelled' -and $stopped[0].Entries -gt 0) 'partial cancellation during load'
             [pscustomobject]@{Engine=$PSVersionTable.PSVersion.ToString();Files=$load.Entries;LogicalBytes=$load.LogicalBytes
+                OS=[Environment]::OSVersion.VersionString;Cores=[Environment]::ProcessorCount;Directories=1
+                FilesPerSecond=[math]::Round($load.Entries*1000/[math]::Max(1,[double]$load.ElapsedMs),1)
                 ScanMs=$load.ElapsedMs;PeakProcessBytes=[Diagnostics.Process]::GetCurrentProcess().PeakWorkingSet64
                 CancelAtEntries=$stopped[0].Entries;CancelToResultMs=$timer.ElapsedMilliseconds} | ConvertTo-Json -Compress
         } finally {$run.Dispose()}

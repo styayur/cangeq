@@ -19,7 +19,7 @@ function Assert-StewardTask($Task) {
         if (!$entry.Path -or !$entry.TargetVersion) { throw 'Each task project requires Path and TargetVersion.' }
     }
     foreach ($path in @($Task.WorkDirectory) + @($Task.Shared) + @(Get-StewardProjectRoots $Task.Projects)) {
-        if ($path -isnot [string] -or $path -notmatch '\A[A-DF-Z]:[\\/].+' -or $path -match '(^|[\\/])\.{1,2}([\\/]|$)|~[0-9]') {
+        if ($path -isnot [string] -or $path -notmatch '\A[A-Z]:[\\/].+' -or $path -match '(^|[\\/])\.{1,2}([\\/]|$)|~[0-9]') {
             throw 'Use absolute long paths on healthy local volumes.'
         }
     }
@@ -178,7 +178,8 @@ function Invoke-StewardTasks([hashtable]$Options) {
     if ($Options.Online -and $action -ne 'advance') { throw 'Only tasks advance supports online verification.' }
     if ($action -in 'preview','advance' -and !$Options.Id) { throw 'Choose a task Id.' }
     $file = [string]$Options.StatePath
-    if ($file -notmatch '\A[A-DF-Z]:[\\/].+\.json\z' -or $file -match '[\\/]\.git[\\/]') { throw 'Choose an independent local JSON ledger.' }
+    Assert-CangeqAccess $file
+    if ($file -notmatch '\A[A-Z]:[\\/].+\.json\z' -or $file -match '[\\/]\.git[\\/]') { throw 'Choose an independent local JSON ledger.' }
     $expected = $null
     try {
         $file = Resolve-StewardPath $file

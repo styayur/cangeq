@@ -21,7 +21,7 @@ function Invoke-StewardScan([hashtable]$Options) {
         @($spec.Tasks).Count -gt 128) {throw 'Use 1-64 roots and at most 128 task associations.'}
     $gaps=@();$roots=@();$tasks=@{}
     foreach ($path in @($spec.Roots | Sort-Object Length)) {
-        if ($path -isnot [string] -or $path -notmatch '^[A-DF-Z]:[\\/].+') {throw 'Use healthy local directories only.'}
+        if ($path -isnot [string] -or $path -notmatch '^[A-Z]:[\\/].+') {throw 'Use healthy local directories only.'}
         if ($path -match '[\\/](?:sessions|archived_sessions)(?:[\\/]|$)') {throw 'Session directories are excluded.'}
         try {$normal=Resolve-StewardPath $path -Directory}
         catch {
@@ -40,7 +40,7 @@ function Invoke-StewardScan([hashtable]$Options) {
     }
     $roots=@($roots|Sort-Object)
     foreach ($task in $spec.Tasks) {
-        if ($task.Id -isnot [string] -or $task.Id -notmatch '^[\w.-]{1,96}$' -or $task.Path -notmatch '^[A-DF-Z]:[\\/].+') {
+        if ($task.Id -isnot [string] -or $task.Id -notmatch '^[\w.-]{1,96}$' -or $task.Path -notmatch '^[A-Z]:[\\/].+') {
             throw 'Use a task ID and an absolute directory within the selected roots.'
         }
         $folder=[IO.Path]::GetFullPath($task.Path).TrimEnd('\')

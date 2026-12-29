@@ -30,7 +30,7 @@ function Find-StewardProject([string]$Root,$Gaps) {
                 if ($item -is [IO.DirectoryInfo]) { $children.Add($item) }
             }
             if ($marker) {
-                if (++$found -gt 64) { $Gaps.Add('ProjectLimit'); return }
+                if (++$found -gt 1024) { $Gaps.Add('ProjectLimit'); return }
                 [pscustomobject]@{Path=$dir.FullName;TargetVersion='refs/remotes/origin/main'}
             } else {
                 foreach ($child in $children) {
@@ -56,7 +56,7 @@ function Get-StewardGitContext([string]$Root, $Authorized, $Evidence) {
         # already selected. No probing of arbitrary gitdir or commondir targets.
         $Evidence.SharedHistory = $true
         $marker = Read-StewardGitMarker $gitDir
-        if ($marker -match '~[0-9]' -or $marker -notmatch '\Agitdir: ([a-df-z]:\\.+)\\\.git\\worktrees\\([^\\]+)\z') { throw 'ExternalGitDirectory' }
+        if ($marker -match '~[0-9]' -or $marker -notmatch '\Agitdir: ([a-z]:\\.+)\\\.git\\worktrees\\([^\\]+)\z') { throw 'ExternalGitDirectory' }
         $common = Get-LocalPath $Matches[1]
         if ($common -notin $Authorized -or $common -eq $Root) { throw 'MainWorktreeRequired' }
         $gitDir = Get-LocalPath $marker.Substring(8)
@@ -220,7 +220,7 @@ function Get-StewardGitExecutable([string[]]$Excluded) {
     # Reject untrusted or unavailable search locations before probing for Git.
     foreach ($part in ($env:Path -split ';')) {
         $folder = $part.Trim().Trim('"').TrimEnd('\','/')
-        if ($folder -notmatch '\A[A-DF-Z]:[\\/].+') { continue }
+        if ($folder -notmatch '\A[A-Z]:[\\/].+') { continue }
         try { return Resolve-StewardPath "$folder\git.exe" -Outside $Excluded }
         catch { continue }
     }
@@ -382,14 +382,23 @@ function Invoke-StewardProjects([hashtable]$Options) {
         $outside = @($rootPath)
     } else {
         $manifest = Read-StewardJson $Options['InputPath']
-        if ($manifest.SchemaVersion -ne 1 -or $manifest.Projects -isnot [array] -or $manifest.Projects.Count -notin (1..64)) { throw 'Expected schema 1 and 1 to 64 project targets.' }
+        if ($manifest.SchemaVersion -ne 1 -or $manifest.Projects -isnot [array] -or $manifest.Projects.Count -notin (1..1024)) { throw 'Expected schema 1 and 1 to 1024 project targets.' }
         $entries = $manifest.Projects
         foreach ($entry in $entries) { if (!$entry.Path) { throw 'Every project needs a local Path.' } }
         $outside = @(Get-StewardProjectRoots $entries)
     }
     $budget = New-StewardRequestBudget
     $budget.Excluded = $outside
-    $targets = @(Get-StewardBatch $entries $budget ([bool]$Options['Online']) ($action -eq 'discover'))
+    $batches=@()
+    $targets=@(for ($start=0;$start -lt $entries.Count;$start+=64) {
+        $end=[Math]::Min($start+64,$entries.Count)
+        $part=@($entries[$start..($end-1)])
+        $results=@(Get-StewardBatch $part $budget ([bool]$Options['Online']) ($action -eq 'discover'))
+        if ($results.Count -ne $part.Count) { throw 'Incomplete batch. Keep the previous report.' }
+        $retry=@($results|Where-Object { $_.Status -eq 'Undetermined' }|ForEach-Object Path)
+        $batches+=[pscustomobject]@{ First=$start; Count=$part.Count; Retry=$retry; CheckedUtc=[datetime]::UtcNow.ToString('o') }
+        $results
+    })
     $identities = @{}
     foreach ($item in $targets) {
         if ($item.History -and $item.Repository) {
@@ -429,6 +438,7 @@ function Invoke-StewardProjects([hashtable]$Options) {
     )
     [pscustomobject]@{
         Schema='cangeq.projects/1'; Rows=$rows; TotalProjects=$groups.Count; TotalTargets=$targets.Count
+        Batches=$batches; Requested=$entries.Count; Filter=[string]$Options.Filter
         CoverageGaps=$gaps.ToArray(); OutsideRoots=$outside
         Summary="项目 / Projects $($groups.Count) · 目标 / Targets $($targets.Count) · 范围缺口 / Coverage gaps $($gaps.Count)"
     }

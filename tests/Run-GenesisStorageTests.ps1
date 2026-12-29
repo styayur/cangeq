@@ -49,6 +49,8 @@ Test 'Default JSON parses actual single-separator Windows paths and preserves ex
     Assert ($layout.Artifacts -ceq 'D:\cache\whinset\artifacts' -and $layout.Temp -ceq 'D:\temp\whinset')
     Assert (@($layout.Policy.ProtectedPaths) -contains 'D:\user')
     Assert (@($layout.Policy.ProtectedPaths) -contains 'D:\driver')
+    Assert (@($script:defaults.ArtifactSources).Count -eq 0)
+    $script:defaults.ArtifactSources=@([pscustomobject]@{Path='E:\setup\whinset';RequiredForDailyUse=$false})
     Assert (@($script:defaults.ArtifactSources).Count -eq 1 -and -not $script:defaults.ArtifactSources[0].RequiredForDailyUse)
 }
 Test 'Unconfigured storage remains disabled without guessing a drive' {
