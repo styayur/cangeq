@@ -83,6 +83,26 @@ $layout=& $mod {param($p,$d,$pin) New-CangeqLayout $p $d @{Library=$pin} @($p.No
 Confirm-Architecture ($layout.Apps.Desired -contains 'F:\Software\Editors\Notepad3' -and $layout.Roots.Runtime -eq 'F:\Software\runtimes') 'parent and application override'
 Confirm-Architecture ($layout.Environment.Desired -contains 'F:\cache\uv' -and $layout.Environment.Desired -contains 'F:\Software\runtimes\Python') 'derived uv directories'
 Confirm-Architecture ($layout.Blueprint.Directories.Path -contains 'G:\library\papers' -and ($layout.Apps|Where-Object Key -eq Chrome).Mode -eq 'Vendor') 'pin preserved and vendor destination unknown'
+$testCommands="$fixture\sample-bin"
+[void][IO.Directory]::CreateDirectory($testCommands)
+[IO.File]::WriteAllText("$testCommands\node.exe",'never execute')
+& $mod {
+    param($path)
+    $runtime=[pscustomobject]@{Runtime=@{NodeVersion='24';PnpmVersion=''};Settings=@{Selection=@{ConfigureEnvironment=$true;Packages=@('fnm')}}}
+    if (@(Get-CangeqMachineConflicts $runtime $path).Count -ne 1) {throw 'Machine command precedence not detected.'}
+    $runtime.Runtime=@{}
+    if (@(Get-CangeqMachineConflicts $runtime $path).Count) {throw 'Unrelated tools blocked.'}
+    $op=@{Action='install';InstallLocation='F:\sample'}
+    foreach ($mode in 'Request','ToolManaged','Vendor') {
+        if (!(Get-CangeqLocationPause $mode $op $true) -or (Get-CangeqLocationPause $mode $op $false)) {throw 'Location policy'}
+    }
+    if (Get-CangeqLocationPause ManagedCopy $op $true) {throw 'Managed copy paused'}
+    $op.InstallLocation=''
+    if (!(Get-CangeqLocationPause ManagedCopy $op $true)) {throw 'Unknown destination allowed'}
+    $op.Action='none'
+    if (Get-CangeqLocationPause Reuse $op $true) {throw 'Verified reuse was paused'}
+} $testCommands
+Write-Output 'PASS PATH precedence and strict location cases'
 $sample=[ordered]@{Schema='cangeq.inspect/1';Privilege='Standard';Scope='all';EndedUtc=[datetime]::UtcNow.AddDays(-40).ToString('o')
     SystemDrive='C:';Sources=@(@{Name='Files';Status='Partial'});Rows=@();Volumes=@()}
 Write-StewardJson "$fixture\baseline.json" $sample

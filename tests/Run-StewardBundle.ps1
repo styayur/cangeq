@@ -84,6 +84,27 @@ try {
         & "$pkg\tests\Run-StewardGui.ps1" -Screenshots $Screenshots
         & "$pkg\tests\Run-StewardReview.ps1"
         if ($LASTEXITCODE) { throw 'Rehearsal failed.' }
+        if ($Hosted -and $env:RUNNER_ENVIRONMENT -eq 'github-hosted') {
+            # Start each packaged entry on disposable Windows. Close the top-level
+            # WPF window without pressing any deployment or consent control.
+            foreach ($switch in '-Capture','-Restore','-Steward','-Classic') {
+                $launcher=Start-Process -FilePath "$env:SystemRoot\System32\cmd.exe" -ArgumentList "/d /c cangeq-GUI.cmd $switch" -WorkingDirectory $pkg -WindowStyle Hidden -PassThru
+                $watch=[Diagnostics.Stopwatch]::StartNew()
+                $closed=$false
+                while (!$launcher.HasExited -and $watch.Elapsed.TotalSeconds -lt 60) {
+                    Start-Sleep -Milliseconds 400
+                    $child=Get-CimInstance Win32_Process -Filter "ParentProcessId=$($launcher.Id) AND Name='powershell.exe'" | Select-Object -First 1
+                    if (!$child) { continue }
+                    $window=Get-Process -Id $child.ProcessId -ErrorAction Stop
+                    if ($window.MainWindowHandle -and $window.MainWindowTitle -match 'cangeq|Whinset') {
+                        $closed=$window.CloseMainWindow()
+                        break
+                    }
+                }
+                if (!$closed -or !$launcher.WaitForExit(30000) -or $launcher.ExitCode) {throw "Packaged WPF launch failed $switch"}
+                Write-Output "PASS packaged entry $switch startup and close only"
+            }
+        }
         "PASS $($info.Tag) extracted ZIP workflow, no live deployment"
     } finally { Pop-Location }
 } finally {

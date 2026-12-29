@@ -90,6 +90,38 @@ function Get-CangeqDirectoryReview {
     [pscustomobject]@{Hash=$digest;Blocked=$plan.Blocked;Items=$plan.Items;Capacity=$capacity;Apps=$Layout.Apps}
 }
 
+function Get-CangeqMachineConflicts($Layout,[string]$MachinePath) {
+    $commands=@()
+    if ($Layout.Runtime.Count) {
+        $commands+=@('node','npm')
+        if ($Layout.Runtime.PnpmVersion) { $commands+='pnpm' }
+    }
+    if ($Layout.Settings.Selection.ConfigureEnvironment -and 'uv' -in $Layout.Settings.Selection.Packages) { $commands+='python' }
+    if (!$commands.Count) { return }
+    foreach ($folder in $MachinePath.Split(';')) {
+        $dir=$folder.Trim().Trim('"').TrimEnd('\')
+        if (!$dir -or !(Test-WhinsetDiscoveryPath $dir)) { continue }
+        foreach ($name in $commands) {
+            foreach ($ext in 'exe','cmd','bat','ps1') {
+                $path="$dir\$name.$ext"
+                if ([IO.File]::Exists($path)) {
+                    "系统 PATH 优先 / Machine PATH takes precedence: $path. 关闭初始化或先处理冲突 / Disable setup or resolve the conflict first."
+                    break
+                }
+            }
+        }
+    }
+}
+
+function Get-CangeqLocationPause($Mode,$Operation,[bool]$Strict) {
+    if (!$Strict -or $Operation.Action -ne 'install' -or ($Mode -eq 'ManagedCopy' -and $Operation.InstallLocation)) { return '' }
+    switch ($Mode) {
+        Vendor {'厂商控制位置 / Vendor controls the destination'}
+        ToolManaged {'工具管理位置 / Manager controls the destination'}
+        default {'安装器可能忽略位置 / Installer may ignore the request'}
+    }
+}
+
 function Get-CangeqInstallationReview {
     param($Layout,[switch]$StrictLocation)
     if ($env:CANGEQ_ACCESS_BINDINGS) { throw 'Inspection session only.' }
@@ -106,16 +138,10 @@ function Get-CangeqInstallationReview {
             $mode=if ($op.Action -eq 'none') {'Reuse'} elseif ($op.Action -in 'fail-review','fail-conflict') {'Conflict'} elseif ($op.PackageKey -in 'OpenJDK21','SysinternalsSuite') {'ManagedCopy'} elseif ($op.PackageKey -eq 'Rustup') {'ToolManaged'} elseif (!$op.InstallLocation) {'Vendor'} else {'Request'}
             $actual=Get-WhinsetStorageValue $op.Observation 'Path' ''
             $origin=Get-WhinsetStorageValue $op.Observation 'Origin' 'Unknown'
-            $pause=''
-            if ($StrictLocation -and $op.Action -eq 'install' -and ($mode -ne 'ManagedCopy' -or !$op.InstallLocation)) {
-                $pause=switch ($mode) {
-                    Vendor {'厂商控制位置 / Vendor controls the destination'}
-                    ToolManaged {'工具管理位置 / Manager controls the destination'}
-                    default {'安装器可能忽略位置 / Installer may ignore the request'}
-                }
-            }
+            $pause=Get-CangeqLocationPause $mode $op $StrictLocation.IsPresent
             [pscustomobject]@{Key=$op.PackageKey;Action=$op.Action;Mode=$mode;Privilege=$op.Privilege;Desired=$op.InstallLocation;Observed=$actual;Evidence=$origin;Paused=[bool]$pause;PauseReason=$pause}
         }
     })
-    [pscustomobject]@{Hash=Get-WhinsetReviewHash $plan;Args=$argsPlan;Items=$rows;Blockers=@($plan.Blockers);Warnings=@($plan.Warnings);Steps=@($plan.Operations|Select-Object Id,Action,Privilege,Description)}
+    $conflicts=@(Get-CangeqMachineConflicts $Layout ([Environment]::GetEnvironmentVariable('Path','Machine')))
+    [pscustomobject]@{Hash=Get-WhinsetReviewHash $plan;Args=$argsPlan;Items=$rows;Blockers=@($plan.Blockers)+$conflicts;Warnings=@($plan.Warnings);Steps=@($plan.Operations|Select-Object Id,Action,Privilege,Description)}
 }
