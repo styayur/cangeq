@@ -4,7 +4,7 @@
 
 重装 Windows 11 前，核对哪些源码还需要备份。新机就绪后，审阅软件与开发工具清单，复用已验证的安装，并在选定的磁盘上补齐工作目录。
 
-[官网](https://styayur.github.io/cangeq/) · [English](README.md) · [迁移指南](docs/cangeq.md) · [发行说明](docs/releases/v2026.12.0-beta.2.md) · [变更记录](CHANGELOG.md)
+[官网](https://styayur.github.io/cangeq/) · [English](README.md) · [迁移指南](docs/cangeq.md) · [发行说明](docs/releases/v2026.12.0-beta.3.md) · [变更记录](CHANGELOG.md)
 
 ## Architecture · v2026.12.0-beta.3
 
@@ -19,6 +19,7 @@
 | 下载 | 使用场景 | Windows 完整包 |
 | --- | --- | --- |
 | [Whinset v2.6.0 · 稳定版](https://github.com/styayur/cangeq/releases/latest) | 日常使用推荐，从 `Run.bat` 开始。 | `Whinset-v2.6.0.zip` |
+| [cangeq v2026.12.0-beta.3 · Architecture](https://github.com/styayur/cangeq/releases/tag/v2026.12.0-beta.3) | 未签名实验性 Beta，支持方案传递和开发环境审阅。 A2=BLOCKED | `cangeq-v2026.12.0-beta.3-windows.zip` |
 | [cangeq v2026.12.0-beta.2 · Stewardship](https://github.com/styayur/cangeq/releases/tag/v2026.12.0-beta.2) | 未签名 Beta，支持观察、比较和交接。 | `cangeq-v2026.12.0-beta.2-windows.zip` |
 | [cangeq v2026.12.0-beta.1 · Genesis](https://github.com/styayur/cangeq/releases/tag/v2026.12.0-beta.1) | 体验源码预检、图形界面和工作空间布局。 | `cangeq-v2026.12.0-beta.1-windows.zip` |
 

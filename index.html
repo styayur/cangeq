@@ -133,8 +133,8 @@ cangeq</a>
 <div class="intro">
 <h1 lang="zh-CN">规划新电脑，<br>带走工作站方案</h1>
 <h1 lang="en">Plan a new PC and bring your tools back</h1>
-<p lang="zh-CN">重装前检查源码和备份缺口。新机按工作流选择软件与开发工具。下方可预览正在开发的方案导出与恢复。</p>
-<p lang="en">Check source changes and backups before reinstalling. Pick apps and developer tools for your new PC. Preview portable recovery in the upcoming Architecture Beta.</p>
+<p lang="zh-CN">重装前检查源码和备份缺口。新机按工作流选择软件与开发工具。用 Architecture Beta 导出选择，在新机逐步核对恢复方案。</p>
+<p lang="en">Check source changes and backups before reinstalling. Pick apps and developer tools for your new PC. Carry reviewed choices to a new PC with Architecture Beta.</p>
 <div class="row">
 <a class="primary" href="#downloads"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 1v11m-5-5 5 5 5-5M2 13v3h14v-3"/></svg><span lang="zh-CN">选择下载版本</span><span lang="en">Choose a release</span></a>
 <a href="#architecture"><span lang="zh-CN">试用布局预览</span><span lang="en">Try a layout</span> ↓</a>
@@ -165,8 +165,8 @@ cangeq</a>
 <div>
 <small>v2026.12.0-beta.3 · Architecture</small>
 <h2 lang="zh-CN">先看目录会怎么变</h2><h2 lang="en">Preview the layout</h2>
-<p lang="zh-CN">开发预览，尚未发布。旧机导出选择，新机重新绑定工作卷。先确认目录，再审阅协议与软件。网页仅使用虚构示例，请勿输入个人路径。</p>
-<p lang="en">In development. Export choices on the old PC, bind a new drive and confirm folders before deployment. Use sample names only. This demo runs locally.</p>
+<p lang="zh-CN">实验性 Beta，未签名。旧机导出选择，新机重新绑定工作卷。先确认目录，再审阅开发环境、协议与软件。网页仅使用虚构示例，请勿输入个人路径。</p>
+<p lang="en">Experimental unsigned Beta. Export choices on the old PC, bind a new drive and confirm folders before deployment. Use sample names only. This demo runs locally.</p>
 <label for="app-root"><span lang="zh-CN">应用目录</span><span lang="en">Applications folder</span></label>
 <input id="app-root" maxlength="40" value="apps" autocomplete="off" spellcheck="false">
 <label for="app-sub"><span lang="zh-CN">Notepad3 子目录</span><span lang="en">Notepad3 subfolder</span></label>
@@ -182,19 +182,19 @@ cangeq</a>
 <details id="recovery-steps">
 <summary><span lang="zh-CN">从旧机到新机的四步预览</span><span lang="en">Four steps from the old PC to the new one</span></summary>
 <ol lang="zh-CN">
-<li>在开发包里采集或刷新。导出选择，独立保存摘要，另行备份并读回重要资料。</li>
+<li>用 Architecture 采集或刷新。导出选择，独立保存摘要，另行备份并读回重要资料。</li>
 <li>在新电脑导入方案。核对卷身份、可用空间和日常、开发、按需组合。</li>
-<li>确认缺失目录。再核对来源、权限和设置。软件安装单独授权。</li>
+<li>确认缺失目录。核对来源和权限。需要 Node、npm、pnpm 或 Python 时单独选择初始化并核对版本。软件安装单独授权。</li>
 <li>检查位置偏离。用新开的普通终端验证 Git、Python、Node 和所需项目。</li>
 </ol>
 <ol lang="en">
-<li>Capture or refresh in the development build. Export choices, store the digest separately and test independent backups.</li>
+<li>Capture or refresh with Architecture. Export choices, store the digest separately and test independent backups.</li>
 <li>On the new PC, import the profile. Review the drive identity, free space and daily, development or optional choices.</li>
-<li>Confirm missing folders. Review sources, privileges and settings before authorizing installation separately.</li>
+<li>Confirm missing folders. Review permissions and sources. Select runtime setup for Node, npm, pnpm or Python and check versions before consenting.</li>
 <li>Check the actual locations. Test Git, Python, Node and selected projects in a new standard terminal.</li>
 </ol>
-<small lang="zh-CN">开发包未签名，Windows 11 完整图形界面部署仍待实测。下方旧版不支持此方案。</small>
-<small lang="en">Unsigned development build. Full Windows 11 GUI deployment still needs testing. Earlier releases cannot open this profile.</small>
+<small lang="zh-CN">旧版不能导入新方案。<a href="https://github.com/styayur/cangeq/blob/v2026.12.0-beta.3/docs/day-of.md">重装操作单</a></small>
+<small lang="en">Earlier releases cannot open this profile. <a href="https://github.com/styayur/cangeq/blob/v2026.12.0-beta.3/docs/day-of.md">Reinstall checklist</a></small>
 </details></div>
 </section>
 <section id="downloads">
@@ -206,11 +206,17 @@ cangeq</a>
 <div class="row"><a id="stable-zip" class="download" href="https://github.com/styayur/cangeq/releases/download/v2.6.0/Whinset-v2.6.0.zip"><span lang="zh-CN">稳定版 ZIP</span><span lang="en">Stable ZIP</span> ↓</a>
 <a id="stable-hash" href="https://github.com/styayur/cangeq/releases/download/v2.6.0/SHA256SUMS.txt" aria-label="Whinset v2.6.0 SHA-256">SHA-256</a></div>
 </div>
+<div class="release" id="architecture-beta" data-version="v2026.12.0-beta.3">
+<div><h3><a href="https://github.com/styayur/cangeq/releases/tag/v2026.12.0-beta.3">Architecture Beta</a></h3><small>v2026.12.0-beta.3</small></div>
+<p lang="zh-CN">实验性预发布，未获 Authenticode 签名。已验证方案传递、目录重试与隔离组件安装。仅本版获准在 <a href="https://github.com/styayur/cangeq/issues/44">A2=BLOCKED</a> 时发布。Windows 11 实机 GUI 安装、重试和新普通终端未验收。W1–W8 未运行。StableEligible=false。<a href="#recovery-steps">恢复步骤</a></p>
+<p lang="en">Experimental prerelease without Authenticode. Profile transfer, folder retry and isolated component installs tested. Only this Beta is approved with <a href="https://github.com/styayur/cangeq/issues/44">A2=BLOCKED</a>. Windows 11 GUI installation, retry and a fresh standard terminal remain untested. W1–W8 NOT RUN. StableEligible=false. <a href="#recovery-steps">Recovery steps</a></p>
+<div class="row"><a id="beta-zip" class="download" href="https://github.com/styayur/cangeq/releases/download/v2026.12.0-beta.3/cangeq-v2026.12.0-beta.3-windows.zip">Beta ZIP ↓</a><a id="beta-hash" href="https://github.com/styayur/cangeq/releases/download/v2026.12.0-beta.3/SHA256SUMS.txt" aria-label="Architecture SHA-256">SHA-256</a></div>
+</div>
 <div class="release" id="stewardship" data-version="v2026.12.0-beta.2">
 <div><h3><a href="https://github.com/styayur/cangeq/releases/tag/v2026.12.0-beta.2">Stewardship Beta</a></h3><small>v2026.12.0-beta.2</small></div>
 <p lang="zh-CN">核对项目、任务和重装交接清单。未签名预发布版，<a href="https://github.com/styayur/cangeq/issues/44">实机验收仍未完成</a>。您自行备份和重装 Windows。</p>
 <p lang="en">Review projects, tasks and handoff records. Unsigned prerelease with <a href="https://github.com/styayur/cangeq/issues/44">open checks</a>. Back up and reinstall Windows yourself.</p>
-<div class="row"><a id="beta-zip" class="download" href="https://github.com/styayur/cangeq/releases/download/v2026.12.0-beta.2/cangeq-v2026.12.0-beta.2-windows.zip">Beta ZIP ↓</a><a id="beta-hash" href="https://github.com/styayur/cangeq/releases/download/v2026.12.0-beta.2/SHA256SUMS.txt" aria-label="Stewardship SHA-256">SHA-256</a></div>
+<div class="row"><a id="stewardship-zip" class="download" href="https://github.com/styayur/cangeq/releases/download/v2026.12.0-beta.2/cangeq-v2026.12.0-beta.2-windows.zip">Stewardship ZIP ↓</a><a id="stewardship-hash" href="https://github.com/styayur/cangeq/releases/download/v2026.12.0-beta.2/SHA256SUMS.txt" aria-label="Stewardship SHA-256">SHA-256</a></div>
 </div>
 <div class="release" id="preview">
 <div><h3><a href="https://github.com/styayur/cangeq/releases/tag/v2026.12.0-beta.1">Genesis <span lang="zh-CN">历史版</span><span lang="en">Archive</span></a></h3><small>v2026.12.0-beta.1</small></div>
@@ -453,6 +459,11 @@ childName.addEventListener('input',updateDest);
 changeTarget.addEventListener('click',()=>{fallback=!fallback;updateDest()});
 locale.addEventListener('click',updateDest);
 updateDest();
+</script>
+<script>
+document.querySelectorAll('a[href="#recovery-steps"]').forEach(link => {
+  link.addEventListener('click', () => { document.getElementById('recovery-steps').open = true })
+})
 </script>
 </body>
 </html>
