@@ -16,6 +16,6 @@ if not exist "%~dp0scripts\Start-Whinset.ps1" (
 set "WHINSET_EXIT=%ERRORLEVEL%"
 :finish
 echo(
-echo Whinset finished with exit code %WHINSET_EXIT%.
+echo cangeq finished with exit code %WHINSET_EXIT%.
 pause
 endlocal & exit /b %WHINSET_EXIT%

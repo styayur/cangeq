@@ -1,16 +1,18 @@
 # 工作空间蓝图 · Workspace Blueprint
 
-Topology v3.1.0-beta.1 · Windows 11 · PowerShell 5.1 / 7
+cangeq Genesis · Windows 11 · PowerShell 5.1 / 7
 
 **蓝图**记录目标目录和磁盘绑定。**软件预设**只记录包键。**快照**记录已观测的软件、版本和位置，附配置的存储布局与可选蓝图。**计划**对当前机器上的操作和现状取摘要。四者不能互相替代。
 
 ## 图形界面
 
-1. 打开 `Whinset-GUI.cmd`，进入设置 → 工作空间。没有默认选择的磁盘。插入介质后点刷新，刷新不会改写已有绑定。
+1. 打开 `cangeq-GUI.cmd`，进入设置 → 工作空间。没有默认选择的磁盘。插入介质后点刷新，刷新不会改写已有绑定。
 2. 选择磁盘和用途，添加布局。可以多次添加，工作与个人资料可以同盘。可选归档、备份和资源库可在另一块盘上。
 3. 双击路径编辑，或用 F2。取消勾选会排除该项，移出草稿不删除磁盘上的任何内容。更换盘符请删除对应草稿行并在目标盘上重新添加、核对，不会自动重新绑定。
 4. 点预览，查看目录树。已存在直接复用，待创建包括缺少的父目录。不可用的可选盘会跳过。文件冲突、重解析点、保护路径、失效绑定和必需盘离线都会阻断确认。取消相关项或修正后再预览。
 5. 确认初始化。计划和卷会重新检查。创建途中失败时按行报告，保留成功项目。再次预览后可重试。全程不提权、不启动安装器、不复制或清空文件、不修改 ACL、分区、盘符、用户文件夹、系统 AppData 或注册表。
+
+以下为 Whinset Topology 历史界面，供布局参考。
 
 ![目录预览](assets/gui-topology.png)
 
@@ -30,22 +32,22 @@ Topology v3.1.0-beta.1 · Windows 11 · PowerShell 5.1 / 7
 在解压目录运行。先列出可用卷，将示例 F 换成已检查的非系统盘。导出目标必须为已有目录中的新 JSON 文件。导入只读取和检查结构。
 
 ```powershell
-.\whinset.ps1 workspace inspect -Json
-.\whinset.ps1 workspace export -Drive F -Role Workspace -OutputPath .\folders.json -Json
-.\whinset.ps1 workspace import -BlueprintPath .\folders.json -Json
-.\whinset.ps1 workspace validate -BlueprintPath .\folders.json -Json
-$p = .\whinset.ps1 workspace plan -BlueprintPath .\folders.json -Json | ConvertFrom-Json
+.\cangeq.ps1 workspace inspect -Json
+.\cangeq.ps1 workspace export -Drive F -Role Workspace -OutputPath .\folders.json -Json
+.\cangeq.ps1 workspace import -BlueprintPath .\folders.json -Json
+.\cangeq.ps1 workspace validate -BlueprintPath .\folders.json -Json
+$p = .\cangeq.ps1 workspace plan -BlueprintPath .\folders.json -Json | ConvertFrom-Json
 $p.Items | Format-Table Role, Path, Status, Blocked
 ```
 
 核对列表，确认要创建目录后才单独运行下一条。请用同一引擎重新预览后再执行。
 
 ```powershell
-.\whinset.ps1 workspace apply -BlueprintPath .\folders.json -ExpectedReviewHash $p.ReviewHash -ConfirmCreate -Json
+.\cangeq.ps1 workspace apply -BlueprintPath .\folders.json -ExpectedReviewHash $p.ReviewHash -ConfirmCreate -Json
 ```
 
 ```powershell
-.\whinset.ps1 workspace snapshot -BlueprintPath .\folders.json -OutputPath .\observed.json -Json
+.\cangeq.ps1 workspace snapshot -BlueprintPath .\folders.json -OutputPath .\observed.json -Json
 ```
 
 蓝图示例中零值是无效绑定占位符。请用 export 生成真实绑定，只编辑确认过的目录和选项。跨机器请重新选择磁盘。

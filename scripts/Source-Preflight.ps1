@@ -272,7 +272,8 @@ function Get-SourceInspection {
             if (![IO.File]::Exists("$Project\$file")) { $evidence.MissingRequired++ }
         }
         if ($evidence.MissingRequired) { $issues.Add('RequiredFileMissing') }
-        $changes = Invoke-ReadOnlyGit $Project @('status','--porcelain=v1','-z','--no-renames','--ignore-submodules=all','--untracked-files=all','--ignored=matching')
+        $statusArgs = @('status','--porcelain=v1','-z','--no-renames','--ignore-submodules=all','--untracked-files=all','--ignored=matching')
+        $changes = Invoke-ReadOnlyGit $Project $statusArgs
         $evidence.Staged = $evidence.Unstaged = $evidence.Untracked = $evidence.IgnoredEntries = 0
         foreach ($change in $changes.Split([char]0)) {
             if (!$change) { continue }
@@ -333,6 +334,17 @@ function Get-SourceInspection {
             throw 'HeadChanged'
         }
         if (!$issues.Count -and $status -ne 'PendingDelta') {
+            # The archive request can outlive an editor save or a ref update. A
+            # clean HEAD alone says nothing about uncommitted work or the target.
+            if ($Online -or $Completed) {
+                if ((Invoke-ReadOnlyGit $Project @('rev-parse','--verify','--end-of-options',"$TargetVersion^{commit}")) -cne $targetId) {
+                    throw 'TargetChanged'
+                }
+                if ((Invoke-ReadOnlyGit $Project $statusArgs) -cne $changes -or
+                    (Invoke-ReadOnlyGit $Project @('ls-files','-vz','--stage')) -cne $index) {
+                    throw 'WorktreeChanged'
+                }
+            }
             if ($Completed -and ($evidence.Remote -eq 'ArchiveVerified' -or $TargetVersion -cmatch '^refs/remotes/')) {
                 $status = 'Completed'
             } elseif ($evidence.Remote -eq 'ArchiveVerified') {
@@ -368,6 +380,11 @@ try {
     if ($OutputPath) {
         $OutputPath = Get-LocalPath $OutputPath
         if ([IO.Path]::GetExtension($OutputPath) -ne '.json' -or $OutputPath -match '\\\.git\\') { throw 'InvalidReportPath' }
+        # An 8.3 alias can put an apparently external output folder inside
+        # the project. Require long directory names for report destinations.
+        foreach ($dir in $Project,$RecoveryCopy,[IO.Path]::GetDirectoryName($OutputPath)) {
+            if ($dir -match '~[0-9]+(?:\.[^\\]{1,3})?(?:\\|$)') { throw 'ShortPathAlias' }
+        }
         foreach ($dir in $Project,$RecoveryCopy) {
             if ($dir -and ($OutputPath -eq $dir -or $OutputPath.StartsWith("$dir\", [StringComparison]::OrdinalIgnoreCase))) {
                 throw 'ReportInsideProject'
@@ -378,6 +395,7 @@ try {
 
     $document = Get-SourceInspection | ConvertTo-Json -Depth 6 -Compress
     if ($OutputPath) {
+        Assert-LocalDirectory ([IO.Path]::GetDirectoryName($OutputPath))
         $bytes = [Text.UTF8Encoding]::new($false).GetBytes($document)
         $stream = [IO.File]::Open($OutputPath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
         try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }

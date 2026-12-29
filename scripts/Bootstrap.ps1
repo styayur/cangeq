@@ -14,7 +14,9 @@ function Get-WhinsetBootstrapManifest {
     $sha = $shaMatch.Groups[1].Value.ToLowerInvariant()
     $url = $urlMatch.Groups[1].Value
     $asset = Get-CangeqArchiveName -Tag $version
-    $base = "https://github.com/styayur/whinset/releases/download/$version/" + [IO.Path]::GetFileNameWithoutExtension($asset)
+    # Historical bootstraps are immutable and still pin the original repository.
+    $repo = if ((ConvertFrom-CangeqTag $version -AllowLegacy).Legacy) { 'whinset' } else { 'cangeq' }
+    $base = "https://github.com/styayur/$repo/releases/download/$version/" + [IO.Path]::GetFileNameWithoutExtension($asset)
     if (-not $url.StartsWith($base, [StringComparison]::Ordinal) -or
         $url.Substring($base.Length) -cnotmatch '\A(?<suffix>.*)\.zip\z') {
         throw "Bootstrap URL is not the expected pinned release asset. Expected $base[optional-suffix].zip"
@@ -34,8 +36,8 @@ function New-WhinsetBootstrapFile {
     )
     if ($Sha256 -notmatch '\A[0-9a-fA-F]{64}\z') { throw 'A 64-character SHA-256 is required.' }
     $asset = Get-CangeqArchiveName -Tag $Version -AssetSuffix $AssetSuffix
-    $url = "https://github.com/styayur/whinset/releases/download/$Version/$asset"
     $brand = if ((ConvertFrom-CangeqTag $Version -AllowLegacy).Legacy) { 'Whinset' } else { 'cangeq' }
+    $url = "https://github.com/styayur/$($brand.ToLowerInvariant())/releases/download/$Version/$asset"
     $text = Get-Content -LiteralPath $TemplatePath -Raw -Encoding UTF8
     $text = $text.Replace('__WHINSET_VERSION__',$Version).Replace('__WHINSET_SHA256__',$Sha256.ToLowerInvariant()).Replace('__WHINSET_URL__',$url)
     $text = $text.Replace('__WHINSET_BRAND__',$brand).Replace('__WHINSET_ENTRY__',$brand.ToLowerInvariant())

@@ -112,6 +112,7 @@ function Register-Labels($Node) {
 }
 
 function Set-GuiLanguage {
+    $window.Title = Get-Label 'cangeq — Windows Workstation Lifecycle Management' 'cangeq — Windows 工作站全生命周期管理工具'
     foreach ($label in $script:Labels) {
         $property=$label.Property
         $label.Node.$property = $label.Pair[[int]$script:Zh]
@@ -733,6 +734,8 @@ function Complete-StorageDefaults {
 
 # ---------- recovery tab ----------
 function Request-RecoverInspect {
+    $script:Ui.RecoverRetryBtn.IsEnabled = $false
+    $script:Ui.RecoverRetryBtn.Tag = $null
     $op = Start-WhinsetGuiOperation -Kind 'recover-inspect' -CliArguments @('recover','-Json') -OnComplete { param($r) Complete-RecoverInspect $r }
     if ($null -eq $op) { Set-Status (Get-Label 'Recovery inspection already running' '恢复检测进行中（重复提交已忽略）'); return }
     Set-Status (Get-Label 'Running read-only recover -Json' '正在执行只读恢复检查（后台，未传 -Retry）…')
@@ -784,7 +787,9 @@ function Complete-RecoverInspect {
     $detail += $raw
     $script:Ui.RecoveryDetailText.Text = ($detail -join "`n")
 
-    $script:Ui.RecoverRetryBtn.IsEnabled = [bool](!$report.ReadOnly -and $report.HasRun -and @($report.Pending).Count -and !($report.RebootRequired -and $report.SameBoot) -and $null -eq $script:ActiveJob)
+    # Bind consent to the inspected run. Another CLI may change latest.json.
+    $script:Ui.RecoverRetryBtn.Tag = $report.RunId
+    $script:Ui.RecoverRetryBtn.IsEnabled = [bool]($report.Ok -and !$report.ReadOnly -and $report.RunId -cmatch '\A[0-9a-f]{12}\z' -and @($report.Pending).Count -and !($report.RebootRequired -and $report.SameBoot) -and $null -eq $script:ActiveJob)
     Set-Status ("$(Get-Label Recovery 恢复检测完成) (exit $($r.ExitCode))")
 }
 
@@ -1030,10 +1035,13 @@ $script:Ui.RecoverInspectBtn.Add_Click({
 $script:Ui.RecoverRefreshBtn.Add_Click({ Request-RecoverInspect })
 $script:Ui.RecoverRetryBtn.Add_Click({
     if ($null -ne $script:ActiveJob) { Set-Status (Get-Label 'A run is already active' '已有运行在进行中'); return }
+    $retryId = [string]$script:Ui.RecoverRetryBtn.Tag
+    if ($retryId -cnotmatch '\A[0-9a-f]{12}\z') { Request-RecoverInspect; return }
     $pendingCount = @($script:Ui.PendingGrid.Items).Count
-    $answer = [Windows.MessageBox]::Show($window, ((Get-Label "Retry {0} pending operations from the saved plan? Windows may request elevation." "确认执行 cangeq recover -Retry？`n`n将按已保存并通过哈希校验的历史计划继续（当前待恢复项 {0} 个）。`n可能需要一次 UAC。正在运行的安装器不会被强制结束。") -f $pendingCount), (Get-Label 'Recover retry' '恢复重试'), [Windows.MessageBoxButton]::YesNo, [Windows.MessageBoxImage]::Warning)
+    $answer = [Windows.MessageBox]::Show($window, ((Get-Label "Retry {0} pending operations from run {1}? Windows may request elevation." "确认重试运行 {1}？`n`n将按已保存并通过哈希校验的历史计划继续（当前待恢复项 {0} 个）。`n可能需要一次 UAC。正在运行的安装器不会被强制结束。") -f $pendingCount,$retryId), (Get-Label 'Recover retry' '恢复重试'), [Windows.MessageBoxButton]::YesNo, [Windows.MessageBoxImage]::Warning)
     if ($answer -ne [Windows.MessageBoxResult]::Yes) { Set-Status (Get-Label 'Recover retry not confirmed' '未确认，恢复重试未执行'); return }
-    [void](Start-WhinsetGuiRun -CliArguments @('recover', '-Retry') -Kind 'recover-retry' -StartStatus (Get-Label 'Retrying recover -Retry in background' '正在后台执行恢复重试（事件流见执行页）…'))
+    if (!$script:Ui.RecoverRetryBtn.IsEnabled -or $retryId -cne $script:Ui.RecoverRetryBtn.Tag) { Request-RecoverInspect; return }
+    [void](Start-WhinsetGuiRun -CliArguments @('recover', '-RunId', $retryId, '-Retry') -Kind 'recover-retry' -StartStatus (Get-Label 'Retrying recover -Retry in background' '正在后台执行恢复重试（事件流见执行页）…'))
 })
 
 $script:Ui.ExportResultBtn.Add_Click({
@@ -1202,7 +1210,7 @@ Set-Status (Get-Label 'Loading environment' '正在检查环境…')
         if ($start -ge 0) {
             try {
                 $vo = ConvertFrom-WhinsetGuiJson -Text $text.Substring($start)
-                $version = [string](Get-WhinsetStorageValueSafe $vo 'WhinsetVersion' '')
+                $version = [string](Get-WhinsetStorageValueSafe $vo 'Version' '')
                 if ($version) { $script:Ui.VersionText.Text = '  v' + $version }
             } catch { }
         }

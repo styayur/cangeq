@@ -19,13 +19,18 @@ def verify(path: Path, tag: str) -> None:
         for name in names:
             parts = PurePosixPath(name).parts
             if (name.startswith('/') or '..' in parts or '\\' in name or ':' in name or
-                    set(parts) & {'.git', '__pycache__'} or
+                    {part.casefold() for part in parts} & {'.git', '__pycache__', '.env', 'system-audit.md',
+                    'inventory.json', 'baseline.json', 'source-recovery.md', 'projects.csv', 'candidate.md',
+                    'settings.json', 'state.json', 'storage.json', 'development.json', 'events.jsonl'} or
                     name.lower().endswith(('.exe', '.dll', '.msi', '.pem', '.key', '.pfx', '.log', '.tmp', '.pyc')) or
                     name.startswith('config/my-') or name == 'beatwin.txt'):
                 raise ValueError(f'Unexpected archive member: {name}')
         matrix_name = f'docs/acceptance/windows-{tag}.json'
         required = {
-            'Run.bat', 'scripts/Source-Preflight.ps1', 'scripts/CalVer.ps1', 'scripts/Bootstrap.ps1',
+            'Run.bat', 'README.md', 'README.zh-CN.md', 'docs/README.zh-CN.md', 'docs/cli.md',
+            'docs/gui.md', 'docs/workspace.md', 'docs/bootstrap.md', 'SECURITY.md',
+            'ui/Whinset.Gui.xaml', 'ui/Whinset.Gui.ps1', 'ui/Whinset.Gui.Model.ps1',
+            'src/Whinset.psm1', 'src/Whinset/10-Cli.ps1', 'scripts/Source-Preflight.ps1', 'scripts/CalVer.ps1', 'scripts/Bootstrap.ps1',
             'docs/cangeq.md', 'docs/source-preflight.md', matrix_name, f'docs/releases/{tag}.md',
             'tests/Run-CalVerTests.ps1', 'tests/Run-SourcePreflightTests.ps1', 'tests/Run-CangeqTests.ps1',
         }

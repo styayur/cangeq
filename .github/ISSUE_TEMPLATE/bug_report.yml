@@ -6,7 +6,7 @@ body:
     id: version
     attributes:
       label: Version
-      placeholder: v2.0.0-rc.1
+      placeholder: v2026.12.0-beta.1
     validations:
       required: true
   - type: input
@@ -29,9 +29,9 @@ body:
     attributes:
       label: Reproduction steps
       placeholder: |
-        1. Run whinset plan ...
+        1. Run cangeq plan ...
         2. Confirm expectations ...
-        3. Run whinset apply -AcceptAgreements ...
+        3. Run cangeq apply -AcceptAgreements ...
     validations:
       required: true
   - type: textarea

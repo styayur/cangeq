@@ -65,7 +65,7 @@ function Write-WhinsetApplyHuman {
     if ($Result.ExitCode -eq 3010) { $color = 'Yellow' }
     elseif ($Result.ExitCode -ne 0) { $color = 'Red' }
     Write-Output ''
-    Write-Output ("Whinset apply: {0} (exit {1})" -f ([string](Get-WhinsetStorageValue $Result 'Status' $state.Status)), $Result.ExitCode)
+    Write-Output ("cangeq apply: {0} (exit {1})" -f ([string](Get-WhinsetStorageValue $Result 'Status' $state.Status)), $Result.ExitCode)
     Write-Output $state.Detail
     $state.Operations | Select-Object -Property @('Name','Privilege','Status','Attempts','Detail','Error') | Format-Table -AutoSize | Out-String -Width 240 | Write-Output
     Write-Output ("State: {0}" -f $Result.Paths.RunDirectory)
@@ -98,7 +98,7 @@ function Get-WhinsetStatusObject {
     $recovery = $null
     if ($selected) {
         $recovery = Get-WhinsetRecoveryPlan -State $selected
-        $current = Test-WhinsetCurrentRun -RunDirectory $latestDirectory -RunId $selected.RunId
+        $current = Test-WhinsetCurrentRun -RunDirectory $latestDirectory -State $selected
         $recovery | Add-Member -NotePropertyName ReadOnly -NotePropertyValue (!$current)
         if (!$current) { $recovery.RetryCommand = '' }
     }
@@ -219,7 +219,7 @@ function Install-WhinsetCli {
             if (Test-Path -LiteralPath $current) {
                 $resolvedCurrent = [IO.Path]::GetFullPath($current)
                 $resolvedLocal = [IO.Path]::GetFullPath($localRoot).TrimEnd([IO.Path]::DirectorySeparatorChar,[IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
-                if (-not $resolvedCurrent.StartsWith($resolvedLocal, [StringComparison]::OrdinalIgnoreCase)) { throw 'Refusing to replace a path outside the Whinset local install root.' }
+                if (-not $resolvedCurrent.StartsWith($resolvedLocal, [StringComparison]::OrdinalIgnoreCase)) { throw 'Refusing to replace a path outside the cangeq local install root.' }
                 if ((Get-Item -LiteralPath $resolvedCurrent -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Refusing to replace a linked current directory.' }
                 $backup = Join-Path $localRoot ('previous-' + [guid]::NewGuid().ToString('N'))
                 [IO.Directory]::Move($resolvedCurrent,$backup)

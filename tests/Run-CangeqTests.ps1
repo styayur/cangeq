@@ -40,6 +40,7 @@ try {
     Assert-Result ($legacy.Version -ceq $current.Version -and $current.ProductName -ceq 'cangeq' -and $current.Name -ceq 'Whinset') 'Legacy version field and new product name'
     $module = Import-Module (Join-Path $root 'src/Whinset.psd1') -Force -PassThru
     Assert-Result ((Get-Alias cangeq).Definition -ceq (Get-Alias whinset).Definition) 'Both aliases resolve to one engine'
+    Assert-Result ($module.PrivateData.PSData.ProjectUri -ceq 'https://github.com/styayur/cangeq') 'Module points to the renamed repository'
     $old = & $module { Resolve-WhinsetDesktopSettings }
     $env:CANGEQ_STORAGE_CONFIG = $env:WHINSET_STORAGE_CONFIG
     $both = & $module { Resolve-WhinsetDesktopSettings }

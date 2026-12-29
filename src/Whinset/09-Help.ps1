@@ -3,7 +3,7 @@
     $topicKey = $Topic.ToLowerInvariant()
     if (-not $topicKey) {
         return @"
-cangeq $($script:WhinsetVersion) - deterministic Windows 11 setup
+cangeq $($script:WhinsetVersion) - Windows Workstation Lifecycle Management
 
 Usage:
   cangeq source-preflight -Project <directory> -TargetVersion <ref> [-Online -Repository <owner/name>]

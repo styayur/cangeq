@@ -2,7 +2,7 @@
 
 ## Project Intent
 
-Deterministic Windows 11 setup plans, exact package identities, and one-UAC orchestration.
+cangeq manages the Windows workstation lifecycle with deterministic Windows 11 setup plans, exact package identities, one-UAC orchestration, workspace layouts and read-only source preflight.
 
 This is a public repository in the `styayur` portfolio. Read `README.md`, release notes and verification documents before changing behavior.
 

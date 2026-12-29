@@ -33,8 +33,10 @@ function Test-ArchivedSource {
     # is replaced here with an in-memory ZIP, never by a production test hook.
     . $scriptPath -Project $project
     function Test-PublicSource($Name, $Commit, $Files, $CrLf) {
+        if ($writeDuringRequest) { [IO.File]::WriteAllText("$project\late.txt", 'delta', $utf8) }
         Test-SourceArchive $fixtureBytes $Files $CrLf
     }
+    $writeDuringRequest = $false
     $targetVersion = 'HEAD'
     $recoveryCopy = ''
     $requiredFile = @()
@@ -54,6 +56,14 @@ function Test-ArchivedSource {
         $result = Get-SourceInspection
         if ($content -eq "base`n") {
             Check ($result.Status -eq 'RemoteRecoverable' -and $result.Evidence.Remote -eq 'ArchiveVerified') 'Exact archive content and full tree'
+            $writeDuringRequest = $true
+            try {
+                $result = Get-SourceInspection
+                Check ($result.Status -eq 'Undetermined' -and $result.Issues -contains 'WorktreeChanged') 'Concurrent edits invalidate a clean recovery result'
+            } finally {
+                $writeDuringRequest = $false
+                [IO.File]::Delete("$project\late.txt")
+            }
         } else {
             Check ($result.Status -eq 'Undetermined' -and $result.Issues -contains 'ArchiveMismatch') 'Wrong blob never accepted'
         }
@@ -88,6 +98,8 @@ try {
     $saved = [IO.File]::ReadAllText($report)
     Check (!(Inspect @{ OutputPath=$report } 2).Ok -and [IO.File]::ReadAllText($report) -ceq $saved) 'Never replace existing report'
     Check (!(Inspect @{ OutputPath="$project\report.json" } 2).Ok -and ![IO.File]::Exists("$project\report.json")) 'Report cannot change the observed project'
+    $shortPath = "$base\QXZOMB~9"
+    Check (!(Inspect @{ Project=$shortPath; OutputPath="$base\alias.json" } 2).Ok -and ![IO.File]::Exists("$base\alias.json")) 'Require long paths when writing a report'
     Check (!(Inspect @{ RequiredFile=@('..\report.json') } 2).Ok) 'Reject escaping relative file'
     Check (!(Inspect @{ Project='\\example.invalid\share\project' } 2).Ok) 'Reject network path before access'
     Check (!(Inspect @{ TargetVersion='--help' } 2).Ok) 'Reject Git options in place of refs'

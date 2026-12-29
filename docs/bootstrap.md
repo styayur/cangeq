@@ -1,6 +1,17 @@
 # cangeq 下载与构建
 
-[稳定版](https://github.com/styayur/whinset/releases/latest)仍为 Whinset v2.6.0。已发布文件、标签、签名、校验值及源码根目录中的历史 `beatwin.txt` 保留原样。cangeq 当前是未发布的开发候选。请将新版本解压到新目录，保留旧版供查询和恢复。升级前阅读[迁移指南](cangeq.md)，重新生成并审阅计划。
+[稳定版](https://github.com/styayur/cangeq/releases/latest)仍为 Whinset v2.6.0。已发布文件、标签、签名、校验值及源码根目录中的历史 `beatwin.txt` 保留原样。[Genesis Beta](https://github.com/styayur/cangeq/releases/tag/v2026.12.0-beta.1) 未签名。请将新版本解压到新目录，保留旧版供查询和恢复。升级前阅读[迁移指南](cangeq.md)，重新生成并审阅计划。
+
+## 校验下载 / Verify the download
+
+从同一次发行下载 ZIP 和 `SHA256SUMS.txt`。在下载目录运行以下命令，确认输出的文件名和 SHA-256 与清单中对应的一行一致。缺失或不匹配时停止。可选引导文件和验收矩阵也应按清单分别核对。
+
+Download the ZIP and `SHA256SUMS.txt` from the same release. Compare the filename and SHA-256 below with the matching line in the list. Stop on a missing entry or mismatch. Check the optional bootstrap and acceptance matrix separately. [Installation / 安装](releases/v2026.12.0-beta.1.md)
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath .\cangeq-v2026.12.0-beta.1-windows.zip
+Get-Content -LiteralPath .\SHA256SUMS.txt
+```
 
 ## 从本地源码构建
 

@@ -11,7 +11,7 @@
 function Invoke-Whinset {
     <#
     .SYNOPSIS
-        Deterministic Windows 11 setup with explicit plans, package identities and one-UAC orchestration.
+        Windows Workstation Lifecycle Management with explicit plans, package identities and one-UAC orchestration.
     .DESCRIPTION
         cangeq separates planning from execution. Use plan to inspect the exact operation graph, apply to execute it, status to inspect resumable state, doctor to check prerequisites and recover to inspect or retry failed/interrupted work.
     .EXAMPLE
@@ -270,7 +270,7 @@ function Invoke-Whinset {
                 if ($Retry) {
                     if (-not $RunId) {
                         $status = Get-WhinsetStatusObject -StateRoot $root
-                        if (-not $status.HasRun) { throw 'No Whinset run is available to retry.' }
+                        if (-not $status.HasRun) { throw 'No cangeq run is available to retry.' }
                         $RunId = $status.Latest.RunId
                     }
                     $result = Invoke-WhinsetResumeRun -StateRoot $root -RunId $RunId
@@ -283,7 +283,7 @@ function Invoke-Whinset {
                     else { Write-WhinsetApplyHuman -Result $result }
                 } else {
                     $status = Get-WhinsetStatusObject -StateRoot $root -RunId $RunId
-                    if (-not $status.HasRun) { throw 'No Whinset run is available for recovery.' }
+                    if (-not $status.HasRun) { throw 'No cangeq run is available for recovery.' }
                     $runDirectory = ''
                     if ($status.Latest.PSObject.Properties['Paths']) { $runDirectory = [string]$status.Latest.Paths.RunDirectory }
                     $output = [ordered]@{ Ok=$true; ExitCode=0; RunId=$status.Latest.RunId; RunDirectory=$runDirectory; Recovery=$status.Recovery }

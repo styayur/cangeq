@@ -25,7 +25,7 @@ foreach ($bad in @(
 )) {
     Assert-Rejected { ConvertFrom-CangeqTag $bad } $bad
 }
-$sequence = @('v2.6.0','v3.1.0-beta.1','v2026.9.10','v2026.10.0','v2026.12.0-beta.2','v2026.12.0-beta.10',
+$sequence = @('v2.6.0','v3.1.0-beta.1','v2026.9.10','v2026.10.0','v2026.12.0-beta.1','v2026.12.0-beta.2','v2026.12.0-beta.10',
     'v2026.12.0-rc.1','v2026.12.0','v2026.12.1','v2026.12.10','v2027.1.0')
 for ($i = 1; $i -lt $sequence.Count; $i++) {
     Assert-CalVer ((Compare-CangeqTag $sequence[$i] $sequence[$i-1]) -gt 0) "numeric ordering of $($sequence[$i])"
@@ -66,8 +66,10 @@ Assert-CalVer ($workflow.Contains('grep -Fxq -- "$VERSION"') -and $workflow.Cont
 $pin = Join-Path ([IO.Path]::GetTempPath()) ('cangeq-pin-' + [guid]::NewGuid().ToString('N') + '.txt')
 try {
     $manifest = New-WhinsetBootstrapFile -TemplatePath (Join-Path $root 'bootstrap/beatwin.template.txt') -Version 'v2026.12.0-beta.1' -Sha256 ('a' * 64) -OutputPath $pin -AssetSuffix '-windows'
-    Assert-CalVer ($manifest.AssetUrl -ceq 'https://github.com/styayur/whinset/releases/download/v2026.12.0-beta.1/cangeq-v2026.12.0-beta.1-windows.zip') 'full bootstrap filename'
+    Assert-CalVer ($manifest.AssetUrl -ceq 'https://github.com/styayur/cangeq/releases/download/v2026.12.0-beta.1/cangeq-v2026.12.0-beta.1-windows.zip') 'full bootstrap filename'
     Assert-CalVer ($manifest.Text.Contains("'cangeq.ps1'") -and $manifest.Text.Contains('$WhinsetMode = ''plan''')) 'preferred CLI and plan default'
+    Write-WhinsetTextFile $pin ($manifest.Text.Replace('styayur/cangeq/', 'styayur/whinset/'))
+    Assert-Rejected { Get-WhinsetBootstrapManifest $pin } 'legacy repository for a new release'
     foreach ($bad in @('Whinset-v2026.12.0-beta.1-windows.zip','cangeq-v2026.12.0-beta.2-windows.zip','cangeq-v2026.12.0-beta.1-windows.zip?x=1')) {
         $url = $manifest.AssetUrl.Replace('cangeq-v2026.12.0-beta.1-windows.zip',$bad)
         Write-WhinsetTextFile $pin ($manifest.Text.Replace($manifest.AssetUrl,$url))

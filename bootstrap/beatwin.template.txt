@@ -15,7 +15,7 @@
 #   download/extract folder is removed after the command finishes.
 # - No automatic rollback is claimed. Review the published plan, package licenses
 #   and recovery limits before changing $WhinsetMode from 'plan' to 'apply'.
-# - Repository: https://github.com/styayur/whinset
+# - Repository: https://github.com/styayur/cangeq
 # ============================================================================
 
 $WhinsetVersion = '__WHINSET_VERSION__'

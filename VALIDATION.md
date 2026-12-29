@@ -1,8 +1,8 @@
-# cangeq · 2026.12.0-beta.1 开发候选
+# cangeq v2026.12.0-beta.1 — Genesis
 
 [双引擎验证及未测清单](docs/acceptance/evidence/2026.12.0-beta.1/verification.md) · [验收矩阵](docs/acceptance/windows-v2026.12.0-beta.1.json) · [升级说明](docs/cangeq.md)
 
-本地验证涵盖源码预检、旧配置、终端兼容、WPF 离屏交互和打包。未签名，StableEligible=false，W1–W8 未执行。以下为 Whinset 历史记录。
+[Genesis](docs/releases/v2026.12.0-beta.1.md) 是未签名预发布版，`StableEligible=false`。本地候选记录涵盖源码预检、旧配置、终端兼容、WPF 离屏交互和打包。发行提交的结果请按标签核对[发布工作流](https://github.com/styayur/cangeq/actions/workflows/release.yml)。[W1–W8](https://github.com/styayur/cangeq/issues/44) 均为 `NOT RUN`。以下保留 Whinset 历史记录。
 
 # Topology · v3.1.0-beta.1
 

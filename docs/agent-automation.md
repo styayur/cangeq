@@ -1,6 +1,6 @@
 # cangeq 与自动化集成指南
 
-开发版首选 `cangeq.ps1`，兼容 `whinset.ps1`。`source-preflight` 不接入会话事件，见[只读预检](source-preflight.md)。普通 `apply` 会接受协议并执行。仅预览请用 `plan`，审阅后执行核心软件请同时传入 `-ExpectedReviewHash` 和 `-AcceptAgreements`。
+Genesis 首选 `cangeq.ps1`，兼容 `whinset.ps1`。`source-preflight` 不接入会话事件，见[只读预检](source-preflight.md)。普通 `apply` 会接受协议并执行。仅预览请用 `plan`，审阅后执行核心软件请同时传入 `-ExpectedReviewHash` 和 `-AcceptAgreements`。
 
 > 以下示例沿用 Whinset v3.0.0-beta.1 的接口与旧命令。cangeq 面向脚本与编码 Agent 提供纯命令行接口：**不需要 MCP 服务器、不需要常驻守护进程、不监听网络端口**。Agent 只需调用 `whinset.ps1` 并解析 JSON / JSONL 即可。
 
@@ -110,15 +110,15 @@
 - **Schema 与运行时校验的关系**：JSON Schema 只描述结构与基本模式；运行时还会额外强制：非 C 系统盘路径、拒绝 UNC/盘根目录/`..`/ADS 冒号/保留设备名/尾随点或空格/首尾空白、角色目录嵌套白名单、`ProtectedPaths` 与角色根目录不重叠、`Bindings` 卷身份与当前实际卷匹配、包 Key 必须存在于受信任目录。通过 Schema 不等于通过运行时校验；反之 Whinset 以运行时校验器（`ConvertTo-WhinsetGenesisSettings`）为最终权威。
 - 校验方式：
   - PowerShell 7：`Get-Content -Raw .\config\genesis.json | Test-Json -Schema (Get-Content -Raw .\config\settings.schema.json)`（注意 `Test-Json` 在 Windows PowerShell 5.1 中不可用；5.1 直接使用 Whinset 运行时校验或 CLI `plan -SettingsPath ...`）。
-  - 命令行验证预设：`.\whinset.ps1 plan -SettingsPath .\preset.json -Json`——验证配置并输出计划，不执行安装。
+  - 命令行验证完整配置：`.\cangeq.ps1 plan -SettingsPath .\settings.json -Json`——验证配置并输出计划，不执行安装。
 
-### 从 GUI 导出的预设（`preset.json`）
+### 软件预设与完整配置
 
-GUI 的 `Export preset 导出预设` 生成**纯数据 JSON**（文件名强制 `.json`，UTF-8 无 BOM），仅包含 Genesis 允许的四个键（`SchemaVersion`、`Storage`、`Selection`、可选 `ArtifactSources`）。**GUI 导出后绝不自动执行预设**。跨机器使用时：
+Genesis GUI 的软件预设仅包含 `SchemaVersion` 和 `Packages`，导入只更新选择。传给 `-SettingsPath` 的文件需要完整配置，请从设置页导出。旧版含 `Storage` 的完整预设也按完整配置处理。
 
-1. 在目标机器先检查卷盘符与卷绑定 `Bindings`（若源机器的卷身份不同，`plan`/`apply` 会按设计拒绝而不是静默改盘）。
-2. 在目标机器用 `.\whinset.ps1 plan -SettingsPath D:\path\preset.json -Json` 审阅 `PlanHash`、操作与 `Blockers`。
-3. 确认无误后再执行 `apply -SettingsPath D:\path\preset.json ...`（或按审阅选择 `-Package a,b`）。可复现归档建议在外部同时记录 `CatalogVersion`（本版为 `3.0.0-beta.1`）与预设文件自身的 SHA-256。
+1. 在目标机器检查卷盘符与卷绑定 `Bindings`。卷身份不符时请重新配置。
+2. 用 `.\cangeq.ps1 plan -SettingsPath D:\path\settings.json -Json` 审阅 `ReviewHash`、操作与 `Blockers`。
+3. 经授权后再执行。归档时记录 `CatalogVersion` 与配置文件的 SHA-256。用于自动化的计划须在目标机器上重新生成和审阅。
 
 ## 5. 退出码
 

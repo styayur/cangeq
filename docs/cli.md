@@ -1,12 +1,12 @@
 # cangeq CLI
 
-旧版 `whinset` 命令与设置继续可用。参见[兼容矩阵](cangeq.md)。在源码目录运行 `.\cangeq.ps1 help source-preflight` 查看[只读源码恢复预检](source-preflight.md)。该命令默认离线，跳过常规会话日志与安装初始化。
+旧版 `whinset` 命令与设置继续可用。参见[兼容矩阵](cangeq.md)。在解压目录或源码目录运行 `.\cangeq.ps1 help source-preflight` 查看[只读源码恢复预检](source-preflight.md)。该命令默认离线，跳过常规会话日志与安装初始化。
 
-## Topology 工作空间
+## 工作空间
 
 `workspace inspect|plan|validate|apply|export|import|snapshot` 支持 `-Json`。无参数仅列盘，指定 `-BlueprintPath` 默认预览，显式执行另需 `-ExpectedReviewHash` 和 `-ConfirmCreate`。[完整示例和状态](workspace.md)
 
-## Habitation 审阅一致性
+## 审阅一致性
 
 `plan -Json` 增加 `ReviewHash`。脚本可在人工审阅后对相同参数的 `apply` 添加 `-ExpectedReviewHash <ReviewHash> -AcceptAgreements`。只用于核心软件操作。执行重新取证，比较目录、选择、卷绑定、环境身份、观测、操作、摘要与警告，不含新会话随机编号。变化或阻断时退出 2，须重新审阅。不会用该值替代可信 PlanHash 或提权验证。CLI 原调用方式仍可用。
 
@@ -24,7 +24,7 @@ CLI 是命令行接口。以下命令在解压目录的 PowerShell 中运行；�
 .\cangeq.ps1 install-cli
 ```
 
-普通 `apply` 与桌面入口调用同一 `Invoke-WhinsetSetup`。直接执行即可；`plan` 留作可选查看。首次使用 `config/genesis.json` 的 D 盘布局与默认六项，之后以保存的 `settings.json` 为准。只有旧 `storage.json`、`development.json` 时自动兼容读取，执行时保存完整设置，旧文件保留。
+普通 `apply` 与桌面入口调用同一 `Invoke-WhinsetSetup`，省略 `-AcceptAgreements` 也会接受协议并开始安装。仅预览请用 `plan` 或 `apply -PlanOnly`。首次使用 `config/genesis.json` 的 D 盘布局与默认六项，之后以保存的 `settings.json` 为准。只有旧 `storage.json`、`development.json` 时自动兼容读取，执行时保存完整设置，旧文件保留。
 
 显式 `-SettingsPath` 优先于自动发现的设置；不与 `-DataRoot` 或内联 `-Storage` 同用。旧 `-DataRoot` 与 `WHINSET_DATA_ROOT` 按兼容接口规则处理，具体来源顺序见 [配置说明](configuration.md)。
 
@@ -48,6 +48,7 @@ CLI 是命令行接口。以下命令在解压目录的 PowerShell 中运行；�
 
 | 接口 | 用途 |
 | --- | --- |
+| `source-preflight` | [检查单个 Git 工作目录](source-preflight.md)，默认离线，只输出 JSON 报告 |
 | `plan` | 查看普通软件计划；`-Offline` 生成离线模板 |
 | `apply` | 准备安装服务，检查当前环境并执行所选项目 |
 | `status` / `recover` | 查看状态与恢复建议；`recover -Retry` 接续同版本任务 |
@@ -116,7 +117,7 @@ WinGet 不可用时共同入口自动请求 App Installer 注册并复查；仍�
 
 ## 实时事件
 
-任意命令可加 `-EventsPath <目录>\events.jsonl`，按版本化 JSONL 协议追加实时事件（`session.started`、`environment.checked`、`plan.generated`、`package.*`、`elevation.*`、`restart.required`、`cancellation.requested`、`session.completed`）。事件文件名必须为 `events.jsonl`；进度未知时输出不确定进度，不输出编造百分比。协议字段与消费建议见 [接口契约与事件协议](interface-contract.md)。
+除 `source-preflight` 等独立观察接口外，常规部署命令可加 `-EventsPath <目录>\events.jsonl`，按版本化 JSONL 协议追加实时事件（`session.started`、`environment.checked`、`plan.generated`、`package.*`、`elevation.*`、`restart.required`、`cancellation.requested`、`session.completed`）。事件文件名必须为 `events.jsonl`；进度未知时输出不确定进度，不输出编造百分比。协议字段与消费建议见 [接口契约与事件协议](interface-contract.md)。
 
 | 退出码 | 含义 |
 | --- | --- |

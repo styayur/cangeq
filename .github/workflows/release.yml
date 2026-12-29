@@ -200,12 +200,15 @@ jobs:
           path: payload
       - working-directory: payload
         run: sha256sum -c SHA256SUMS.txt
-      - uses: styayur/pfgav/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+      # Same producer as the candidate step. Its pinned scope lists our former name.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          phase: preflight
-          directory: payload
-          checksums: SHA256SUMS.txt
-          workflow: release.yml
+          repository: styayur/pfgav
+          ref: 78607e42d125af76dce2f88b5925d9794cb28e0a
+          path: .release-trust
+          persist-credentials: false
+      - name: Verify preflight payload and exact producer identity
+        run: python3 -I -B .github/scripts/verify_release.py preflight
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Publish a new verified Windows archive
@@ -231,12 +234,10 @@ jobs:
             echo "Release channel mismatch"
             exit 1
           fi
-          gh release create "$VERSION" payload/* --verify-tag --title "cangeq $VERSION" --notes-file "docs/releases/$VERSION.md" "${flags[@]}"
-      - uses: styayur/pfgav/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
-        with:
-          phase: published
-          directory: payload
-          checksums: SHA256SUMS.txt
-          workflow: release.yml
+          title="cangeq $VERSION"
+          if [[ "$VERSION" == v2026.12.0-beta.1 ]]; then title+=" — Genesis"; fi
+          gh release create "$VERSION" payload/* --verify-tag --title "$title" --notes-file "docs/releases/$VERSION.md" "${flags[@]}"
+      - name: Verify published payload and exact producer identity
+        run: python3 -I -B .github/scripts/verify_release.py published
         env:
           GH_TOKEN: ${{ github.token }}

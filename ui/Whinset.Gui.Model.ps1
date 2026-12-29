@@ -566,7 +566,7 @@ function Get-WhinsetGuiRecoveryGuidance {
     param([AllowNull()][string]$Text)
     $value = [string]$Text
     if ([string]::IsNullOrWhiteSpace($value)) { return '' }
-    if ($value -match '(?i)(schema|version|plan hash|no whinset run|not available|trusted|reconstruct)') {
+    if ($value -match '(?i)(schema|version|plan hash|no (whinset|cangeq) run|not available|trusted|reconstruct)') {
         return 'Saved run is incompatible with this cangeq version or its plan snapshot cannot be verified. Do not force a retry: regenerate a fresh plan (Select → Review) and apply it. 历史运行与本版本不兼容或计划快照无法校验时，请勿强制重试，应重新生成计划后执行。'
     }
     return ''

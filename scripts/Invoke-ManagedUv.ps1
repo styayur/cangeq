@@ -152,6 +152,6 @@ try {
     } finally { $process.Dispose() }
     exit $exitCode
 } catch {
-    [Console]::Error.WriteLine("Whinset uv storage guard: $($_.Exception.Message)")
+    [Console]::Error.WriteLine("cangeq uv storage guard: $($_.Exception.Message)")
     exit 2
 }

@@ -52,7 +52,7 @@ function Set-WhinsetSessionResult {
     # This is the same result the caller displays, with no new success inference.
     # Stop-WhinsetSessionLog owns the actual process exit and finish timestamp.
     try { Save-WhinsetSessionSummary -Context $Context }
-    catch { [Console]::Error.WriteLine('Whinset: 执行结果无法写入：' + $_.Exception.Message) }
+    catch { [Console]::Error.WriteLine('cangeq: 执行结果无法写入：' + $_.Exception.Message) }
 }
 
 function Start-WhinsetSessionLog {
@@ -97,7 +97,7 @@ function Start-WhinsetSessionLog {
             $log=Join-Path $directory 'session.log'
             # Windows PowerShell 5.1 appends transcripts as ASCII when an
             # existing file has no BOM. Mark this file before transcription.
-            [IO.File]::WriteAllText($log,('Whinset session started ' + $context.StartedAt + [Environment]::NewLine),(New-Object Text.UTF8Encoding($true)))
+            [IO.File]::WriteAllText($log,('cangeq session started ' + $context.StartedAt + [Environment]::NewLine),(New-Object Text.UTF8Encoding($true)))
             $context.Directory=$directory; $context.LogPath=$log; $context.SummaryPath=Join-Path $directory 'result.json'
             break
         } catch { $failures.Add($candidate + ': ' + $_.Exception.Message) }
@@ -109,7 +109,7 @@ function Start-WhinsetSessionLog {
         try { Save-WhinsetSessionSummary -Context $context }
         catch { $context.LogSetupErrors+= 'Summary: ' + $_.Exception.Message }
         if (-not $Quiet) { Write-Host ('日志：' + $context.LogPath) }
-    } else { [Console]::Error.WriteLine('Whinset: 无法写入日志，请保留当前窗口的错误信息。') }
+    } else { [Console]::Error.WriteLine('cangeq: 无法写入日志，请保留当前窗口的错误信息。') }
     $global:WhinsetSessionLog=$context
     return $context
 }
@@ -142,7 +142,7 @@ function Write-WhinsetSessionError {
     if ($Context.LogPath -and -not $Context.TranscriptStarted) {
         try { [IO.File]::AppendAllText($Context.LogPath,("ERROR: $($entry.Message)`n$($entry.Position)`n$($entry.Stack)`n"),(New-Object Text.UTF8Encoding($false))) } catch { }
     }
-    try { Save-WhinsetSessionSummary -Context $Context } catch { [Console]::Error.WriteLine('Whinset: 错误记录无法写入：' + $_.Exception.Message) }
+    try { Save-WhinsetSessionSummary -Context $Context } catch { [Console]::Error.WriteLine('cangeq: 错误记录无法写入：' + $_.Exception.Message) }
 }
 
 function Stop-WhinsetSessionLog {
@@ -176,8 +176,8 @@ function Stop-WhinsetSessionLog {
             }
             $cleanLogText = Protect-WhinsetLogText -Text (($lines -join [Environment]::NewLine)+[Environment]::NewLine)
             [IO.File]::AppendAllText($Context.LogPath, $cleanLogText, (New-Object Text.UTF8Encoding($false)))
-        } catch { [Console]::Error.WriteLine('Whinset: 错误详情无法写入日志：' + $_.Exception.Message) }
+        } catch { [Console]::Error.WriteLine('cangeq: 错误详情无法写入日志：' + $_.Exception.Message) }
     }
-    try { Save-WhinsetSessionSummary -Context $Context } catch { [Console]::Error.WriteLine('Whinset: 结果记录无法写入：' + $_.Exception.Message) }
+    try { Save-WhinsetSessionSummary -Context $Context } catch { [Console]::Error.WriteLine('cangeq: 结果记录无法写入：' + $_.Exception.Message) }
     $Context.Closed=$true
 }

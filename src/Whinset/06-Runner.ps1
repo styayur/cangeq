@@ -266,7 +266,7 @@ function Invoke-WhinsetOfficialDownload {
             $fileStream.Dispose(); $fileStream = $null
             $actualBytes = [long](Get-Item -LiteralPath $partial -ErrorAction Stop).Length
             if ($expectedTotal -ge 0 -and $actualBytes -ne $expectedTotal) {
-                throw "The download ended early ($actualBytes of $expectedTotal bytes); Whinset will resume it."
+                throw "The download ended early ($actualBytes of $expectedTotal bytes); cangeq will resume it."
             }
             if ($actualBytes -lt $MinimumBytes) { throw "The downloaded file is unexpectedly small ($actualBytes bytes; minimum $MinimumBytes)." }
             if ([IO.Path]::GetExtension($Destination) -ieq '.zip') {
@@ -474,7 +474,7 @@ function Invoke-WhinsetPackageOperation {
     )
     $storage=Get-WhinsetPlanStorage -Plan $Plan
     $split=($storage.Enabled -and $storage.Layout -eq 'SplitRoots')
-    if($split -and [string](Get-WhinsetStorageValue $Operation 'PlannedAction' '') -eq 'none' -and $Operation.Action -ne 'none' -and $Operation.PackageKey -notin @('OpenJDK21','SysinternalsSuite')){return (New-WhinsetOperationResult -Status 'Failed' -Error 'The existing application changed during setup. Run Whinset again to refresh this item.')}
+    if($split -and [string](Get-WhinsetStorageValue $Operation 'PlannedAction' '') -eq 'none' -and $Operation.Action -ne 'none' -and $Operation.PackageKey -notin @('OpenJDK21','SysinternalsSuite')){return (New-WhinsetOperationResult -Status 'Failed' -Error 'The existing application changed during setup. Run cangeq again to refresh this item.')}
     if ($Operation.Action -eq 'none' -and -not $split) { return (New-WhinsetOperationResult -Status 'AlreadyInstalled' -Detail 'Detected by the plan; no installer was started.' -ExitCode 0) }
     if ($Operation.Action -eq 'fail-review' -and -not ($split -and $Operation.PackageKey -in @('OpenJDK21','SysinternalsSuite'))) { return (New-WhinsetOperationResult -Status 'Failed' -Error 'The existing installation could not be identified. This item was left unchanged.') }
     if ($Operation.Action -eq 'fail-conflict') { return (New-WhinsetOperationResult -Status 'Failed' -Error 'Installed version differs from the pinned request. Resolve manually; no upgrade or downgrade was attempted.') }
@@ -509,7 +509,7 @@ function Invoke-WhinsetPackageOperation {
             return (New-WhinsetOperationResult -Status 'AlreadyInstalled' -Detail 'Existing application found and kept at its current location.' -ExitCode 0 -RecoveryData (New-WhinsetDiscoveryRecovery -Discovery $observation))
         }
         if ($observation.Status -ne 'Missing') { return (New-WhinsetOperationResult -Status 'Failed' -Error $observation.Detail -RecoveryData (New-WhinsetDiscoveryRecovery -Discovery $observation)) }
-        if ($Operation.Action -eq 'none') { return (New-WhinsetOperationResult -Status 'Failed' -Error 'The existing application disappeared during setup. Run Whinset again to refresh this item.') }
+        if ($Operation.Action -eq 'none') { return (New-WhinsetOperationResult -Status 'Failed' -Error 'The existing application disappeared during setup. Run cangeq again to refresh this item.') }
     }
     if ($probe.Installed) {
         if ($package.VersionPolicy -eq 'pinned' -and -not $probe.VersionVerified) {
@@ -795,7 +795,7 @@ function Invoke-WhinsetDockerUserOperation {
     $info = Invoke-WhinsetExternalCommand -FilePath $dockerPath -ArgumentList @('info','--format','{{.ServerVersion}}') -TimeoutSeconds 60
     if (-not $info.Success) {
         if ($Plan.Request.DockerSmokeTest) { return (New-WhinsetOperationResult -Status 'Failed' -Error 'Docker daemon is not ready; the requested smoke test could not run.') }
-        return (New-WhinsetOperationResult -Status 'Warning' -Detail 'Docker Desktop is installed. Open it, complete first-run setup, and rerun whinset doctor/apply to verify the daemon.')
+        return (New-WhinsetOperationResult -Status 'Warning' -Detail 'Docker Desktop is installed. Open it, complete first-run setup, and rerun cangeq doctor/apply to verify the daemon.')
     }
     if ($Plan.Request.DockerSmokeTest) {
         $smoke = Invoke-WhinsetExternalCommand -FilePath $dockerPath -ArgumentList @('run','--rm','hello-world') -TimeoutSeconds 300
@@ -1108,7 +1108,7 @@ function Invoke-WhinsetOperationGraph {
         if ($stopAll) { break }
         if (Test-WhinsetCancellationRequested -RunDirectory $Paths.RunDirectory) {
             $State.Status = 'Canceled'
-            $State.Detail = 'Cancellation requested. Later operations were not scheduled. An installer already running is left to finish; Whinset never force-kills installer processes.'
+            $State.Detail = 'Cancellation requested. Later operations were not scheduled. An installer already running is left to finish; cangeq never force-kills installer processes.'
             Save-WhinsetRunState -State $State -Paths $Paths
             Write-WhinsetRunEvent -RunDirectory $Paths.RunDirectory -Type 'cancellation.observed' -Data @{ Phase=$Privilege }
             Write-WhinsetEvent -Name 'cancellation.requested' -RunId $State.RunId -Phase $Privilege -Severity 'warning' -Message 'Later operations were not scheduled; running installers may still finish.'

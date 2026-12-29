@@ -1,6 +1,6 @@
 # 配置
 
-开发版同时识别 `CANGEQ_*` 与旧 `WHINSET_*` 用户配置项。名称冲突时停止，不迁移历史路径。详见[新旧标识对照](cangeq.md)。
+cangeq 同时识别 `CANGEQ_*` 与旧 `WHINSET_*` 用户配置项。同一项的新旧变量非空且值不一致时停止，不迁移历史路径。详见[新旧标识对照](cangeq.md)。
 
 普通用户在 `Run.bat` 中选择软件即可。2.5.1 将目录、软件选择和开发环境选项保存在一份 `settings.json` 中；本页供需要明确配置来源或维护兼容脚本时查阅。
 
@@ -9,7 +9,7 @@
 普通桌面入口和未显式使用旧 `-DataRoot` 的 CLI 按以下顺序读取：
 
 1. 显式 `-SettingsPath` 指定的完整设置。
-2. `WHINSET_STORAGE_CONFIG` 指向的受管配置；旧 `storage.json` 指针会优先寻找同目录的完整 `settings.json`。
+2. `CANGEQ_STORAGE_CONFIG` 或 `WHINSET_STORAGE_CONFIG` 指向的受管配置；旧 `storage.json` 指针会优先寻找同目录的完整 `settings.json`。
 3. 默认 State 目录（`D:\data\whinset`）下的 `settings.json`。
 4. 只有旧配置时，读取 `storage.json`，并合并 `development.json` 中保存的软件选择。
 5. 尚无保存配置时，使用随包的 `config/genesis.json`。
@@ -34,7 +34,7 @@
 - `Selection` 必须完整包含 `Packages`（非空、去重，键名匹配 `^[A-Za-z0-9][A-Za-z0-9._+-]*$`）、`PythonVersion`（如 `3.13` 或 `3.15.1`）、`ConfigureEnvironment`（布尔）与 `SkipCondaInit`（布尔）；多写自定义键会被拒绝。
 - PowerShell 7 可用 `Test-Json -Schema (Get-Content -Raw .\config\settings.schema.json)` 校验结构；Windows PowerShell 5.1 无 `Test-Json`，直接由运行时校验器（`ConvertTo-WhinsetGenesisSettings`）或 `plan -SettingsPath <文件> -Json` 校验。
 - Schema 只约束 JSON 结构；路径不能落在 C 盘/盘根/UNC、`..` 或 ADS、保留设备名、尾随点/空格或首尾空白，10 个角色目录嵌套与 `ProtectedPaths` 分离，`Bindings` 卷身份与当前磁盘匹配等规则仍由运行时强制。**Schema 通过不代表运行时一定通过。**
-- GUI `Export preset` 导出的预设是纯数据 JSON（仅上述允许键、UTF-8 无 BOM），可在目标机器通过 `whinset.ps1 plan -SettingsPath preset.json -Json` 重新绑定卷并审阅后执行；GUI 不会自动执行预设。
+- GUI 导出软件预设只包含 `SchemaVersion` 和 `Packages`，导入仅改变勾选。`-SettingsPath` 需要完整配置，请从设置页导出，核对目标机器卷身份后运行 `.\cangeq.ps1 plan -SettingsPath .\settings.json -Json` 审阅。
 
 ## 目录与旧接口
 

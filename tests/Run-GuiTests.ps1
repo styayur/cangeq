@@ -96,6 +96,8 @@ try {
         Assert ($viewText.Contains("Join-Path `$root 'cangeq.ps1'")) 'View should run the cangeq CLI'
         Assert (Test-Path (Join-Path $root 'whinset.ps1')) 'Legacy CLI must remain available'
         Assert ((Get-Content -LiteralPath $xamlPath -Raw -Encoding UTF8).Contains('Title="cangeq')) 'Missing cangeq window title'
+        Assert ($viewText.Contains("Get-WhinsetStorageValueSafe `$vo 'Version'")) 'GUI reads the CLI version field'
+        Assert ($viewText.Contains('RecoverRetryBtn.Tag = $report.RunId') -and $viewText.Contains("@('recover', '-RunId', `$retryId, '-Retry')")) 'Recovery stays bound to the inspected run'
         Assert ($viewText.Contains('$script:UiTimer.Start()')) 'The stale-review timer must actually start'
         Assert ($viewText.Contains('events.jsonl')) 'View should tail the events.jsonl realtime protocol'
         $modelText = Get-Content -LiteralPath $modelPath -Raw -Encoding UTF8

@@ -212,7 +212,7 @@ function Save-GenesisValidationProcessLogs {
 function New-GenesisValidationSummary {
     param([string]$Status,[int]$ExitCode,[bool]$MandatoryReady,[bool]$ShellReady,[string]$Detail='')
     return [pscustomobject][ordered]@{
-        SchemaVersion=1; Suite='Whinset Genesis Windows non-installer validation'; StartedAt=$script:startedAt; UpdatedAt=[DateTimeOffset]::UtcNow.ToString('o')
+        SchemaVersion=1; Suite='cangeq Genesis Windows non-installer validation'; StartedAt=$script:startedAt; UpdatedAt=[DateTimeOffset]::UtcNow.ToString('o')
         Status=$Status; ExitCode=$ExitCode; Detail=$Detail; Directory=$script:runDirectory
         MandatorySuitesReady=$MandatoryReady; ShellMatrixReady=$ShellReady; ValidationReady=($MandatoryReady -and $ShellReady)
         NativeWindowsAcceptance='NOT RUN'; G01_G33='NOT RUN; this launcher does not establish the full acceptance matrix'

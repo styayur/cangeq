@@ -1,20 +1,21 @@
 # 入口与模块
 
-2.5.1 的普通桌面操作和 CLI `apply` 都调用 `Invoke-WhinsetSetup`，接收同一个结果对象。入口负责输入和展示，核心负责准备安装服务、执行所选任务及保存设置。正常使用不需要了解内部计划或恢复状态。
+cangeq 普通桌面操作和 CLI `apply` 都调用 `Invoke-WhinsetSetup`，接收同一个结果对象。入口负责输入和展示，核心负责准备安装服务、执行所选任务及保存设置。正常使用不需要了解内部计划或恢复状态。
 
 | 路径 | 职责 |
 | --- | --- |
 | `Run.bat` | 双击入口，选择系统 PowerShell，传递参数并显示退出码 |
-| `Start-Whinset.cmd` | 将旧入口和参数转交 `Run.bat` |
+| `Start-cangeq.cmd`、`Start-Whinset.cmd` | 将旧入口和参数转交 `Run.bat` |
 | `scripts/Start-Whinset.ps1` | 先开始日志，再加载桌面入口，捕获启动错误 |
 | `scripts/Session-Log.ps1` | 启动日志、统一逐项结果和最终退出状态 |
 | `scripts/Start-GenesisWizard.ps1` | 选择软件，直接调用共同执行核心并展示结果 |
-| `whinset.ps1`、`src/Whinset/10-Cli.ps1` | 命令参数、兼容接口与可选 JSON 输出 |
+| `cangeq.ps1`、`whinset.ps1`、`src/Whinset/10-Cli.ps1` | 命令参数、兼容接口与可选 JSON 输出 |
 | `src/Whinset/09-Setup.ps1` | 共同执行入口，汇总普通软件、WUTNet、配置保存为 `Results` |
 | `src/Whinset/03-Readiness.ps1` | 检查 WinGet，请求 App Installer 注册并复查 |
 | `src/Whinset/03-Reconcile.ps1` | 读取、兼容迁移和保存唯一权威 `settings.json` |
-| `Whinset-GUI.cmd`、`ui/Whinset.Gui.ps1`、`ui/Whinset.Gui.xaml`（3.0.0-alpha.1 预发布） | WPF 图形界面入口与视图：以普通权限通过子进程调用 `whinset.ps1`，从不导入 Whinset 模块，从不执行导入的配置 |
-| `ui/Whinset.Gui.Model.ps1`（3.0.0-alpha.1 预发布） | GUI 纯数据模型：目录读取、配置 Schema 校验与字节复制导入/导出、JSON/契约/事件解析，无 WPF 与子进程副作用 |
+| `scripts/Source-Preflight.ps1` | 只读检查单个 Git 工作树，绕过安装初始化与会话日志 |
+| `cangeq-GUI.cmd`、`Whinset-GUI.cmd`、`ui/Whinset.Gui.ps1`、`ui/Whinset.Gui.xaml` | WPF 图形界面入口与视图：以普通权限通过子进程调用 `cangeq.ps1`，从不导入 Whinset 模块，从不执行导入的配置 |
+| `ui/Whinset.Gui.Model.ps1` | GUI 纯数据模型：目录读取、配置 Schema 校验与字节复制导入/导出、JSON/契约/事件解析，无 WPF 与子进程副作用 |
 | `src/Whinset/02-Contract.ps1` | 接口契约：JSON 结果契约、JSONL 事件协议、协作式取消 |
 | `src/Whinset/02-PackageRules.ps1` | 读取并校验目录中的 `Deployment` 软件规则 |
 | `config/packages.json` | 精确软件身份，以及安装目录、已有安装识别、EXE 检查规则 |

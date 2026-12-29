@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/styayur/whinset/main/config/settings.schema.json",
+  "$id": "https://raw.githubusercontent.com/styayur/cangeq/main/config/settings.schema.json",
   "title": "Whinset settings.json (Genesis / SplitRoots configuration)",
   "description": "Data-only settings document consumed by -SettingsPath and Read-WhinsetGenesisSettings. Runtime validators additionally enforce Windows path containment, non-C system drive rules, role nesting allowlists, protected path separation, volume binding consistency and catalog package key existence.",
   "type": "object",

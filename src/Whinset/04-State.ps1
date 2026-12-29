@@ -220,7 +220,7 @@ function Get-WhinsetLatestRunDirectory {
     if (-not (Test-Path -LiteralPath $latestPath)) { return $null }
     $latest = Read-WhinsetJsonFile -Path $latestPath
     $directory = [IO.Path]::GetFullPath([string]$latest.RunDirectory)
-    if (-not $directory.StartsWith($root.TrimEnd([IO.Path]::DirectorySeparatorChar,[IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'latest.json points outside the Whinset state root.' }
+    if (-not $directory.StartsWith($root.TrimEnd([IO.Path]::DirectorySeparatorChar,[IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'latest.json points outside the cangeq state root.' }
     if (-not (Test-Path -LiteralPath $directory)) { return $null }
     return $directory
 }
@@ -276,10 +276,12 @@ function Get-WhinsetLegacyRunInventory {
 # Read only the plan adjacent to the selected state. Never follow a path supplied
 # inside historical JSON. This check does not replace full trust checks on retry.
 function Test-WhinsetCurrentRun {
-    param([Parameter(Mandatory)][string]$RunDirectory, [Parameter(Mandatory)][string]$RunId)
+    param([Parameter(Mandatory)][string]$RunDirectory, [Parameter(Mandatory)]$State)
     try {
         $plan = Read-WhinsetJsonFile -Path (Join-Path $RunDirectory 'plan.json')
-        return ($plan.WhinsetVersion -ceq $script:WhinsetVersion -and $plan.RunId -ceq $RunId)
+        return ($plan.WhinsetVersion -ceq $script:WhinsetVersion -and
+            $plan.RunId -ceq $State.RunId -and $plan.PlanHash -ceq $State.PlanHash -and
+            (Split-Path -Leaf $RunDirectory) -ceq $State.PlanHash)
     } catch { return $false }
 }
 
@@ -297,6 +299,6 @@ function Get-WhinsetRecoveryPlan {
         RecordedBootId = $State.BootId
         SameBoot = ([string]$State.BootId -eq (Get-WhinsetBootId))
         PendingOperations = $pending
-        RetryCommand = "whinset recover -RunId $($State.RunId) -Retry"
+        RetryCommand = "cangeq recover -RunId $($State.RunId) -Retry"
     }
 }

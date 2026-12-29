@@ -529,7 +529,7 @@ function Invoke-WhinsetApplyPlanUnlocked {
     $statuses = @($state.Operations | ForEach-Object { $_.Status })
     if ($statuses -contains 'AwaitingReboot') {
         $state.Status = 'AwaitingReboot'
-        $state.Detail = 'A restart is required. Restart Windows, then run whinset apply with the same options or whinset recover -Retry.'
+        $state.Detail = 'A restart is required. Restart Windows, then run cangeq apply with the same options or cangeq recover -Retry.'
         $exitCode = [int]$script:WhinsetExitCodes.RebootRequired
         Write-WhinsetEvent -Name 'restart.required' -RunId $state.RunId -Phase 'Final' -Severity 'warning' -Message 'Restart Windows, then run cangeq recover -Retry.'
     } elseif ($statuses -contains 'Failed' -or $statuses -contains 'Blocked') {
@@ -624,9 +624,14 @@ function Find-WhinsetRunByRunId {
 function Invoke-WhinsetResumeRun {
     param([Parameter(Mandatory)][string]$StateRoot, [Parameter(Mandatory)][string]$RunId)
     $found = Find-WhinsetRunByRunId -StateRoot $StateRoot -RunId $RunId
-    if (-not $found) { throw "No Whinset run found for RunId '$RunId' under $StateRoot" }
-    $stored = Read-WhinsetJsonFile -Path $found.PlanPath
-    $plan = Get-WhinsetTrustedPlan -PlanPath $found.PlanPath -ExpectedPlanHash ([string]$stored.PlanHash)
+    if (-not $found) { throw "No cangeq run found for RunId '$RunId' under $StateRoot" }
+    # Recovery must stay bound to the selected run, even if the adjacent plan
+    # has been replaced by a valid plan belonging to another run.
+    if (!(Test-WhinsetCurrentRun -RunDirectory $found.Directory -State $found.State)) {
+        throw 'This run is read-only. Its saved plan, version or run identity does not match.'
+    }
+    $plan = Get-WhinsetTrustedPlan -PlanPath $found.PlanPath -ExpectedPlanHash ([string]$found.State.PlanHash)
+    Assert-WhinsetStateMatchesPlan -State $found.State -Plan $plan
     # A historical snapshot cannot establish today's platform/session/tool readiness.
     Assert-WhinsetApplyPrerequisites -Environment (Get-WhinsetEnvironmentSnapshot)
     return (Invoke-WhinsetApplyPlan -Plan $plan -StateRoot $StateRoot -AcceptAgreements)

@@ -192,7 +192,7 @@ function Get-WhinsetStorageEditReport {
                 $report.VolumesVerified=$true
             } catch { $report.VolumesVerified=$false; [void]$issues.Add("Live volume check: $($_.Exception.Message)") }
         } elseif ($report.TargetExists) {
-            [void]$issues.Add('LegacyDataRoot settings are read-only for storage editing. Review whinset migration plan, then save an explicit SplitRoots layout.')
+            [void]$issues.Add('LegacyDataRoot settings are read-only for storage editing. Review cangeq migration plan, then save an explicit SplitRoots layout.')
         }
         $report.Issues=@($issues)
         return [pscustomobject]$report
@@ -202,7 +202,7 @@ function Get-WhinsetStorageEditReport {
     if ($null -eq $candidate) { throw 'storage validate and save require a candidate layout via -Storage or a draft -SettingsPath document.' }
     try {
         $layout=Get-WhinsetStorageLayout -Storage $candidate
-        if ($layout.Layout -ne 'SplitRoots') { throw 'Only SplitRoots storage can be validated or saved here. Review "whinset migration plan", then save an explicit SplitRoots layout.' }
+        if ($layout.Layout -ne 'SplitRoots') { throw 'Only SplitRoots storage can be validated or saved here. Review "cangeq migration plan", then save an explicit SplitRoots layout.' }
         if (@($layout.Bindings).Count -eq 0) { $layout.Bindings=@(Get-WhinsetStorageBindings -Storage $layout) }
         Assert-WhinsetStorageBindings -Storage $layout
         Assert-WhinsetManagedDirectory -Path $layout.State -Storage $layout -Role State

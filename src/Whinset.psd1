@@ -5,7 +5,7 @@
     Author = 'styayur'
     CompanyName = 'cangeq'
     Copyright = '(c) 2026 styayur. MIT License.'
-    Description = 'Deterministic Windows 11 setup planning and privilege orchestration.'
+    Description = 'cangeq - Windows Workstation Lifecycle Management'
     PowerShellVersion = '5.1'
     CompatiblePSEditions = @('Desktop','Core')
     FunctionsToExport = @('Invoke-Whinset')
@@ -15,9 +15,9 @@
     PrivateData = @{
         PSData = @{
             Tags = @('Windows','Provisioning','WinGet','PowerShell','UAC')
-            LicenseUri = 'https://github.com/styayur/whinset/blob/main/LICENSE'
-            ProjectUri = 'https://github.com/styayur/whinset'
-            ReleaseNotes = 'https://github.com/styayur/whinset/releases'
+            LicenseUri = 'https://github.com/styayur/cangeq/blob/main/LICENSE'
+            ProjectUri = 'https://github.com/styayur/cangeq'
+            ReleaseNotes = 'https://github.com/styayur/cangeq/releases'
         }
     }
 }

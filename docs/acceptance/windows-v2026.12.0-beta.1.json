@@ -1,7 +1,7 @@
 {
   "Release": "v2026.12.0-beta.1",
   "StableEligible": false,
-  "PolicyNote": "Unpublished cangeq candidate. Latest remains v2.6.0. Deployment acceptance pending under #44.",
+  "PolicyNote": "cangeq Genesis is an unsigned prerelease. Latest remains v2.6.0. Deployment acceptance pending under #44.",
   "Checks": [
     {
       "Id": "P1",

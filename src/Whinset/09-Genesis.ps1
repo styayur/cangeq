@@ -349,7 +349,7 @@ function Invoke-WhinsetGenesis {
 
 function Write-WhinsetGenesisHuman {
     param([Parameter(Mandatory)]$Report)
-    Write-Output ('Whinset Genesis: ' + $Report.Status)
+    Write-Output ('cangeq Genesis: ' + $Report.Status)
     Write-Output ('Environment: ' + $Report.Environment.Phase)
     foreach ($role in @('Apps','Runtime','Tools','Data','Cache','Temp','Projects','State','Artifacts','Cli')) { Write-Output ('  {0}: {1}' -f $role,$Report.Storage.$role) }
     foreach ($check in @($Report.Checks)) { Write-Output ('  [{0}] {1}: {2}' -f $check.Status,$check.Name,$check.Detail) }

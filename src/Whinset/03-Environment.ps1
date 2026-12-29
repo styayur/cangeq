@@ -51,8 +51,8 @@ function Get-WhinsetEnvironmentSnapshot {
     $platformIsWindows = ([Environment]::OSVersion.Platform -eq 'Win32NT')
     $blockers = New-Object System.Collections.Generic.List[string]
     $warnings = New-Object System.Collections.Generic.List[string]
-    if (-not $platformIsWindows) { [void]$blockers.Add('Whinset provisioning requires Windows.') }
-    if ($platformIsWindows -and ($osBuild -lt 22000 -or $productType -ne 1)) { [void]$blockers.Add('Whinset provisioning requires Windows 11 client build 22000 or later.') }
+    if (-not $platformIsWindows) { [void]$blockers.Add('cangeq provisioning requires Windows.') }
+    if ($platformIsWindows -and ($osBuild -lt 22000 -or $productType -ne 1)) { [void]$blockers.Add('cangeq provisioning requires Windows 11 client build 22000 or later.') }
     if (-not [Environment]::Is64BitProcess) { [void]$blockers.Add('Run a 64-bit PowerShell process.') }
     if (-not $winget.Available) { [void]$blockers.Add('winget.exe was not found. Install or update Microsoft App Installer.') }
     elseif (-not $wingetVersionOk) { [void]$blockers.Add("WinGet 1.8+ is required; detected $($winget.Version).") }
