@@ -110,6 +110,7 @@
                     <TextBlock x:Name="VersionText" Text="  v?" FontSize="13" Foreground="#556760" VerticalAlignment="Center" Margin="10,3,0,0"/>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="StewardBtn" Content="Stewardship|重装准备" Margin="8,0"/>
                     <Button x:Name="RecoveryNotice" Visibility="Collapsed" Content="Resume|继续恢复" Margin="12,0"/>
                     <Button x:Name="LanguageBtn" Content="简体中文" Margin="12,0"/>
                     <Button x:Name="InfoBtn" Content="i" FontStyle="Italic" FontWeight="Bold" AutomationProperties.Name="Information" ToolTip="Information|关于 cangeq"/>
