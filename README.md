@@ -4,7 +4,7 @@
 
 Check which source files still need a backup before reinstalling Windows 11. On a new PC, review software and developer tools, reuse verified installations and create missing folders on the drives you choose.
 
-[Website](https://styayur.github.io/cangeq/) · [简体中文](README.zh-CN.md) · [Migration guide](docs/cangeq.md) · [Release notes](docs/releases/v2026.12.0-beta.2.md) · [Change history](CHANGELOG.md)
+[Website](https://styayur.github.io/cangeq/) · [简体中文](README.zh-CN.md) · [Migration guide](docs/cangeq.md) · [Release notes](docs/releases/v2026.12.0-beta.3.md) · [Change history](CHANGELOG.md)
 
 ## Architecture · v2026.12.0-beta.3
 
@@ -19,6 +19,7 @@ Start `cangeq-GUI.cmd -Capture` on the old PC. Save your reviewed choices and ke
 | Download | When to use it | Windows archive |
 | --- | --- | --- |
 | [Whinset v2.6.0 · Stable](https://github.com/styayur/cangeq/releases/latest) | Recommended for daily use. Start with `Run.bat`. | `Whinset-v2.6.0.zip` |
+| [cangeq v2026.12.0-beta.3 · Architecture](https://github.com/styayur/cangeq/releases/tag/v2026.12.0-beta.3) | Unsigned experimental Beta for profile transfer and reviewed runtime setup. A2=BLOCKED | `cangeq-v2026.12.0-beta.3-windows.zip` |
 | [cangeq v2026.12.0-beta.2 · Stewardship](https://github.com/styayur/cangeq/releases/tag/v2026.12.0-beta.2) | Unsigned Beta for inspection, comparison and handoff. | `cangeq-v2026.12.0-beta.2-windows.zip` |
 | [cangeq v2026.12.0-beta.1 · Genesis](https://github.com/styayur/cangeq/releases/tag/v2026.12.0-beta.1) | Try source preflight, the GUI and workspace layouts. | `cangeq-v2026.12.0-beta.1-windows.zip` |
 

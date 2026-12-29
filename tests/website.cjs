@@ -105,7 +105,13 @@ async function run() {
     await check('[...document.links].every(a=>a.href.startsWith("https://github.com/styayur/cangeq") || (a.pathname==="/cangeq/" && (!a.hash || document.getElementById(a.hash.slice(1)))))','Broken anchor or external destination');
     await check('document.querySelector("#stable-zip").href.endsWith("/v2.6.0/Whinset-v2.6.0.zip")','Stable mismatch');
     await check('document.querySelector("#genesis-zip").href.endsWith("/v2026.12.0-beta.1/cangeq-v2026.12.0-beta.1-windows.zip")','Genesis mismatch');
-    if (live) await check('document.querySelector("#beta-zip").href.endsWith("/"+document.querySelector("#stewardship").dataset.version+"/cangeq-"+document.querySelector("#stewardship").dataset.version+"-windows.zip")','Public beta mismatch');
+    await check('document.querySelector("#beta-zip").href.endsWith("/v2026.12.0-beta.3/cangeq-v2026.12.0-beta.3-windows.zip")','Public beta mismatch');
+    await check('document.querySelector("#beta-hash").href.endsWith("/v2026.12.0-beta.3/SHA256SUMS.txt")','Public beta checksum mismatch');
+    await check('document.querySelector("#stewardship-zip").href.endsWith("/v2026.12.0-beta.2/cangeq-v2026.12.0-beta.2-windows.zip")','Missing Stewardship archive');
+    await check('document.querySelector("#architecture-beta").innerText.includes("A2=BLOCKED")','Missing beta warning');
+    await evaluate('document.querySelector("#architecture-beta p[lang="+document.documentElement.lang+"] a[href*=recovery-steps]").click()');
+    await check('document.querySelector("#recovery-steps").open','Recovery steps closed');
+    await evaluate('document.querySelector("#recovery-steps").open=false;scrollTo(0,0)');
     await check('document.querySelector("#next").offsetHeight>=44','Small action target');
     await check('('+function contrast(){
       const lum=str=>str.match(/\d+/g).slice(0,3).reduce((n,x,i)=>{
@@ -192,6 +198,6 @@ run().catch(error=>{console.error(error);process.exitCode=1}).finally(async()=>{
   if(server.listening) server.close();
   const folder=path.resolve(profile);
   if (path.dirname(folder)===path.resolve(os.tmpdir()) && /^cangeq-site-[A-Za-z0-9]{6}$/.test(path.basename(folder))) {
-    fs.rmSync(folder,{recursive:true,force:false,maxRetries:4});
+    await fs.promises.rm(folder,{recursive:true,force:false,maxRetries:10,retryDelay:250});
   }
 });

@@ -153,8 +153,8 @@ Write-Output "PASS $count Stewardship GUI assertions"
 $startCount=$count
 $page=[IO.File]::ReadAllText((Join-Path $root 'index.html'))
 $catalog=Get-Content (Join-Path $root 'config/packages.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-$tag='v2026.12.0-beta.2' # Keep the live download under test until Architecture is published.
-Assert-View ($page.Contains('id="architecture" class="layout-preview" data-version="v'+$catalog.CatalogVersion+'"') -and !$page.Contains('/download/v'+$catalog.CatalogVersion+'/')) 'Architecture preview must match catalog without an unpublished download'
+$tag='v2026.12.0-beta.3'
+Assert-View ($page.Contains('id="architecture" class="layout-preview" data-version="v'+$catalog.CatalogVersion+'"') -and $tag -ceq ('v'+$catalog.CatalogVersion) -and $page.Contains('A2=BLOCKED')) 'Public Architecture download, warning and catalog identity'
 $asset="cangeq-$tag-windows.zip"
 $repository='https://github.com/styayur/cangeq'
 $downloads="$repository/releases/download"
@@ -166,11 +166,12 @@ foreach ($match in $packages) {
     Assert-View ($found.Count -eq 1 -and $found[0].Id -ceq $match.Groups[2].Value -and $found[0].Source -ceq $match.Groups[3].Value) 'Unrecognized package identity'
     Assert-View ($page.Contains(".\cangeq.ps1 plan -Package $name -Offline -Json")) 'Package command mismatch'
 }
-Assert-View ($page.Contains('id="stewardship" data-version="'+$tag+'"')) 'Incorrect site release identity'
+Assert-View ($page.Contains('id="architecture-beta" data-version="'+$tag+'"')) 'Incorrect site release identity'
 Assert-View ($page.Contains('.\cangeq.ps1 inspect storage') -and $page.Contains('.\cangeq-GUI.cmd -Steward')) 'Missing read-only quick start'
 $launcher=Get-Content (Join-Path $root 'cangeq-GUI.cmd') -Raw
 Assert-View ($launcher.Contains('pane=-Steward') -and $launcher.Contains('ui\Whinset.Gui.ps1')) 'Launcher switch unavailable'
 $expected=@(
+    "$downloads/v2026.12.0-beta.2/cangeq-v2026.12.0-beta.2-windows.zip","$downloads/v2026.12.0-beta.2/SHA256SUMS.txt",
     "$downloads/v2.6.0/Whinset-v2.6.0.zip","$downloads/v2.6.0/SHA256SUMS.txt",
     "$downloads/v2026.12.0-beta.1/cangeq-v2026.12.0-beta.1-windows.zip","$downloads/v2026.12.0-beta.1/SHA256SUMS.txt"
 )
