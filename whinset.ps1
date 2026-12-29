@@ -144,6 +144,7 @@ if ($Command -eq 'source-preflight') {
         exit 2
     }
 }
+$commandName = if ($MyInvocation.ScriptName -match '[\\/]cangeq\.ps1$') { 'cangeq' } else { 'whinset' }
 $context=$null
 $code=2
 $priorProgress=$env:WHINSET_PROGRESS
@@ -160,7 +161,7 @@ try {
     $code=[int]$global:LASTEXITCODE
 } catch {
     if ($context) { Write-WhinsetSessionError -Context $context -ErrorRecord $_ }
-    if ($Json) { [ordered]@{ Ok=$false; Command=$Command; ExitCode=2; Error=$_.Exception.Message } | ConvertTo-Json -Depth 8 -Compress } else { [Console]::Error.WriteLine("whinset: $($_.Exception.Message)") }
+    if ($Json) { [ordered]@{ Ok=$false; Command=$Command; ExitCode=2; Error=$_.Exception.Message } | ConvertTo-Json -Depth 8 -Compress } else { [Console]::Error.WriteLine("${commandName}: $($_.Exception.Message)") }
 } finally {
     if ($context) { Stop-WhinsetSessionLog -Context $context -ExitCode $code }
     if ($null -eq $priorProgress) { Remove-Item Env:WHINSET_PROGRESS -ErrorAction SilentlyContinue } else { $env:WHINSET_PROGRESS=$priorProgress }

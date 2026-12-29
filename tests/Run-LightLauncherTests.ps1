@@ -45,6 +45,11 @@ function New-LightFixture {
     $directory=Join-Path $root $Name
     [void][IO.Directory]::CreateDirectory((Join-Path $directory 'scripts'))
     [void][IO.Directory]::CreateDirectory((Join-Path $directory 'config'))
+    # Session logging loads the redaction and override helpers before the module.
+    # Keep the module absent so the startup failure still exercises the outer log.
+    [void][IO.Directory]::CreateDirectory((Join-Path $directory 'src/Whinset'))
+    $utility='src/Whinset/01-Utilities.ps1'
+    [IO.File]::Copy((Join-Path $repository $utility),(Join-Path $directory $utility))
     foreach($name in @('Session-Log.ps1','Start-Whinset.ps1','Start-GenesisWizard.ps1')) {
         [IO.File]::Copy((Join-Path (Join-Path $repository 'scripts') $name),(Join-Path (Join-Path $directory 'scripts') $name))
     }

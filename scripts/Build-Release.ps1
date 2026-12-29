@@ -18,8 +18,20 @@ $release = ConvertFrom-CangeqTag $Version
 $archiveName = Get-CangeqArchiveName -Tag $Version -AssetSuffix $AssetSuffix
 if ($LocalBundle -and ($WriteBootstrap -or $VerifyBootstrap)) { throw 'LocalBundle does not publish or change a remote bootstrap. Do not combine it with bootstrap options.' }
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path ([IO.Path]::GetTempPath()) ('cangeq-release-' + [guid]::NewGuid().ToString('N')) }
-New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
-$OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
+# Never collect an earlier build into the payload or overwrite existing evidence.
+$OutputDirectory = Resolve-WhinsetAbsolutePath -Path $OutputDirectory
+$directory = [IO.DirectoryInfo]::new($OutputDirectory)
+while ($directory) {
+    if ($directory.FullName.TrimEnd([char[]]'\/') -eq $root.TrimEnd([char[]]'\/')) { throw 'Use an output directory outside the source tree.' }
+    if ($directory.Exists -and ($directory.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'A release directory must not traverse a reparse point.'
+    }
+    $directory = $directory.Parent
+}
+[void][IO.Directory]::CreateDirectory($OutputDirectory)
+if (Get-ChildItem -LiteralPath $OutputDirectory -Force | Select-Object -First 1) {
+    throw 'Use an empty release directory to preserve earlier assets.'
+}
 $stagingRoot = Join-Path ([IO.Path]::GetTempPath()) ('cangeq-stage-' + [guid]::NewGuid().ToString('N'))
 $stage = Join-Path $stagingRoot 'payload'
 New-Item -ItemType Directory -Path $stage -Force | Out-Null

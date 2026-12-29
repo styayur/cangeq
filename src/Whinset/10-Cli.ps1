@@ -349,7 +349,12 @@ function Invoke-Whinset {
         elseif ($commandKey -in @('help','plan','resolve','apply','recover','storage','workspace','genesis','migration','cancel','contract')) { $exitCode = [int]$script:WhinsetExitCodes.InvalidInput }
         else { $exitCode = [int]$script:WhinsetExitCodes.OperationFailed }
         if ($Json) { Write-Output (ConvertTo-WhinsetJson -Value ([ordered]@{ Ok=$false; Command=$commandKey; ExitCode=$exitCode; Error=$_.Exception.Message; ErrorDetails=(ConvertTo-WhinsetErrorDetails -ErrorRecord $_) }) -Depth 12) }
-        else { [Console]::Error.WriteLine("whinset: $($_.Exception.Message)") }
+        else {
+            # Keep the legacy diagnostic prefix for callers using the old entry point.
+            $files = @(Get-PSCallStack | ForEach-Object { $_.ScriptName })
+            $label = if ($MyInvocation.InvocationName -eq 'cangeq' -or ($files -match '[\\/]cangeq\.ps1$')) { 'cangeq' } else { 'whinset' }
+            [Console]::Error.WriteLine("${label}: $($_.Exception.Message)")
+        }
     }
     finally {
         if ($null -ne $script:WhinsetEventSink) {

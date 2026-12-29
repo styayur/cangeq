@@ -15,7 +15,7 @@ Get-Content -LiteralPath .\SHA256SUMS.txt
 
 ## 从本地源码构建
 
-在干净副本的项目根目录运行以下命令。需要 PowerShell 5.1 或 7 及 Python 3。输出目录放在源码树外，避免把本机文件带入归档。
+在干净副本的项目根目录运行以下命令。需要 PowerShell 5.1 或 7 及 Python 3。请使用源码树外的新目录或空目录，路径中不能有重解析点。构建会拒绝覆盖已有输出。
 
 ```powershell
 . ./src/Whinset/00-Constants.ps1

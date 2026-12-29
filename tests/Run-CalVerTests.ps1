@@ -11,9 +11,9 @@ function Assert-CalVer([bool]$Valid, [string]$Label) {
     if (-not $Valid) { throw "Failed: $Label" }
     $script:count++
 }
-function Assert-Rejected([scriptblock]$Action, [string]$Label) {
+function Assert-Rejected([scriptblock]$Action, [string]$Label, [string]$Reason = '*') {
     $failed = $false
-    try { $null = & $Action } catch { $failed = $true }
+    try { $null = & $Action } catch { if ($_.Exception.Message -notlike $Reason) { throw }; $failed = $true }
     Assert-CalVer $failed "expected rejection of $Label"
 }
 
@@ -63,6 +63,19 @@ $workflow = [IO.File]::ReadAllText((Join-Path $root '.github/workflows/release.y
 Assert-CalVer ($workflow.Contains('flags+=(--prerelease --latest=false)') -and $workflow.Contains('Assert-CangeqPublication')) 'prereleases preserve Latest'
 Assert-CalVer ($workflow.Contains('grep -Fxq -- "$VERSION"') -and $workflow.Contains('gh release create') -and
     $workflow -notmatch '(?:--clobber|gh release (?:edit|delete|upload))') 'reject occupied draft or release without overwriting'
+$build = Join-Path $root 'scripts/Build-Release.ps1'
+$occupied = Join-Path ([IO.Path]::GetTempPath()) ('cangeq-occupied-' + [guid]::NewGuid().ToString('N'))
+$marker = Join-Path $occupied 'SHA256SUMS.txt'
+try {
+    [void][IO.Directory]::CreateDirectory($occupied)
+    [IO.File]::WriteAllText($marker,'preserve')
+    Assert-Rejected { & $build -Version $tag -LocalBundle -OutputDirectory $occupied } 'occupied release directory' 'Use an empty release directory*'
+    Assert-CalVer ([IO.File]::ReadAllText($marker) -ceq 'preserve') 'previous evidence preserved'
+    Assert-Rejected { & $build -Version $tag -LocalBundle -OutputDirectory $root } 'output within the source tree' 'Use an output directory outside*'
+} finally {
+    if (Test-Path -LiteralPath $marker) { Remove-Item -LiteralPath $marker }
+    if (Test-Path -LiteralPath $occupied) { [IO.Directory]::Delete($occupied) }
+}
 $pin = Join-Path ([IO.Path]::GetTempPath()) ('cangeq-pin-' + [guid]::NewGuid().ToString('N') + '.txt')
 try {
     $manifest = New-WhinsetBootstrapFile -TemplatePath (Join-Path $root 'bootstrap/beatwin.template.txt') -Version 'v2026.12.0-beta.1' -Sha256 ('a' * 64) -OutputPath $pin -AssetSuffix '-windows'

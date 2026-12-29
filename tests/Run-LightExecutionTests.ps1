@@ -17,7 +17,7 @@ function Test-LightExecution([string]$Name,[scriptblock]$Action) {
     catch { $script:failed++; Write-Output ('FAIL '+$Name+': '+[string]$_+' '+$_.ScriptStackTrace) }
 }
 function New-LightOperation([string]$Id,[string]$Privilege='user',[string[]]$DependsOn=@()) {
-    return [pscustomobject]@{Id=$Id;Name=$Id;Kind='package';Action='install';Privilege=$Privilege;DependsOn=$DependsOn;Recovery=[pscustomobject]@{Class='automatic';Instructions='fixture'};PackageKey=$Id}
+    return [pscustomobject]@{Id=$Id;Name=$Id;Kind='package';Action='install';Privilege=$Privilege;DependsOn=$DependsOn;Recovery=[pscustomobject]@{Class='automatic';Instructions='fixture'};PackageKey=$Id;PackageId="Fixture.$Id";Source='winget'}
 }
 function New-LightContext([object[]]$Operations) {
     $identity=[pscustomobject]@{ComputerName='fixture';UserSid='S-1-5-21-fixture';BootId='boot';PendingReboot=@()}
@@ -254,7 +254,7 @@ try {
             $plan=[pscustomobject]@{Request=[pscustomobject]@{DataRoot='';Storage=$settings.Storage;Packages=@($key)};Execution=[pscustomobject]@{MaxAttempts=1;InstallTimeoutSeconds=30}}
             $operation=[pscustomobject]@{Id="package:$key";Action='install';PlannedAction='install';PackageKey=$key;PackageId=$item.Id;Source=$item.Source;Architecture=$item.Architecture;Scope=$item.Scope;Version=$null;VersionPolicy='latest'}
             $paths=[pscustomobject]@{RunDirectory=$testRoot}
-            $result=Invoke-WhinsetPackageOperation -Plan $plan -State ([pscustomobject]@{}) -Operation $operation -Paths $paths
+            $result=Invoke-WhinsetPackageOperation -Plan $plan -State ([pscustomobject]@{RunId=[guid]::NewGuid().ToString('N')}) -Operation $operation -Paths $paths
             Assert-LightExecution ($result.Status -eq 'Succeeded' -and $script:nativeInstalls -eq 1 -and $result.RecoveryData.DirectoryCompliance -eq 'Unknown') "$key must install through native location and exact identity."
         }
     }
@@ -285,7 +285,7 @@ try {
         function Assert-WhinsetPackageLocation { throw 'An explicit native-location package has no fabricated D target.' }
         function Invoke-WhinsetExternalCommand { param($FilePath,$ArgumentList,$TimeoutSeconds) $script:installs++;Assert-LightExecution ($FilePath -eq 'winget.exe' -and $ArgumentList -contains 'Microsoft.PowerShell' -and $ArgumentList -notcontains '--location');return [pscustomobject]@{Success=$true;ExitCode=0;TimedOut=$false;Output='fixture';Error=''} }
         $paths=[pscustomobject]@{RunDirectory=$testRoot}
-        $result=Invoke-WhinsetPackageOperation -Plan $plan -State ([pscustomobject]@{}) -Operation $operation -Paths $paths
+        $result=Invoke-WhinsetPackageOperation -Plan $plan -State ([pscustomobject]@{RunId=[guid]::NewGuid().ToString('N')}) -Operation $operation -Paths $paths
         Assert-LightExecution ($result.Status -eq 'Succeeded' -and $script:installs -eq 1 -and $result.RecoveryData.DirectoryCompliance -eq 'Exception')
     }
     Test-LightExecution 'Hash mismatch refreshes one source and retries the exact pinned install before real verification' {

@@ -89,7 +89,7 @@ try {
                             Assert ($r.ExitCode -eq 2) "Expected exit 2, got $($r.ExitCode)"
                             # Human runs print the session log location on stdout; everything else stays on stderr.
                             $notice=@(($r.Output -split '\r?\n') | Where-Object { $_ -and $_ -notlike '*session.log*' })
-                            Assert (-not $notice -and $r.Error -like '*whinset:*') "Expected stderr only: $($r.Output) $($r.Error)"
+                            Assert (-not $notice -and $r.Error -like "*${launcher}:*") "Expected stderr only: $($r.Output) $($r.Error)"
                         }
                         'offline-plan' {
                             $r = Run-Shell $shell @('plan','-Profile','Minimal','-Offline','-Json')
