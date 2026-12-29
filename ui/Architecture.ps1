@@ -35,6 +35,38 @@ function L([string]$Pair) {
     return $Pair.Split('|')[0]
 }
 function Set-Visible($Control,[bool]$Show) { $Control.Visibility=if ($Show){'Visible'}else{'Collapsed'} }
+function Set-ArchitectureMaterial([bool]$Dark,[bool]$Contrast) {
+    if ($NoShow -or $previewOnly -or $env:CANGEQ_ACCESS_BINDINGS) { return }
+    try {
+        $handle=[Windows.Interop.WindowInteropHelper]::new($win).Handle
+        if ($handle -eq [IntPtr]::Zero) { return }
+        if (!('Cangeq.WindowMaterial' -as [type])) {
+            Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+namespace Cangeq {
+ public static class WindowMaterial {
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr h,int attribute,ref int value,int bytes);
+    public static bool Apply(IntPtr h,bool dark,bool contrast) {
+        int theme=dark ? 1 : 0, background=contrast ? 1 : 2;
+        DwmSetWindowAttribute(h,20,ref theme,4);
+        return DwmSetWindowAttribute(h,38,ref background,4)==0 && !contrast;
+    }
+ }
+}
+"@
+        }
+        $source=[Windows.Interop.HwndSource]::FromHwnd($handle)
+        if ([Cangeq.WindowMaterial]::Apply($handle,$Dark,$Contrast)) {
+            $source.CompositionTarget.BackgroundColor=[Windows.Media.Colors]::Transparent
+            $win.Background=[Windows.Media.Brushes]::Transparent
+            $win.Resources['Base'].Opacity=0.62
+        } else {
+            $win.SetResourceReference([Windows.Controls.Control]::BackgroundProperty,'Base')
+        }
+    } catch { $win.SetResourceReference([Windows.Controls.Control]::BackgroundProperty,'Base') }
+}
 function Set-ArchitectureTheme {
     $hc=[Windows.SystemParameters]::HighContrast
     $dark=$state.Mode -eq 'Dark'
@@ -53,6 +85,7 @@ function Set-ArchitectureTheme {
         $win.Resources[$name]=[Windows.Media.SolidColorBrush]::new([Windows.Media.Color]$colors[$index++])
     }
     $c.Theme.ToolTip=$state.Mode
+    Set-ArchitectureMaterial $dark ($hc -or $state.Mode -eq 'Contrast')
 }
 $pages='概览|Overview','目录规划|Folders','软件部署|Applications','开发环境|Development','工程管理|Projects','存储管理|Storage','重装交接|Handoff','设置|Settings'
 $glyphs=0xE80F,0xE8B7,0xE71D,0xE756,0xE8D4,0xEDA2,0xE8B5,0xE713
@@ -119,6 +152,7 @@ function Set-ArchitectureView([string]$View) {
 }
 function Invoke-ArchitectureAction([scriptblock]$Action) {
     if ($state.Busy) {return}
+    $state.Error=''
     try { & $Action } catch { $c.Status.Text=$_.Exception.Message; $state.Error=$_.ScriptStackTrace }
 }
 function Get-SelectedKeys {
@@ -153,6 +187,8 @@ function Show-ArchitectureDetail($data) {
     $c.Toggle.IsEnabled=$data.Kind -ne 'Derived'
     $c.Add.IsEnabled=$data.Kind -eq 'Root'
     Set-Visible $c.Pin ($data.Kind -eq 'Root')
+    Set-Visible $c.Locate ($data.Kind -eq 'Package' -and $data.Key -in @(Get-SelectedKeys))
+    $c.Locate.Content=if ($state.Page -in 1,5) { L '转到软件|Show application' } else { L '转到目录|Show folder' }
     $c.Pin.Items.Clear()
     [void]$c.Pin.Items.Add((L '跟随默认卷|Follow default drive'))
     $c.Pin.SelectedIndex=0
@@ -172,6 +208,9 @@ function Update-ArchitectureTree([string]$FocusKey='') {
     foreach ($kv in $profile.Locations){$k,$v=$kv.Split('=');$override[$k]=$v}
     foreach ($kv in $profile.Versions){$k,$v=$kv.Split('=');$versions[$k]=$v}
     $filter=$c.Search.Text.Trim()
+    $c.Now.Content=(L '马上能用|Daily essentials')+" ($($profile.Now.Count))"
+    $c.Development.Content=(L '开发就绪|Development')+" ($($profile.Development.Count))"
+    $c.Later.Content=(L '按需补齐|Optional')+" ($($profile.Later.Count))"
     $volume=$c.Volume.SelectedItem
     $c.Disk.Text=if($volume){"$($volume.Drive) · NTFS · $($volume.VolumeId.Substring(0,10)) · $($volume.FreeGB) GiB "+(L '可用|available')}else{L '尚未绑定 · 可离线查看|No drive bound · offline preview'}
     $c.Space.Text=(L '已选软件|Selected apps')+" $($selected.Count)  ·  "+(L '目录|Folders')+" $($profile.Folders.Count)  ·  "+(L '安装峰值未知，请预留空间|Peak space unknown')
@@ -181,8 +220,11 @@ function Update-ArchitectureTree([string]$FocusKey='') {
             $id,$name=$line.Split('=')
             $pin=if($state.Pins[$id]){'  ●'}else{''}
             $count=@($profile.Folders | Where-Object {$_.StartsWith($id+'\')}).Count
+            $affected=@(if ($id -eq 'Apps') { $state.Catalog|Where-Object { $_.Key -in $selected -and $_.Deployment.LocationRole -ne 'Native' }|ForEach-Object Key })
+            $marker=if ($id -in $profile.Folders) {'▰'} else {'○'}
             $data=@{Kind='Root';Key=$id;Name=$name;Relative=$name;Path=$roots[$id];Editable=$true;Detail=" $id  ·  "+(L '一级目录|Root folder');Impact="$count "+(L '个子目录随父目录联动。更新后请核对所有变动路径。|folders follow this root. Check all affected paths.')}
-            $parents[$id]=Add-ArchitectureNode $c.Tree ("▰   $name$pin    ·    "+$roots[$id]) $data
+            if ($affected.Count) { $data.Impact+=' '+($affected -join ', ') }
+            $parents[$id]=Add-ArchitectureNode $c.Tree ("$marker   $name$pin    ·    "+$roots[$id]) $data
             $nodes[$id]=$parents[$id]
             foreach ($child in $profile.Folders) {
                 if (!$child.StartsWith($id+'\')) {continue}
@@ -200,7 +242,7 @@ function Update-ArchitectureTree([string]$FocusKey='') {
         $role=$app.Deployment.LocationRole
         $editable=$role -eq 'Apps'
         $rel=if($override[$id]){$override[$id]}else{$app.Deployment.Subdirectory}
-        $label=if($editable){L '请求位置|Request'}elseif($id -eq 'Rustup'){L '工具管理|Managed'}else{L '厂商决定|Vendor'}
+        $label=if($id -in 'OpenJDK21','SysinternalsSuite'){L '受管副本|Managed copy'}elseif($editable){L '请求位置|Request'}elseif($id -eq 'Rustup'){L '工具管理|Managed'}else{L '厂商决定|Vendor'}
         $dest=if($editable){$roots.Apps+'\'+$rel}elseif($id -eq 'Rustup'){$roots.Apps+'\tools\cargo'}else{L '可能写入系统盘|May use the system drive'}
         $detail="$($app.Source):$($app.Id)  ·  $label  ·  $($app.Privilege)"
         if ($versions[$id]) { $detail+=" · "+(L '旧版|Previous')+" $($versions[$id]) → $($app.VersionPolicy)" }
@@ -218,15 +260,35 @@ function Update-ArchitectureTree([string]$FocusKey='') {
             $null=Add-ArchitectureNode $parents[$key] "↳  $rel  ·  $source" @{Kind='Derived';Key=$rel;Name=$source;Path=$roots[$key]+'\'+$rel;Detail=$detail;Editable=$false}
         }
     }
+    if ($filter) {
+        foreach ($id in $parents.Keys) {
+            $entry=$parents[$id]
+            if ($entry.Items.Count) { $entry.IsExpanded=$true }
+            elseif ($entry.Header.IndexOf($filter,[StringComparison]::OrdinalIgnoreCase) -lt 0) {
+                $c.Tree.Items.Remove($entry)
+                $nodes.Remove($id)
+            }
+        }
+    }
     $state.Updating=$false
     $first=if($FocusKey -and $nodes[$FocusKey]){$nodes[$FocusKey]}elseif($c.Tree.Items.Count){$c.Tree.Items[0]}
     if ($first) {$first.IsSelected=$true;Show-ArchitectureDetail $first.Tag; $first.BringIntoView()}
     $c.Properties.IsEnabled=[bool]$first
+    if (!$first) {
+        $state.Item=$null
+        foreach ($id in 'ItemName','Info','Relative','FullPath','Impact') { $c[$id].Text='' }
+        $c.ItemName.Text=L '未找到匹配项|No matches'
+    }
 }
 
 function Set-ArchitectureProfile($profile) {
     Test-CangeqProfile $profile
-    $state.Profile=$profile;$state.Pins=@{};$state.History.Clear();$c.Volume.SelectedIndex=-1
+    foreach ($tier in 'Now','Development','Later') {
+        $c[$tier].IsChecked=if ($profile.PSObject.Properties['Groups']) { $tier -cin $profile.Groups } else { $tier -ne 'Later' }
+    }
+    $c.Configure.IsChecked=$false
+    $c.Strict.IsChecked=$false
+    $state.Profile=$profile;$state.Pins=@{};$state.History.Clear();$c.Volume.SelectedIndex=-1;$state.Volumes=@();$c.Volume.ItemsSource=$null
     $c.Search.Clear()
     $state.Page=1
     Set-ArchitectureNavigation
@@ -235,6 +297,13 @@ function Set-ArchitectureProfile($profile) {
     $digest=(New-CangeqEnvelope $profile).Sha256
     $note=L '请另存摘要，核对后选择目标卷。人工项|Keep this digest separately. Review the drive and manual steps'
     $c.Status.Text="$note · $($profile.Manual -join ', ') · SHA-256 $digest"
+}
+function Get-ArchitectureExport {
+    $copy=ConvertFrom-StewardJson (ConvertTo-Json $state.Profile -Depth 8 -Compress)
+    $active=@(foreach ($tier in 'Now','Development','Later') { if ($c[$tier].IsChecked) { $tier } })
+    $copy|Add-Member NoteProperty Groups $active -Force
+    $copy.Created=[datetimeoffset]::UtcNow.ToUnixTimeSeconds()
+    New-CangeqEnvelope $copy
 }
 function New-ArchitectureDraft {
     $p=New-CangeqProfile $null
@@ -353,7 +422,8 @@ function Complete-ArchitectureJob {
                     $p=$update.Profile;$state.Delta=$update.Changes;$state.Previous=$null
                 }
                 Set-ArchitectureProfile $p
-                $c.Status.Text=(L '仅采集元数据。审阅后导出到新文件。|Metadata only. Review and export to a new file.')+" $($r.Software.Count) · "+($state.Delta -join ' / ')+" · "+$c.Status.Text
+                $coverage=@(foreach ($gap in $r.Gaps) {"$($gap.Name) × $($gap.Count)"})
+                $c.Status.Text=($coverage -join ' · ')+' '+(L '仅采集元数据。审阅后导出到新文件。|Metadata only. Review and export to a new file.')+" $($r.Software.Count) · "+($state.Delta -join ' / ')+" · "+$c.Status.Text
             }
             Volumes {
                 $state.Volumes=$result
@@ -367,6 +437,8 @@ function Complete-ArchitectureJob {
                 $state.Hash=if (!$r.Blocked -and $state.Job -eq 'Folders'){$r.Hash}else{''}
                 $lines=@(foreach ($v in $r.Capacity) { "$($v.Drive) $($v.FreeGB) GiB  ·  $($v.VolumeId)" })
                 $lines+=@(foreach($i in $r.Items){"$($i.Status)   $($i.Path)   ·   $($i.Role)"})
+                $lines+=@(foreach ($app in $r.Apps) {"$($app.Key)  ·  $($app.Mode)   $($app.Desired)  ·  $($app.Source) / $($app.Id)"})
+                $lines+=@(L '软件位置仅供预览。下载、解压、缓存和峰值空间未知，目录创建不安装软件。|Application locations are estimates. Download, unpack, cache and peak sizes unknown. Folders only at this step.')
                 $c.Log.Text=$lines -join $nl
                 Set-ArchitectureView $(if($state.Job -eq 'Folders'){'Folders'}else{'Created'})
                 $c.Review.IsEnabled=!$r.Blocked -and !@($r.Items|Where-Object Status -eq Create).Count
@@ -379,7 +451,7 @@ function Complete-ArchitectureJob {
                 $lines+=@($r.Blockers)+@($r.Warnings)
                 $lines+=@("SHA-256   $($r.Hash)")
                 $lines+=@(foreach ($i in $r.Items) {"$($i.Key)  ·  $($i.Privilege)  ·  $($i.Mode)  ·  $($i.Action)  $($i.Desired)    $($i.Evidence) $($i.Observed)"})
-                $lines+=@(foreach ($i in $r.Steps) {"$($i.Id)  ·  $($i.Action)  ·  $($i.Privilege)"})
+                $lines+=@(foreach ($i in $r.Steps) {"$($i.Id)  ·  $($i.Action)  ·  $($i.Privilege)  $($i.Description)"})
                 $lines+=@(foreach ($v in $r.Variables) {"$($v.Status)   $($v.Key)   →   $($v.Desired)"})
                 $c.Log.Text=$lines -join $nl
                 Set-ArchitectureView Software
@@ -392,7 +464,7 @@ function Complete-ArchitectureJob {
                     if ($item.Kind -eq 'package') {
                         $detail=@($r.State.Operations|Where-Object Id -eq $item.Id)[0]
                         $readback=$detail.RecoveryData
-                        $path=if ($readback.ActualPath){$readback.ActualPath}else{L '位置未验证|Location unknown'}
+                        $path=if ($readback.ActualPath){$readback.ActualPath}elseif($readback.JavaHome){$readback.JavaHome}elseif($readback.InstallPath){$readback.InstallPath}else{L '位置未验证|Location unknown'}
                         (L '目标|Desired')+"  $($item.Location)   "+(L '回读|Observed')+"  $path  ·  $($readback.Discovery.Origin) $($readback.DirectoryCompliance)"
                     }
                 })
@@ -417,6 +489,7 @@ $win.Add_Closing({param($sender,$eventArgs)
     $timer.Stop()
     if ($state.Worker){$state.Worker.Stop();$state.Worker.Dispose()}
 })
+$win.Add_SourceInitialized({Set-ArchitectureTheme})
 $win.Add_SizeChanged({Set-ArchitectureNavigation})
 $c.Language.Add_Click({$state.English=!$state.English;Set-ArchitectureLanguage;if ($state.View -eq 'Edit'){Update-ArchitectureTree $state.Item.Key}})
 $c.Theme.Add_Click({$state.Mode=switch ($state.Mode) { System {'Dark'} Dark {'Light'} Light {'Contrast'} default {'System'} }; Set-ArchitectureTheme;Set-ArchitectureNavigation})
@@ -437,7 +510,7 @@ $c.Save.Add_Click({Invoke-ArchitectureAction {
     $dlg=[Microsoft.Win32.SaveFileDialog]::new();$dlg.Filter='cangeq (*.json)|*.json'
     $dlg.FileName='Workstation-'+[datetime]::Now.ToString('yyyyMMdd-HHmmss')+'.json'
     if ($dlg.ShowDialog($win)) {
-        $doc=New-CangeqEnvelope $state.Profile
+        $doc=Get-ArchitectureExport
         Write-StewardJson $dlg.FileName $doc
         $c.Status.Text=$dlg.FileName+'  ·  SHA-256 '+$doc.Sha256
     }
@@ -455,6 +528,12 @@ $c.Create.Add_Click({Invoke-ArchitectureAction { Start-ArchitectureJob Create }}
 $c.Review.Add_Click({Invoke-ArchitectureAction { Start-ArchitectureJob Software }})
 $c.Apply.Add_Click({Invoke-ArchitectureAction { Start-ArchitectureJob Apply }})
 $c.Cancel.Add_Click({if($state.Worker -and $state.Job -notin 'Apply','Create'){ [void]$state.Worker.BeginStop($null,$null) }})
+$c.Locate.Add_Click({Invoke-ArchitectureAction {
+    $key=$state.Item.Key
+    $page=if ($state.Page -in 1,5) {2} else {1}
+    Show-ArchitecturePage $page
+    Update-ArchitectureTree $key
+}})
 $c.Tree.Add_SelectedItemChanged({ if(!$state.Updating){ Show-ArchitectureDetail $c.Tree.SelectedItem.Tag }})
 $c.Search.Add_TextChanged({Invoke-ArchitectureAction { Update-ArchitectureTree }})
 $c.Volume.Add_SelectionChanged({ Invoke-ArchitectureAction {Update-ArchitectureTree $state.Item.Key} })

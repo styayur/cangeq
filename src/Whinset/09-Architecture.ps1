@@ -47,7 +47,7 @@ function New-CangeqLayout {
     $variables=Get-WhinsetStorageEnvironment ([pscustomobject]@{Request=[pscustomobject]@{Storage=$request;Packages=$Selected}})
     $diff=@(foreach ($n in $variables.Keys) {
         $current=[Environment]::GetEnvironmentVariable($n,'User')
-        [pscustomobject]@{Key=$n;Status=$(if($current -eq $variables[$n]){'Same'}elseif($current){'Change'}else{'New'});Desired=$variables[$n]}
+        [pscustomobject]@{Key=$n;Status=$(if($current -eq $variables[$n]){'Same'}elseif($current){'Change'}else{'New'});Desired=$variables[$n];PreviousHash=Get-WhinsetHashText (Get-WhinsetCanonicalJson @($n,$current))}
     })
     [pscustomobject]@{Settings=$settings;Blueprint=$blueprint;Protected=$protected;Apps=$items;Roots=$roots;Environment=$diff;Mounts=$mounts}
 }
@@ -68,7 +68,7 @@ function Get-CangeqDirectoryReview {
         Invoke-WhinsetDirectoryPlan $Layout.Blueprint $plan $Layout.Protected
         $plan.Blocked=@($plan.Items|Where-Object Blocked).Count -gt 0
     }
-    [pscustomobject]@{Hash=$digest;Blocked=$plan.Blocked;Items=$plan.Items;Capacity=$capacity}
+    [pscustomobject]@{Hash=$digest;Blocked=$plan.Blocked;Items=$plan.Items;Capacity=$capacity;Apps=$Layout.Apps}
 }
 
 function Get-CangeqInstallationReview {
@@ -83,11 +83,11 @@ function Get-CangeqInstallationReview {
     $plan=New-WhinsetPlan -CatalogPath (Join-Path (Get-WhinsetRepositoryRoot) 'config/packages.json') @argsPlan
     $rows=@(foreach ($op in $plan.Operations) {
         if ($op.Kind -eq 'package') {
-            $mode=if ($op.Action -eq 'none') {'Reuse'} elseif ($op.Action -eq 'fail-review') {'Conflict'} elseif ($op.PackageKey -eq 'Rustup') {'ToolManaged'} elseif (!$op.InstallLocation) {'Vendor'} else {'Request'}
+            $mode=if ($op.Action -eq 'none') {'Reuse'} elseif ($op.Action -in 'fail-review','fail-conflict') {'Conflict'} elseif ($op.PackageKey -in 'OpenJDK21','SysinternalsSuite') {'ManagedCopy'} elseif ($op.PackageKey -eq 'Rustup') {'ToolManaged'} elseif (!$op.InstallLocation) {'Vendor'} else {'Request'}
             $actual=Get-WhinsetStorageValue $op.Observation 'Path' ''
             $origin=Get-WhinsetStorageValue $op.Observation 'Origin' 'Unknown'
             [pscustomobject]@{Key=$op.PackageKey;Action=$op.Action;Mode=$mode;Privilege=$op.Privilege;Desired=$op.InstallLocation;Observed=$actual;Evidence=$origin;Paused=($StrictLocation -and $op.Action -eq 'install')}
         }
     })
-    [pscustomobject]@{Hash=Get-WhinsetReviewHash $plan;Args=$argsPlan;Items=$rows;Blockers=@($plan.Blockers);Warnings=@($plan.Warnings);Steps=@($plan.Operations|Select-Object Id,Action,Privilege)}
+    [pscustomobject]@{Hash=Get-WhinsetReviewHash $plan;Args=$argsPlan;Items=$rows;Blockers=@($plan.Blockers);Warnings=@($plan.Warnings);Steps=@($plan.Operations|Select-Object Id,Action,Privilege,Description)}
 }

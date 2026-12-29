@@ -202,7 +202,11 @@ function Invoke-StewardHandoff([hashtable]$Options) {
         }
         if ($p.Status -ne 'Completed') { $blockers.Add("Project/$($p.Status)") }
     }
-    foreach ($kind in 'UniqueData','Pending','Workflows') { if ($needs.$kind) { $blockers.Add("Confirm/$kind") } }
+    foreach ($key in 'Source','PersonalData','Machine') {
+        $entry=$needs.Recovery.$key
+        if ($entry.Status -ne 'Verified' -or !$entry.Reason) { $blockers.Add("Recovery/$key") }
+    }
+    foreach ($kind in 'UniqueData','Pending','Workflows','ExternalDependencies') { if ($needs.$kind) { $blockers.Add("Confirm/$kind") } }
     foreach ($reason in $comparison.Reasons) { $blockers.Add([string]$reason) }
     if (@($comparison.Rows|Where-Object Status -in 'Conflict','Unknown','Incomparable','Missing','Changed','VersionChanged','SourceChanged','IdentityChanged','PathChanged','ScopeChanged').Count) { $blockers.Add('Drift') }
     # Neither an imported checksum nor a human statement establishes independent recovery.

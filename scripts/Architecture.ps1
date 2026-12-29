@@ -51,6 +51,12 @@ function New-CangeqProfile($Inventory,[string[]]$Templates=@('Essential','Develo
 
 function Test-CangeqProfile($Value) {
     $fields='Format','Created','Now','Development','Later','Versions','Roots','Folders','Locations','Manual'
+    if ($Value -and $Value.PSObject.Properties['Groups']) {
+        $fields+=@('Groups')
+        if ($Value.Groups -isnot [array] -or $Value.Groups.Count -gt 3 -or
+            @($Value.Groups|Where-Object { $_ -isnot [string] -or $_ -cnotin 'Now','Development','Later' }).Count -or
+            @($Value.Groups|Sort-Object -Unique).Count -ne $Value.Groups.Count) { throw 'Invalid active groups.' }
+    }
     if ($Value -isnot [pscustomobject] -or ($Value.PSObject.Properties.Name -join ',') -cne ($fields -join ',') -or
         $Value.Format -isnot [string] -or $Value.Format -cne 'cangeq.workstation/1' -or
         ($Value.Created -isnot [long] -and $Value.Created -isnot [int]) -or $Value.Created -le 0 -or $Value.Created -gt [datetimeoffset]::UtcNow.ToUnixTimeSeconds()+300) { throw 'Unsupported profile structure or timestamp.' }
@@ -146,6 +152,7 @@ function Update-CangeqProfile($Previous,$Inventory) {
         if ($line.Split('=')[0] -notin @($next.Versions|ForEach-Object {$_.Split('=')[0]})) { $changes+="No longer observed $line" }
     }
     foreach ($name in 'Now','Development','Later','Roots','Folders','Locations','Manual') { $next.$name=@($Previous.$name) }
+    if ($Previous.PSObject.Properties['Groups']) { $next|Add-Member NoteProperty Groups @($Previous.Groups) }
     $next.Later+=@($next.Versions|ForEach-Object {$_.Split('=')[0]}|Where-Object {$_ -notin @($Previous.Versions|ForEach-Object {$_.Split('=')[0]}) -and $_ -notin ($next.Now+$next.Development+$next.Later)})
     [pscustomobject]@{ Profile=$next; Changes=$changes }
 }

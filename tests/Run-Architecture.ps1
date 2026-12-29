@@ -131,6 +131,14 @@ Confirm-Architecture ($c.FullPath.Text -ceq 'F:\Software\Notepad3') 'undo last c
 $c.Later.IsChecked=$true
 Press-ArchitectureButton $c.Later
 Confirm-Architecture (@(Get-SelectedKeys).Count -eq 5) 'optional selection'
+$saved=Get-ArchitectureExport
+$picked=ConvertFrom-StewardJson $saved.Payload
+Confirm-Architecture ($picked.Groups.Count -eq 3 -and !$picked.PSObject.Properties['Bindings']) 'group choices exported separately from machine authority'
+Update-ArchitectureTree Notepad3
+Press-ArchitectureButton $c.Locate
+Confirm-Architecture ($state.Page -eq 2 -and $state.Item.Key -eq 'Notepad3') 'folder to application'
+Press-ArchitectureButton $c.Locate
+Confirm-Architecture ($state.Page -eq 1 -and $state.Item.Key -eq 'Notepad3') 'application to folder'
 Press-ArchitectureButton $c.Language
 Confirm-Architecture ($c.Title.Text -in 'Folders','目录规划') 'localized title'
 function Save-ArchitectureFrame($name,$width,$height,$scale) {
@@ -160,6 +168,26 @@ foreach ($scale in 1,1.25,1.5,2) {
     $width=if($scale -in 1.25,1.5){780}else{1220}
     Save-ArchitectureFrame "layout-$scale" $width 840 $scale
 }
+$state.Mode='Contrast';Set-ArchitectureTheme
+$c.Search.Text='missing fixture'
+Confirm-Architecture ($c.Tree.Items.Count -eq 0 -and !$c.Properties.IsEnabled) 'empty filter clears stale item'
+Save-ArchitectureFrame 'empty-contrast' 920 840 1
+$c.Search.Clear()
+Update-ArchitectureTree Notepad3
+$c.Relative.Text='..\blocked'
+$c.Change.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+Confirm-Architecture ([bool]$state.Error -and $c.Status.Text -match 'Reserved') 'visible rejected path'
+Save-ArchitectureFrame 'denied' 1090 840 1
+$state.Error=''
+$state.Mode='Dark';Set-ArchitectureTheme
+$c.Relative.Text=('LongFolder\'*9)+'Editor'
+Press-ArchitectureButton $c.Change
+Confirm-Architecture ($c.FullPath.Text.Length -gt 100) 'copy full long destination'
+Save-ArchitectureFrame 'long-path' 780 820 1.25
+Set-ArchitectureView Result
+$c.Log.Text="Cancelled · package:Git"+[Environment]::NewLine+"No installer started"
+$c.Status.Text='Review again to retry missing items.'
+Save-ArchitectureFrame 'interrupted-synthetic' 920 780 1
 $c.FilePath.Clear()
 $state.Mode='Light';Set-ArchitectureTheme;Show-ArchitecturePage 0
 Save-ArchitectureFrame 'home' 1140 730 1

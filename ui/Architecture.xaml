@@ -115,7 +115,7 @@
          <TextBlock x:Name="Impact" Margin="0,10" Foreground="{DynamicResource Alert}"/>
          <TextBlock Text="相对路径|Relative path" Margin="0,5"/><TextBox x:Name="Relative" MaxLength="120" AutomationProperties.Name="相对路径 / Relative path"/>
          <ComboBox x:Name="Pin" Margin="0,9,0,0" Padding="8" AutomationProperties.Name="固定用途卷 / Pin root"/>
-         <WrapPanel Margin="-3,8,0,0"><Button x:Name="Change" Content="更新预览|Update"/><Button x:Name="Add" Content="添加子目录|Add folder"/><Button x:Name="Toggle" Content="切换选择|Toggle item"/></WrapPanel>
+         <WrapPanel Margin="-3,8,0,0"><Button x:Name="Change" Content="更新预览|Update"/><Button x:Name="Add" Content="添加子目录|Add folder"/><Button x:Name="Toggle" Content="切换选择|Toggle item"/><Button x:Name="Locate" Content="关联位置|Show related"/></WrapPanel>
          <Separator Margin="0,12"/>
          <TextBlock Text="合并布局模板|Combine templates" FontWeight="SemiBold"/>
          <WrapPanel x:Name="Templates" Margin="-3,6,0,0"/>

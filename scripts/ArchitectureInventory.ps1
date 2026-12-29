@@ -133,7 +133,13 @@ function Get-CangeqInventory([string]$ProcessPath=$env:Path,[int]$Seconds=75) {
                     foreach ($tool in 'powershell','pwsh','wt','notepad3','git','git-lfs','gh','python','python3','py','uv','pipx','conda','node','fnm','npm','pnpm','corepack','cargo','rustc','rustup','go','java','javac','dotnet','cmake','clang','cl','gcc','g++','docker','podman','wsl','winget','scoop','choco','julia','latex','codex','qoder') {
                         foreach ($ext in 'exe','cmd','bat','ps1') {
                             $candidate="$dir\$tool.$ext"
-                            if (![IO.File]::Exists($candidate)) { continue }
+                            try {
+                                $attrs=[IO.File]::GetAttributes($candidate)
+                                if ($attrs -band 0x541400) { continue }
+                            } catch {
+                                if ($_.Exception.GetBaseException() -isnot [IO.FileNotFoundException]) { $issues.Add("$scope PATH tool unavailable") }
+                                continue
+                            }
                             $status=Get-StewardPathState $candidate -File
                             $version=''
                             if ($status -eq 'Observed' -and $ext -eq 'exe') {

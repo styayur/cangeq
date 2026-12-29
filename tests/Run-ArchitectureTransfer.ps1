@@ -61,6 +61,24 @@ try {
             Write-Output 'GUI deployment BLOCKED by Windows client gate. No simulated client identity.'
         }
         Write-Output "ElapsedMs=$($clock.ElapsedMilliseconds) WpfButtonEventsThroughFolders=$first TotalEvents=$script:presses Folders=$($folders.Count) InteractiveUAC=NOT_RUN"
+        # Change a harmless fixture after review. A stale confirmation must fail
+        # before any of the remaining directories can be created.
+        Invoke-TestClick $c.Back
+        Update-ArchitectureTree Work
+        $c.Relative.Text="changed-$env:GITHUB_RUN_ID"
+        Invoke-TestClick $c.Change
+        Invoke-TestClick $c.Preview
+        $newWork=(Get-RootMap).Work
+        [void][IO.Directory]::CreateDirectory($newWork)
+        $rejected=$false
+        try { Invoke-TestClick $c.Create }
+        catch { if ($c.Status.Text -match 'Layout, free space or identity changed') { $rejected=$true } else { throw } }
+        if (!$rejected -or [IO.Directory]::Exists("$newWork\projects")) { throw 'Stale authorization was accepted.' }
+        Invoke-TestClick $c.Back
+        Invoke-TestClick $c.Preview
+        Invoke-TestClick $c.Create
+        if (![IO.Directory]::Exists("$newWork\projects")) { throw 'Recovery did not create the missing folder.' }
+        Write-Output 'PASS independent folder change, stale review refusal and GUI retry'
     }
 } finally { $win.Close() }
 $global:LASTEXITCODE=0

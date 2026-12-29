@@ -33,6 +33,7 @@ def verify(path: Path, tag: str) -> None:
             'ui/Architecture.xaml', 'ui/Architecture.ps1', 'ui/Architecture.Worker.ps1',
             'src/Whinset/00-Access.ps1', 'src/Whinset/09-Architecture.ps1',
             'scripts/Architecture.ps1', 'scripts/ArchitectureInventory.ps1', 'tests/Run-Architecture.ps1',
+            'tests/Run-ArchitectureTransfer.ps1', 'docs/assets/architecture.png', 'START-HERE.zh-CN.txt',
             'ui/Steward.xaml', 'ui/Whinset.Gui.Steward.ps1', 'docs/assets/brand/logo-mark.svg',
             'docs/stewardship.md', 'docs/day-of.md', 'docs/inspect-storage.md', 'docs/projects-tasks.md',
             'tests/Run-StewardInspect.ps1', 'tests/Run-StewardProjects.ps1', 'tests/Run-StewardReview.ps1',
