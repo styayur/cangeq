@@ -39,6 +39,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-SourcePreflightTests.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-StewardInspect.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-StewardProjects.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-StewardReview.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-StewardGui.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Contract and event protocol on Windows PowerShell 5.1
         shell: powershell
         run: ./tests/Run-ContractTests.ps1
@@ -95,6 +103,14 @@ jobs:
           ./tests/Run-CalVerTests.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-SourcePreflightTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-StewardInspect.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-StewardProjects.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-StewardReview.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-StewardGui.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Contract and event protocol on PowerShell 7
         shell: pwsh
@@ -186,6 +202,8 @@ jobs:
             $path = if ($name -eq 'beatwin.txt') { $a.BootstrapPath } else { Join-Path (Split-Path $a.ArchivePath) $name }
             if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() -cne $expected) { throw "SHA-256 mismatch: $name" }
           }
+          ./tests/Run-StewardBundle.ps1 -Archive $a.ArchivePath -Hosted
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Copy-Item $a.SumsPath "$env:RUNNER_TEMP/reproducibility-SHA256SUMS.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # originally v7, v7.0.2
         with:
@@ -198,6 +216,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # originally v7, v7.0.1
+      - name: Check web demo and real browser
+        run: node tests/website.cjs
       - name: Parse all PowerShell files
         shell: pwsh
         run: |

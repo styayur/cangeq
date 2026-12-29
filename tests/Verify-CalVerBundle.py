@@ -27,6 +27,13 @@ def verify(path: Path, tag: str) -> None:
                 raise ValueError(f'Unexpected archive member: {name}')
         matrix_name = f'docs/acceptance/windows-{tag}.json'
         required = {
+            'scripts/Steward.ps1', 'scripts/Steward.Common.ps1', 'scripts/StewardInspect.ps1',
+            'scripts/StewardScan.cs', 'scripts/StewardStorage.ps1', 'scripts/StewardProjects.ps1',
+            'scripts/StewardTasks.ps1', 'scripts/StewardReview.ps1', 'scripts/StewardHandoff.ps1',
+            'ui/Steward.xaml', 'ui/Whinset.Gui.Steward.ps1', 'docs/assets/brand/logo-mark.svg',
+            'docs/stewardship.md', 'docs/day-of.md', 'docs/inspect-storage.md', 'docs/projects-tasks.md',
+            'tests/Run-StewardInspect.ps1', 'tests/Run-StewardProjects.ps1', 'tests/Run-StewardReview.ps1',
+            'tests/Run-StewardGui.ps1', 'tests/Run-StewardBundle.ps1', 'tests/website.cjs',
             'Run.bat', 'README.md', 'README.zh-CN.md', 'docs/README.zh-CN.md', 'docs/cli.md',
             'docs/gui.md', 'docs/workspace.md', 'docs/bootstrap.md', 'SECURITY.md',
             'ui/Whinset.Gui.xaml', 'ui/Whinset.Gui.ps1', 'ui/Whinset.Gui.Model.ps1',
