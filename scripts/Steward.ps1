@@ -4,10 +4,13 @@
 function Get-StewardHelp {
     @"
 Stewardship / 只读观察与交接 · docs/stewardship.md
+  workstation capture -OutputPath <full-path-to-profile.json>
+  workstation preview -InputPath <full-path-to-profile.json> [-ExpectedReviewHash digest]
+  workstation refresh -InputPath <full-path-to-profile.json> -OutputPath <new-full-path.json>
   inspect [all|storage|software|runtimes|startup|workspace] [-Share]
   capacity scan -Root <dir> [-MaxDepth n -MaxEntries n -MaxSeconds n -CancelPath file]
   capacity budget -InputPath budget.json | capacity compare -Before a.json -After b.json
-  projects discover|inspect|verify|recovery-plan -Root <dir> | -InputPath projects.json
+  projects discover|inspect|verify|recovery-plan -Root <dir> | -InputPath projects.json [-Before previous.json]
   tasks register -StatePath tasks.json -InputPath task.json
   tasks list|preview|advance -StatePath tasks.json [-Id name] [-Filter Pending|Excluded]
   snapshot -OutputPath baseline.json
@@ -38,6 +41,10 @@ function Invoke-Steward {
         if ($command -eq 'tasks' -and $Options.Action -in 'register','advance') { throw 'Save task state separately from observation reports.' }
     }
     switch ($command) {
+        'workstation' {
+            . (Join-Path $PSScriptRoot 'Architecture.ps1')
+            $result=Invoke-CangeqWorkstation $Options
+        }
         { $_ -in 'inspect','snapshot' } {
             . (Join-Path $PSScriptRoot 'StewardInspect.ps1')
             if (!$Options.Action) { $Options.Action = 'all' }

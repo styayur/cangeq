@@ -64,10 +64,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Enable-Pnpm.ps
 .\Prepare-cangeq.cmd -Mode prepare -Package WUTNet
 ```
 
-从 E 盘复制已经备好的材料：
+请先核实介质身份，再从指定目录复制已经备好的材料。盘符仅为示例。
 
 ```powershell
-.\cangeq.ps1 genesis prepare -Package WUTNet -ArtifactDirectory E:\setup\whinset -Offline
+.\cangeq.ps1 genesis prepare -Package WUTNet -ArtifactDirectory F:\setup\whinset -Offline
 ```
 
 桌面准备使用本机材料目录；OOBE（Windows 首次设置流程）使用独立的 `D:\Whinset-Prepare\genesis-<编号>`。完成后会报告 `handoff.json` 的实际路径。进入桌面后运行：
@@ -76,7 +76,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Enable-Pnpm.ps
 .\Run.bat -HandoffPath "D:\Whinset-Prepare\genesis-实际编号\handoff.json"
 ```
 
-将示例路径换成准备结果中的路径。接续保留原选择，重新检查当前环境和材料；显式传入新的 `-SettingsPath` 才替换其配置。复制并部署后可拔出 E 盘。更多材料操作见 [Foundation](FOUNDATION.zh-CN.md)。
+将示例路径换成准备结果中的路径。接续保留原选择，重新检查当前环境和材料；显式传入新的 `-SettingsPath` 才替换其配置。复制并部署后可按系统指引安全移除材料介质。更多材料操作见 [Foundation](FOUNDATION.zh-CN.md)。
 
 ## 高级入口与旧布局
 

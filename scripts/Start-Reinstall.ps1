@@ -104,6 +104,7 @@ function Read-ReinstallAnswer {
 }
 
 function Get-ReinstallVolumes {
+    if ($env:CANGEQ_ACCESS_BINDINGS) { throw 'Restricted workstation inventory session. Reinstall operations are not available.' }
     $systemIds = @()
     $systemLetters = @('C')
     if ($env:SystemDrive) { $systemLetters += $env:SystemDrive.Substring(0,1) }

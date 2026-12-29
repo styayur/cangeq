@@ -1,0 +1,33 @@
+# Architecture verification
+
+The starting main revision cf04c10 passed a [fresh regression run](https://github.com/styayur/cangeq/actions/runs/52542335525). The first access and handoff changes at 36400b0 passed [both PowerShell engines](https://github.com/styayur/cangeq/actions/runs/52543528066). These results cover those revisions only.
+
+### Capacity measurements
+
+[Disposable Windows job](https://github.com/styayur/cangeq/actions/runs/52543519671/job/162567186232) on 36400b0, build 26100, 4 logical processors, PowerShell 7.6.11. One directory per independent fixture with real six-byte files. Counts and logical sizes matched. Measurements cover scanning. Peak process memory includes PowerShell. Cancellation was measured on a separate walk.
+
+| Files | Scan ms | Files/s | Peak bytes | Entries at cancel | Return ms |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 199 | 50,251.3 | 227,233,792 | 914 | 3 |
+| 100,000 | 1,943 | 51,466.8 | 247,840,768 | 665 | 1 |
+| 1,000,000 | 20,870 | 47,915.7 | 265,695,232 | 599 | 1 |
+
+[Real Notepad3 component job](https://github.com/styayur/cangeq/actions/runs/52543519671/job/162567185461) passed the fresh install and second detection. This job runs independently of the WPF Start action. Windows Server is outside the supported Windows 11 provisioning contract.
+
+### Evidence limits
+
+Run-Architecture.ps1 checks portable imports, unsupported content, independent hashes, volume replacements, folder and package linkage, a synthetic 96-target aggregation and offscreen WPF interactions. It renders at 1, 1.25, 1.5 and 2 times the logical size. Physical displays, interactive UAC and clean Windows 11 provisioning remain open. Do not infer real waiting periods from simulated checkpoint dates. No personal inventory belongs in this record.
+
+See [issue 44](https://github.com/styayur/cangeq/issues/44) and the [acceptance matrix](../../windows-v2026.12.0-beta.3.json).
+
+## Pre-merge checks
+
+These are commit-specific results. Consult [PR 56](https://github.com/styayur/cangeq/pull/56) for the final head. Repeat checks on the exact merge tree before tagging. The public prerelease is blocked on A2. The website continues to serve the previous Beta download until a new public package can be verified.
+
+- **P1, P2, B1, C1, G1, O1, R1, R2 and A1** · [Windows PowerShell 5.1](https://github.com/styayur/cangeq/actions/runs/52549016310/job/162586150813) and [PowerShell 7](https://github.com/styayur/cangeq/actions/runs/52549016310/job/162586150476) on 556b847 passed legacy 30, engine 29, contract 17, GUI 35, hardening 27, security 23, reliability 18, Architecture 51, projects 34, Stewardship GUI 108 and inspected 37/38 respectively. No suite failures. Long path creation in the 5.1 inspection suite remained NOT RUN. Separate fixtures cover workspace, configuration, source recovery, changed volume identity, simulated evidence age and ordered T0–Day30. No claim of real elapsed time.
+- **S1, G2 and Z1** · [Static analysis](https://github.com/styayur/cangeq/actions/runs/52549016310/job/162586150666) passed including PSScriptAnalyzer 1.25.0 Error checks and cycle detection. Browser fixtures completed 45 checks with no console errors. The [repeatable archive job](https://github.com/styayur/cangeq/actions/runs/52549016310/job/162586150681) exercised capture, preview and refresh from the extracted ZIP with minimal PATH. The [required Nushell job](https://github.com/styayur/cangeq/actions/runs/52549852987/job/162589040285) on 3f9366a passed all 41 checks including Git Bash, CMD and both PowerShell engines.
+- **A4 and A2** · [Synthetic export](https://github.com/styayur/cangeq/actions/runs/52549852987/job/162589041026) and [import without checkout](https://github.com/styayur/cangeq/actions/runs/52549852987/job/162589288595) on 3f9366a used independent hosted Microsoft Windows Server 2025 Datacenter instances. The second received the ZIP, checksum and synthetic JSON. PowerShell 5.1.26100.34029 processed four automated WPF button events through directory creation, seven through repeat preview and software review, 13 folders, 23,649 ms total. A routed event does not measure physical clicks. The client check correctly stopped software execution. Real GUI deployment, same-account UAC and a fresh normal-user workstation terminal remain untested. Preserve the client requirement.
+- **A5** · [Component job](https://github.com/styayur/cangeq/actions/runs/52549852987/job/162589040786) installed and rechecked Notepad3. Git staging, an isolated Python environment and a small Node build used hosted preinstalled tools. Account sign-in, a new Windows client and third-party workflow recovery remain unverified.
+- **A6** · [Large Git batch](https://github.com/styayur/cangeq/actions/runs/52549852987/job/162589040914) inspected 96 synthetic targets, 94 groups including unavailable input, covering two batches and a linked worktree across volumes. Setup and inspection took 67,484 ms. Branch, stash, squash, LFS pointer, gitlink and missing input tests used local Git. Rate limiting and HTTP responses were simulated.
+
+The initial transfer uncovered control visibility and absent review hash handling. Both were fixed and [retested](https://github.com/styayur/cangeq/actions/runs/52547344263). W1–W8 remain NOT RUN under their original conditions. No Authenticode signing. StableEligible remains false.

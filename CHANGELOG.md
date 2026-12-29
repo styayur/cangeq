@@ -2,6 +2,12 @@
 
 本文件记录 cangeq 与 Whinset 的版本演进。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，新版本采用 [CalVer](docs/cangeq.md)；`2.x` 开发线以交付 ZIP 与各版本 `VALIDATION.md` 为准。
 
+## [2026.12.0-beta.3](docs/releases/v2026.12.0-beta.3.md) — Architecture（开发中）
+
+- 默认 WPF 首页支持采集、刷新和导入工作站方案。支持目录模板、位置覆盖、撤销、按卷固定和分开确认目录与软件。旧入口保留。
+- 交接明确区分人工声明、观测和独立回读。项目清单支持分批审阅，网络预算共享。旧 ArtifactSources 保留读取，默认值为空。
+- [验收记录](VALIDATION.md)区分合成测试、托管运行器和未测实机场景。Whinset v2.6.0 仍为稳定推荐。
+
 ## [2026.12.0-beta.2](docs/releases/v2026.12.0-beta.2.md) — Stewardship（预发布）
 
 - 从解压包运行离线环境观察、容量预算、多项目预检、任务复核、配置比较与 T0–T7 重装交接。新增独立 WPF 工作台和[当天操作单](docs/day-of.md)。

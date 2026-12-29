@@ -14,6 +14,7 @@ param(
     [switch]$Json
 )
 
+. (Join-Path $PSScriptRoot '../src/Whinset/00-Access.ps1')
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -27,6 +28,7 @@ function Get-LocalPath([string]$Path) {
             throw 'InvalidPath'
         }
     }
+    Assert-CangeqAccess $Path
     [IO.Path]::GetFullPath($Path)
 }
 
@@ -38,7 +40,7 @@ function Assert-LocalDirectory([string]$Path) {
         if (!$part) { continue }
         $current = [IO.Path]::Combine($current, $part)
         $attributes = [IO.File]::GetAttributes($current)
-        if ($attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'ReparsePoint' }
+        if ($attributes -band 0x541400) { throw 'ReparsePoint' }
         if (!($attributes -band [IO.FileAttributes]::Directory)) { throw 'NotDirectory' }
     }
 }
@@ -264,7 +266,15 @@ function Get-SourceInspection {
     try {
         Assert-SourceBoundary $Project $evidence
         if ($evidence.SharedHistory) { $issues.Add('SharedHistory') }
-        $gitPath = (Get-Command git.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+        $gitPath = $null
+        foreach ($folder in $env:Path.Split(';')) {
+            try {
+                $candidate=Get-LocalPath ($folder.Trim('"').TrimEnd('\')+'\git.exe')
+                Assert-LocalDirectory ([IO.Path]::GetDirectoryName($candidate))
+                if (([int][IO.File]::GetAttributes($candidate) -band 0x541410) -eq 0) { $gitPath=$candidate;break }
+            } catch { continue }
+        }
+        if (!$gitPath) { throw 'GitUnavailable' }
         foreach ($dir in $Project,$RecoveryCopy) {
             if ($dir -and $gitPath.StartsWith("$dir\", [StringComparison]::OrdinalIgnoreCase)) { throw 'UnsafeGitExecutable' }
         }

@@ -87,7 +87,33 @@ function Get-WhinsetStorageLayout {
         }
         $providedPolicy = Get-WhinsetStorageValue $Storage 'Policy'
         if ($null -ne $providedPolicy) {
-            Assert-WhinsetStorageFields -Object $providedPolicy -Allowed @('SystemInstallExceptions','ProtectedPaths','UvLinkMode') -Context 'Storage.Policy'
+            Assert-WhinsetStorageFields -Object $providedPolicy -Allowed @('SystemInstallExceptions','ProtectedPaths','UvLinkMode','PackageDirectories') -Context 'Storage.Policy'
+            $directories=Get-WhinsetStorageValue $providedPolicy 'PackageDirectories'
+            if ($null -ne $directories) {
+                if ($layoutName -ne 'SplitRoots' -or $directories -isnot [array] -or $directories.Count -gt 64) { throw 'Expected SplitRoots PackageDirectories array.' }
+                $overrides=@{}
+                foreach ($entry in $directories) {
+                    if ($entry -isnot [string] -or $entry -cnotmatch '\A([A-Za-z0-9]+)=([\p{L}\p{Nd}_. \\-]{1,120})\z') { throw 'Require key=relative directory.' }
+                    $key=$Matches[1]; $child=$Matches[2]
+                    if ($overrides.ContainsKey($key) -or (Get-WhinsetPackageDeployment $key).LocationRole -ne 'Apps') { throw 'Duplicate or unsupported application location.' }
+                    foreach ($part in $child.Split('\')) {
+                        if (!$part -or $part -match '^[. ]|[. ]$|^(?:con|aux|prn|nul|(?:com|lpt)[0-9¹²³]) *(?:\.|$)') { throw 'Unsafe package directory.' }
+                    }
+                    $overrides[$key]=$child
+                }
+                $occupied=@($roots.Runtime,$roots.Tools,$roots.Cli)
+                $current=Read-WhinsetCatalog -Path (Join-Path (Get-WhinsetRepositoryRoot) 'config/packages.json')
+                foreach ($app in $current.Packages) {
+                    if (!$app.Deployment -or $app.Deployment.LocationRole -ne 'Apps') { continue }
+                    $child=if ($overrides.ContainsKey($app.Key)) { $overrides[$app.Key] } else { $app.Deployment.Subdirectory }
+                    $dest=Resolve-WhinsetDataRoot ($roots.Apps+'\'+$child)
+                    foreach ($other in $occupied) {
+                        if ((Test-WhinsetStorageContains $dest $other -AllowEqual) -or (Test-WhinsetStorageContains $other $dest -AllowEqual)) { throw "Overlapping package location for $($app.Key)." }
+                    }
+                    $occupied+=$dest
+                }
+                $policy.PackageDirectories=@($directories|Sort-Object)
+            }
             $exceptions = Get-WhinsetStorageValue $providedPolicy 'SystemInstallExceptions' @()
             if ($null -eq $exceptions -or $exceptions -is [string] -or $exceptions -isnot [Collections.IEnumerable]) { throw 'SystemInstallExceptions must be an array of exact package keys.' }
             foreach ($exception in @($exceptions)) { if ($exception -isnot [string] -or $exception -cnotmatch '^[A-Za-z][A-Za-z0-9]*$') { throw 'SystemInstallExceptions must contain exact package keys, not paths, wildcards or a global flag.' } }
@@ -215,13 +241,14 @@ function Get-WhinsetStorageVolume {
     param([Parameter(Mandatory)][string]$DriveLetter)
     if ($env:OS -ne 'Windows_NT') { throw 'Storage validation requires Windows; no installation was started.' }
     $letter = $DriveLetter.ToUpperInvariant()
+    if ($env:CANGEQ_ACCESS_BINDINGS) { Assert-CangeqAccess ($letter+':\') }
     $volumes = @(Get-Volume -DriveLetter $letter -ErrorAction Stop | Where-Object { $_.DriveLetter -eq $letter })
     $partitions = @(Get-Partition -DriveLetter $letter -ErrorAction Stop | Where-Object { $_.DriveLetter -eq $letter })
     if ($volumes.Count -ne 1 -or $partitions.Count -ne 1 -or $volumes[0].DriveType -ne 'Fixed' -or $volumes[0].FileSystem -ne 'NTFS') { throw "Use a real fixed NTFS volume for ${letter}:; SUBST, removable, network and mounted redirection are unsupported." }
     $volume=$volumes[0]; $partition=$partitions[0]
     $disk=Get-Disk -Number $partition.DiskNumber -ErrorAction Stop
     $bus=[string]$disk.BusType
-    if ($bus -notin @('ATA','SATA','NVMe','RAID','SAS','SCSI','Virtual','File Backed Virtual','FileBackedVirtual','Storage Spaces','Spaces')) { throw "Storage ${letter}: uses unsupported or removable bus '$bus'. E: rescue sources are separate from runtime storage." }
+    if ($bus -notin @('ATA','SATA','NVMe','RAID','SAS','SCSI','Virtual','File Backed Virtual','FileBackedVirtual','Storage Spaces','Spaces')) { throw "Storage ${letter}: uses unsupported or removable bus '$bus'. Optional rescue sources are separate from runtime storage." }
     $systemLetter='C'; if ($env:SystemDrive) { $systemLetter=$env:SystemDrive.Substring(0,1) }
     foreach ($system in @('C',$systemLetter) | Select-Object -Unique) {
         $systemVolume=Get-Volume -DriveLetter $system -ErrorAction SilentlyContinue
@@ -263,6 +290,7 @@ function Assert-WhinsetStoragePath {
     $normalized=Resolve-WhinsetDataRoot -DataRoot $Path
     if (-not $normalized) { throw 'Storage path must not be empty.' }
     if ($env:OS -ne 'Windows_NT') { throw 'Storage validation requires Windows; no installation was started.' }
+    if ($env:CANGEQ_ACCESS_BINDINGS) { Assert-CangeqAccess $normalized }
     $letter=$normalized.Substring(0,1)
     if (-not $script:WhinsetValidatedStorageVolumes.ContainsKey($letter)) { $script:WhinsetValidatedStorageVolumes[$letter]=Get-WhinsetStorageVolume -DriveLetter $letter }
     else {
@@ -277,14 +305,14 @@ function Assert-WhinsetStoragePath {
             $script:WhinsetValidatedStorageVolumes[$letter]=$fresh
         }
     }
-    $cursor=$normalized
-    while ($cursor) {
+    $cursor=$normalized.Substring(0,3)
+    foreach ($part in $normalized.Substring(3).Split('\')) {
+        $cursor=[IO.Path]::Combine($cursor,$part)
         if (Test-Path -LiteralPath $cursor) {
             $item=Get-Item -LiteralPath $cursor -Force -ErrorAction Stop
-            if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Storage redirects through a junction or symbolic link: $cursor" }
+            if ($item.Attributes -band 0x541400) { throw "Storage redirects through a junction or symbolic link: $cursor" }
             if (-not $item.PSIsContainer) { throw "Storage path is not a directory: $cursor" }
         }
-        $cursor=Get-WhinsetStorageParent $cursor
     }
     if ($RequireExisting -and -not (Test-Path -LiteralPath $normalized -PathType Container)) { throw "Storage directory is unavailable: $normalized. No fallback to C:." }
     return $normalized
@@ -469,6 +497,11 @@ function Get-WhinsetPackageLocation {
     $deployment=Get-WhinsetPackageDeployment -Key $Key
     if (-not $deployment -or $deployment.LocationRole -eq 'Native') { return '' }
     $parent=if ($deployment.LocationRole -eq 'Tools') { $Storage.Tools } else { $Storage.Programs }
+    if ($deployment.LocationRole -eq 'Apps') {
+        foreach ($override in (Get-WhinsetStorageValue $Storage.Policy 'PackageDirectories' @())) {
+            if ($override.Split('=')[0] -eq $Key) { return ($parent + '\' + $override.Split('=')[1]) }
+        }
+    }
     return ($parent + '\' + $deployment.Subdirectory)
 }
 

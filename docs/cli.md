@@ -2,7 +2,20 @@
 
 旧版 `whinset` 命令与设置继续可用。参见[兼容矩阵](cangeq.md)。在解压目录或源码目录运行 `.\cangeq.ps1 help source-preflight` 查看[只读源码恢复预检](source-preflight.md)。该命令默认离线，跳过常规会话日志与安装初始化。
 
-## Stewardship · 仅适用于 v2026.12.0-beta.2
+## Architecture 开发包
+
+打开普通 PowerShell，进入解压目录。将 `$p` 设为已经核实、本人独占的现有本地目录。每次导出使用新文件名。以下命令均不安装软件。
+
+```powershell
+$p = (Get-Location).Path
+$old = .\cangeq.ps1 workstation capture -OutputPath "$p\old.json" -Json | ConvertFrom-Json
+.\cangeq.ps1 workstation preview -InputPath "$p\old.json" -ExpectedReviewHash $old.Sha256
+.\cangeq.ps1 workstation refresh -InputPath "$p\old.json" -OutputPath "$p\refreshed.json"
+```
+
+此处为最小演练。真实采集请使用工具目录以外的私有路径。单独保存 `Sha256`，它校验方案载荷。另用 Get-FileHash 核验文件字节。导入前核对独立存放的摘要。`refresh` 保留选择并列出目录内可识别软件的版本变化。仅打开窗口不触发部署。使用[图形界面](gui.md)重新绑定和审阅。
+
+## Stewardship · 自 v2026.12.0-beta.2 起
 
 [观察与容量](inspect-storage.md) · [项目与任务](projects-tasks.md) · [差异与重装交接](stewardship.md)
 
@@ -74,7 +87,7 @@ CLI 是命令行接口。以下命令在解压目录的 PowerShell 中运行；�
 ```powershell
 .\cangeq.ps1 foundation apply -Package WUTNet
 .\cangeq.ps1 genesis inspect
-.\cangeq.ps1 genesis prepare -Package WUTNet -ArtifactDirectory E:\setup\whinset -Offline
+.\cangeq.ps1 genesis prepare -Package WUTNet -ArtifactDirectory F:\setup\whinset -Offline
 ```
 
 显式执行安装或准备命令即可开始；`-AcceptAgreements` 继续接受以兼容旧脚本。`-Json` 输出一个 JSON 文档，启动日志单独落盘；普通软件 `apply -PlanOnly` / `-WhatIf` 转为计划查看，不执行安装。普通 WinGet 软件安装需要在线来源；已准备好的 WUTNet 材料可离线部署。

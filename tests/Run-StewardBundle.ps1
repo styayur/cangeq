@@ -30,6 +30,12 @@ try {
             try {
                 $env:Path="$env:SystemRoot\System32;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
                 $seen=Test-BundleCommand inspect storage
+                $old=Test-BundleCommand workstation capture -OutputPath "$fixture\old.json"
+                $preview=Test-BundleCommand workstation preview -InputPath "$fixture\old.json" -ExpectedReviewHash $old.Sha256
+                if ($preview.Sha256 -cne $old.Sha256 -or $preview.EraseAuthorized) { throw 'Untrusted portable review.' }
+                $fresh=Test-BundleCommand workstation refresh -InputPath "$fixture\old.json" -OutputPath "$fixture\refreshed.json"
+                if (!$fresh.Sha256 -or !(Test-Path -LiteralPath "$fixture\refreshed.json")) { throw 'Refresh failed.' }
+                'PASS offline workstation capture, preview, refresh from ZIP'
                 if (!$seen.SystemDrive -or $seen.Schema -ne 'cangeq.inspect/1') { throw 'Offline start failed.' }
             } finally { $env:Path=$path }
             'PASS minimal offline storage observation from extracted ZIP'
@@ -73,6 +79,8 @@ try {
         if ((Test-Path "$fixture\logs") -or (Test-Path "$fixture\private.json")) { throw 'Unexpected session or settings.' }
         $legacy=& "$pkg\whinset.ps1" version -Json | ConvertFrom-Json
         if ($LASTEXITCODE -or $legacy.Version -cne $info.Version -or (Test-BundleCommand version).Version -cne $info.Version) { throw 'CLI identity differs.' }
+        & "$pkg\tests\Run-Architecture.ps1"
+        if ($LASTEXITCODE) { throw 'Architecture bundle check failed.' }
         & "$pkg\tests\Run-StewardGui.ps1" -Screenshots $Screenshots
         & "$pkg\tests\Run-StewardReview.ps1"
         if ($LASTEXITCODE) { throw 'Rehearsal failed.' }

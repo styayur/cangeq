@@ -8,6 +8,7 @@ cangeq $($script:WhinsetVersion) - Windows Workstation Lifecycle Management
 Usage:
   cangeq inspect [storage|software|runtimes|startup|workspace|all] [-Share] [-Json]
   cangeq capacity scan|budget|compare     cangeq projects discover|inspect|verify|recovery-plan
+  cangeq workstation capture|refresh|preview  cangeq-GUI.cmd -Restore
   cangeq tasks register|list|advance|preview   cangeq snapshot   cangeq diff
   cangeq reconcile plan      cangeq handoff impact|export|import|record|report
   cangeq source-preflight -Project <directory> -TargetVersion <ref> [-Online -Repository <owner/name>]

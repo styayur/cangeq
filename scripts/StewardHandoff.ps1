@@ -86,8 +86,10 @@ function Read-StewardHandoff([string]$Path) {
         $body.Records -isnot [array] -or !$body.Records.Count -or $body.Records[0].Checkpoint -cne 'T0' -or
         $body.Records.Count -gt 10) { throw 'Unsupported checkpoint structure.' }
     $seen=@{}
+    $stages='T0','T1','T2','T3','T4','T5','T6','T7','Day7','Day30'
     foreach ($record in $body.Records) {
         if ($record.Checkpoint -cnotmatch '^(T[0-7]|Day7|Day30)$' -or $seen[$record.Checkpoint]) { throw 'Invalid checkpoint.' }
+        if ($record.Checkpoint -cne $stages[$seen.Count]) { throw 'Out-of-order checkpoint. Preserve the original and resume from the previous stage.' }
         $seen[$record.Checkpoint]=$true
         Assert-StewardSnapshot $record.Sample
         $null=Get-StewardGates $record.Needs
@@ -104,11 +106,19 @@ function Invoke-StewardHandoff([hashtable]$Options) {
     if ($action -in 'export','impact') {
         $baseline=Read-StewardJson $Options.Before
         Assert-StewardSnapshot $baseline
+        # Companion files in the selected baseline directory only. Never follow embedded paths.
+        foreach ($pair in @(@('InputPath','needs.json'),@('ProjectsPath','projects.json'))) {
+            if (!$Options[$pair[0]]) {
+                $peer=[IO.Path]::Combine([IO.Path]::GetDirectoryName($Options.Before),$pair[1])
+                try { $Options[$pair[0]]=Resolve-StewardPath $peer }
+                catch { if ($_.Exception.GetBaseException() -isnot [IO.FileNotFoundException]) { throw } }
+            }
+        }
         if ($Options.InputPath) { $needs=Read-StewardJson $Options.InputPath }
         if ($Options.ProjectsPath) {
             $report=Read-StewardJson $Options.ProjectsPath
             if ($report.Schema -cne 'cangeq.projects/1' -or $report.Rows -isnot [array] -or
-                $report.Rows.Count -ne $report.TotalProjects) { throw 'Use an unfiltered cangeq.projects/1 report.' }
+                $report.Filter -or $report.Rows.Count -ne $report.TotalProjects) { throw 'Use an unfiltered cangeq.projects/1 report.' }
             $projectGaps=@($report.CoverageGaps)
             if (!$report.Rows.Count) { $projectGaps+='NoTargetsObserved' }
             $projects=@($report.Rows | Select-Object Name,Status,Next,Details)
@@ -126,7 +136,7 @@ function Invoke-StewardHandoff([hashtable]$Options) {
         elseif ($body.Records.Count -gt 1) { $current=$latest.Sample }
         if ($action -eq 'record') {
             if (!$Options.After -or $Options.Checkpoint -cnotmatch '^(T[1-7]|Day7|Day30)$' -or
-                $body.Records.Checkpoint -contains $Options.Checkpoint) { throw 'Supply a fresh checkpoint and snapshot. Existing records are immutable.' }
+                $Options.Checkpoint -cne @('T0','T1','T2','T3','T4','T5','T6','T7','Day7','Day30')[$body.Records.Count]) { throw 'Supply a fresh checkpoint and snapshot. Existing records are immutable.' }
             if ($Options.ReviewPath) { $needs=Read-StewardJson $Options.ReviewPath }
             $body.Records+=@([pscustomobject]@{Checkpoint=$Options.Checkpoint;Sample=$current;Needs=$needs})
         }
@@ -167,8 +177,47 @@ function Invoke-StewardHandoff([hashtable]$Options) {
             $rows+=[pscustomobject]@{Kind=$gap.Kind;Key=$gap.Key;Status=$gap.Status;Detail=$gap.Impact;Evidence=$gap.Evidence}
         }
     }
+    $blockers=[Collections.Generic.List[string]]::new()
+    if (!$needs) { $blockers.Add('RequirementsMissing') }
+    if ($open) { $blockers.Add('ManualGatesOpen') }
+    if ($binding -ne 'Consistent') { $blockers.Add($binding) }
+    if (!$baseline.Sources.Count) { $blockers.Add('NoSourceCoverage') }
+    foreach ($s in @($baseline,$current)) {
+        if (!$s) { continue }
+        $age=[datetimeoffset]::UtcNow-[datetimeoffset]$s.EndedUtc
+        if ($age.TotalDays -gt 30 -or $age.TotalMinutes -lt -5) { $blockers.Add('ExpiredOrFuture') }
+        foreach ($source in $s.Sources) {
+            if ($source.Status -ne 'Observed') { $blockers.Add("Coverage/$($source.Name)") }
+        }
+        if (@($s.Rows|Where-Object Status -in 'Partial','Unknown','Conflict','Denied','Error').Count) { $blockers.Add('ObservationGaps') }
+    }
+    foreach ($gap in $body.ProjectGaps) { $blockers.Add([string]$gap) }
+    if (!$body.Projects.Count -and !$body.ProjectGaps.Count) { $blockers.Add('ProjectsNotChecked') }
+    foreach ($p in $body.Projects) {
+        $decision=@($needs.Exclusions|Where-Object { $_.Name -ceq $p.Name -and $_.Reason -is [string] -and $_.Reason.Trim() })
+        if ($decision.Count -eq 1 -and $p.Status -in 'RemoteRecoverable','Undetermined' -and
+            $p.Details -notmatch 'Delta|Branch|Stash|Ignored|Submodule|Lfs|RequiredFile|SharedHistory|CopyUnavailable') {
+            $rows+=[pscustomobject]@{Kind='Scope';Key=$p.Name;Status='ExcludedByUser';Detail=$decision[0].Reason;Evidence='Declared'}
+            continue
+        }
+        if ($p.Status -ne 'Completed') { $blockers.Add("Project/$($p.Status)") }
+    }
+    foreach ($key in 'Source','PersonalData','Machine') {
+        $entry=$needs.Recovery.$key
+        if ($entry.Status -ne 'Verified' -or !$entry.Reason) { $blockers.Add("Recovery/$key") }
+    }
+    foreach ($kind in 'UniqueData','Pending','Workflows','ExternalDependencies') { if ($needs.$kind) { $blockers.Add("Confirm/$kind") } }
+    foreach ($reason in $comparison.Reasons) { $blockers.Add([string]$reason) }
+    if (@($comparison.Rows|Where-Object Status -in 'Conflict','Unknown','Incomparable','Missing','Changed','VersionChanged','SourceChanged','IdentityChanged','PathChanged','ScopeChanged').Count) { $blockers.Add('Drift') }
+    # Neither an imported checksum nor a human statement establishes independent recovery.
+    $blockers.Add('IndependentReadbackUnverified')
+    $reasons=@($blockers | Sort-Object -Unique)
+    $summary="人工未决 / Manual $open of 6 · 实测 / Observations $binding · 独立恢复未验证 / Readback unverified · 阻断 / Blockers $($reasons.Count) · $($reasons -join ', ')"
     $response=[pscustomobject][ordered]@{
-        Schema='cangeq.readiness/1'; Summary="G0-G5 未决 / open $open · $binding · 清单不能替代备份 / No erase authorization"
+        Schema='cangeq.readiness/1'; Summary=$summary
+        ManualOpen=$open; IndependentRecovery='Unverified'; Blockers=$reasons
+        Observations=[ordered]@{Sources=@($baseline.Sources);Comparison=$binding;Latest=$body.Records[-1].Checkpoint}
+        Timeline=@($body.Records | ForEach-Object { [ordered]@{Stage=$_.Checkpoint;SampleUtc=$_.Sample.EndedUtc;HasDeclarations=[bool]$_.Needs} })
         Scenario=$body.Scenario; Binding=$binding; AutoAssociated=$false; EraseAuthorized=$false
         Checkpoints=@($body.Records.Checkpoint); Rows=$rows; Comparison=$comparison
     }

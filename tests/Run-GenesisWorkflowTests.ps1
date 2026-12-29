@@ -19,6 +19,9 @@ try {
     $settings=Read-WhinsetGenesisSettings -Path $workflowSettingsPath
     Assert-GenesisTest ($settings.Storage.Roots.Apps -ceq 'D:\apps' -and $settings.Storage.Roots.State -ceq 'D:\data\whinset') 'split program and state defaults'
     Assert-GenesisTest (($settings.Selection.Packages -join ',') -ceq 'Notepad3,SevenZip,Git,GitHubCLI,fnm,uv') 'default six package choices remain independent'
+    Assert-GenesisTest (@($settings.ArtifactSources).Count -eq 0) 'No implicit rescue media'
+    $settings.ArtifactSources=@([pscustomobject]@{Path='E:\setup\whinset';RequiredForDailyUse=$false})
+    $settings=ConvertTo-WhinsetGenesisSettings $settings
     Assert-GenesisTest ($settings.ArtifactSources[0].Path -ceq 'E:\setup\whinset' -and -not $settings.ArtifactSources[0].RequiredForDailyUse) 'E is an optional material source only'
     Assert-GenesisTest ((@(Resolve-WhinsetGenesisPackageKeys -Keys @('wutnet')) -join ',') -ceq 'WUTNet') 'WUTNet selection does not add PowerShell or proxy'
     $baseline=Get-Content -LiteralPath $workflowSettingsPath -Raw -Encoding UTF8
@@ -35,8 +38,8 @@ try {
     $bad=$baseline | ConvertFrom-Json; $bad.Selection.Packages=@('uv;bad'); Assert-BadGenesisJson ($bad | ConvertTo-Json -Depth 30) 'injected package selector rejected'
     $bad=$baseline | ConvertFrom-Json; $bad.Selection.ConfigureEnvironment='false'; Assert-BadGenesisJson ($bad | ConvertTo-Json -Depth 30) 'string boolean rejected'
     $bad=$baseline | ConvertFrom-Json; $bad.Selection.PythonVersion='3.16a1'; Assert-BadGenesisJson ($bad | ConvertTo-Json -Depth 30) 'preview Python version rejected'
-    $bad=$baseline | ConvertFrom-Json; $bad.ArtifactSources[0].RequiredForDailyUse=$true; Assert-BadGenesisJson ($bad | ConvertTo-Json -Depth 30) 'removable source cannot become daily dependency'
-    $bad=$baseline | ConvertFrom-Json; $bad.ArtifactSources[0].Path='E:\setup\..\private'; Assert-BadGenesisJson ($bad | ConvertTo-Json -Depth 30) 'source traversal rejected'
+    $bad=$baseline | ConvertFrom-Json; $bad.ArtifactSources=@($settings.ArtifactSources[0].PSObject.Copy()); $bad.ArtifactSources[0].RequiredForDailyUse=$true; Assert-BadGenesisJson ($bad | ConvertTo-Json -Depth 30) 'removable source cannot become daily dependency'
+    $bad=$baseline | ConvertFrom-Json; $bad.ArtifactSources=@($settings.ArtifactSources[0].PSObject.Copy()); $bad.ArtifactSources[0].Path='E:\setup\..\private'; Assert-BadGenesisJson ($bad | ConvertTo-Json -Depth 30) 'source traversal rejected'
     $bad=$baseline | ConvertFrom-Json; $bad.Selection | Add-Member NoteProperty Password 'never saved'; Assert-BadGenesisJson ($bad | ConvertTo-Json -Depth 30) 'credentials are outside the settings schema'
     foreach ($relative in @('src/Whinset/09-Genesis.ps1','scripts/Start-GenesisWizard.ps1','scripts/Prepare-Genesis.ps1')) {
         $path=Join-Path $script:WhinsetRoot $relative

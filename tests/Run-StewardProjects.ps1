@@ -1,4 +1,6 @@
 ﻿#requires -Version 5.1
+param([switch]$Scale)
+if ($Scale -and ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted')) { throw 'Scale fixtures require a disposable GitHub runner.' }
 # Synthetic projects only. No services, installs, profiles or credential helpers.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -76,6 +78,8 @@ try {
     $batch = Invoke-Batch @($item,$other,$done) -Verify
     Confirm-StewardResult ($batch.TotalProjects -eq 3 -and $batch.Rows.Status -contains 'RemoteRecoverable' -and $batch.Rows.Details -contains 'PublicRefRateLimited' -and $batch.Rows.Details -contains 'PublicConsentRequired') 'Partial online result, rate limit and explicit consent'
     Confirm-StewardResult ($indexHash -ceq (Get-FileHash -LiteralPath "$repo\.git\index").Hash) 'Observation preserves Git index'
+    $duplicates=Invoke-Batch @($item,$item,$item,$item,$item) -Verify
+    Confirm-StewardResult ($duplicates.TotalTargets -eq 5 -and $duplicates.Network.Refs -eq 1 -and $duplicates.Network.Archives -eq 1 -and $duplicates.Network.Reused -eq 4) 'Same-run proof reuse retains all targets'
     $malformed = $item.Clone()
     $malformed.Public = @($true)
     $rejected = (Invoke-Batch $malformed -Verify).Rows[0]
@@ -125,6 +129,56 @@ try {
     Confirm-StewardResult ($pair.TotalProjects -eq 1 -and $pair.Rows[0].Histories.Count -eq 1 -and $pair.Rows[0].Targets.Count -eq 2 -and $pair.Rows[0].Status -eq 'PendingDelta' -and $pair.Rows[0].Targets[1].Evidence.Detached) 'Shared history with distinct worktree delta'
     $orphan = Invoke-Batch @{Path=$linked;TargetVersion='HEAD'}
     Confirm-StewardResult ($orphan.Rows[0].Details -match 'MainWorktreeRequired') 'No probing unselected main worktree'
+    if ($Scale) {
+        $clock=[Diagnostics.Stopwatch]::StartNew()
+        $across=if ($base.StartsWith('C:',[StringComparison]::OrdinalIgnoreCase)) { 'D:\' } else { 'C:\' }
+        $peerPath=Join-Path $across ('cangeq-linked-'+[guid]::NewGuid().ToString('N'))
+        Invoke-Fixture $repo worktree add --quiet --detach $peerPath HEAD
+        [IO.File]::WriteAllText("$peerPath\work.txt",'delta',$utf8)
+        $entries=@($item)
+        foreach ($i in 1..92) {
+            $dir="$tree\clone-$i"
+            Invoke-Fixture $copy clone -q --no-hardlinks $copy $dir
+            $t=@{Path=$dir;TargetVersion='HEAD';Completed=$false}
+            switch ($i) {
+                1 {
+                    [IO.File]::AppendAllText("$dir\code.lock",'local change',$utf8)
+                    Invoke-Fixture $dir stash push -q -m saved
+                }
+                2 {
+                    $ptr="version https://git-lfs.github.com/spec/v1"+[char]10+"oid sha256:"+('0'*64)+[char]10+"size 123"+[char]10
+                    [IO.File]::WriteAllText("$dir\lfs.bin",$ptr,$utf8)
+                    Invoke-Fixture $dir add lfs.bin
+                    Invoke-Fixture $dir commit -qm lfs
+                }
+                3 {
+                    $hash=Invoke-Fixture $dir rev-parse HEAD
+                    Invoke-Fixture $dir update-index --add --cacheinfo "160000,$hash,dependency"
+                    Invoke-Fixture $dir commit -qm submodule
+                }
+                4 { $t.RequiredFile=@('absent.lock') }
+                5 {
+                    Invoke-Fixture $dir switch -q -c work
+                    [IO.File]::AppendAllText("$dir\code.lock",'pending branch',$utf8)
+                    Invoke-Fixture $dir commit -qam work
+                    Invoke-Fixture $dir switch -q main
+                }
+                6 { $t.Public=$true;$t.Repository='sample/limited';$t.PublicRef='heads/main' }
+            }
+            $entries+=@($t)
+        }
+        $entries+=@(@{Path="$tree\unavailable"},@{Path=$linked;TargetVersion='HEAD'},@{Path=$peerPath;TargetVersion='HEAD'})
+        $large=Invoke-Batch $entries -Verify
+        $issues=$large.Rows.Details -join ' '
+        if ($issues -match 'BatchTimeout') { throw 'Scale fixture exceeded budget.' }
+        Confirm-StewardResult ($large.TotalTargets -eq 96 -and $large.TotalProjects -eq 94 -and $large.Batches.Count -eq 2) '96 targets in two real Git batches with unavailability retained'
+        foreach ($gap in 'ReviewStash','LfsContentUnverified','SubmoduleUnverified','RequiredFileMissingOrUntracked','ReviewLocalBranches','PublicRefRateLimited','SharedHistory') {
+            Confirm-StewardResult ($issues.Contains($gap)) "Batch reports $gap"
+        }
+        $cross=@($large.Rows|Where-Object Name -eq 'sample/one')[0]
+        Confirm-StewardResult ($cross.Targets.Count -eq 3 -and $cross.Status -eq 'PendingDelta' -and $cross.Targets[0].Evidence.TreeEquivalent) 'Cross-volume linked worktree across batch boundary and equivalent squash'
+        Write-Host "Scale elapsed ms $($clock.ElapsedMilliseconds) targets $($large.TotalTargets) projects $($large.TotalProjects) simulated HTTP"
+    }
     $done.Public = $true
     $done.PublicRef = 'heads/main'
     $task = @{
