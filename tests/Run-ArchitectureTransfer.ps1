@@ -9,6 +9,8 @@ $clock=[Diagnostics.Stopwatch]::StartNew()
 . "$repo\ui\Architecture.ps1" -NoShow -Restore -ProfilePath $profileFile
 $script:presses=0
 function Invoke-TestClick($control) {
+    $win.UpdateLayout()
+    [void]$win.Dispatcher.Invoke([Windows.Threading.DispatcherPriority]::Background,[action]{})
     if (!$control.IsEnabled -or !$control.IsVisible) { throw "Unavailable $($control.Name) $($c.Status.Text)" }
     $script:presses++
     $control.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
