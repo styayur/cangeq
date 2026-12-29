@@ -1,0 +1,121 @@
+{
+  "Release": "v2026.12.0-beta.2",
+  "StableEligible": false,
+  "PolicyNote": "Unsigned Stewardship prerelease. Whinset v2.6.0 remains Latest. Physical acceptance remains open in #44. Synthetic tests cannot authorize erasure.",
+  "Checks": [
+    {
+      "Id": "P1",
+      "Name": "Windows PowerShell 5.1 regression, contract, storage, security and GUI",
+      "Status": "NOT RUN",
+      "Evidence": null
+    },
+    {
+      "Id": "P2",
+      "Name": "PowerShell 7 regression, contract, storage, security and GUI",
+      "Status": "NOT RUN",
+      "Evidence": null
+    },
+    {
+      "Id": "G1",
+      "Name": "Non-destructive WPF interaction and rendering",
+      "Status": "NOT RUN",
+      "Evidence": null
+    },
+    {
+      "Id": "S1",
+      "Name": "PSScriptAnalyzer Error and catalog cycles",
+      "Status": "NOT RUN",
+      "Evidence": null
+    },
+    {
+      "Id": "B1",
+      "Name": "Workspace safety, identity, round trip, repeat apply and snapshot",
+      "Status": "NOT RUN",
+      "Evidence": null
+    },
+    {
+      "Id": "C1",
+      "Name": "CalVer, CLI compatibility and source recovery fixtures on both engines",
+      "Status": "NOT RUN",
+      "Evidence": null
+    },
+    {
+      "Id": "W1",
+      "Name": "Real package installation (apply) initiated from the GUI Start button (actual download and install of packages)",
+      "Status": "NOT RUN",
+      "Evidence": null
+    },
+    {
+      "Id": "W2",
+      "Name": "Real same-user UAC accept and deny prompt clicks triggered via GUI elevated apply, including the end-to-end unconditional elevation.denied run-record event added in beta.2",
+      "Status": "NOT RUN",
+      "Evidence": null
+    },
+    {
+      "Id": "W3",
+      "Name": "Clean-machine Windows 11 end-to-end provisioning (GUI and fresh ZIP bootstrap on a machine without dev tools)",
+      "Status": "NOT RUN",
+      "Evidence": null
+    },
+    {
+      "Id": "W4",
+      "Name": "GUI storage save applied to the machine's daily-driver live settings file",
+      "Status": "NOT RUN",
+      "Evidence": null
+    },
+    {
+      "Id": "W5",
+      "Name": "Real reboot continuation (3010 -> recover -Retry), network interruption/resume recovery, and installer interruption recovery on real installs",
+      "Status": "NOT RUN",
+      "Evidence": null
+    },
+    {
+      "Id": "W6",
+      "Name": "Authenticode code signing of cangeq scripts and the release ZIP (unsigned prerelease)",
+      "Status": "NOT RUN",
+      "Evidence": null
+    },
+    {
+      "Id": "W7",
+      "Name": "Physical volume hot-plug/volume-swap revalidation of cached volume identity",
+      "Status": "NOT RUN",
+      "Evidence": null
+    },
+    {
+      "Id": "W8",
+      "Name": "Reproducible network tests for per-hop redirect rejection and Content-Range boundary refusal",
+      "Status": "NOT RUN",
+      "Evidence": null
+    },
+    {
+      "Id": "O1",
+      "Name": "Read-only observation and capacity fixtures",
+      "Status": "NOT RUN",
+      "Evidence": null
+    },
+    {
+      "Id": "R1",
+      "Name": "Multi-project and task lifecycle fixtures",
+      "Status": "NOT RUN",
+      "Evidence": null
+    },
+    {
+      "Id": "R2",
+      "Name": "Drift and isolated T0 through T7 rehearsal",
+      "Status": "NOT RUN",
+      "Evidence": null
+    },
+    {
+      "Id": "G2",
+      "Name": "WPF workspace and browser fixtures",
+      "Status": "NOT RUN",
+      "Evidence": null
+    },
+    {
+      "Id": "Z1",
+      "Name": "Deterministic bundle and extracted smoke",
+      "Status": "NOT RUN",
+      "Evidence": null
+    }
+  ]
+}

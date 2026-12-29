@@ -1,6 +1,6 @@
 ﻿{
   "SchemaVersion": 1,
-  "Version": "2026.12.0-beta.1",
+  "Version": "2026.12.0-beta.2",
   "Profiles": {
     "Foundation": [
       "PowerShell7",
