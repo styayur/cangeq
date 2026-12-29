@@ -9,12 +9,15 @@ function Resolve-StewardPath {
     foreach ($part in $parts) {
         if (!$part -or $part -match '[ .]$|~[0-9]|^(CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])(\.|$)') { throw 'Unsafe path component.' }
     }
-    if ($NewFile -and ($parts -contains '.git' -or $parts -contains 'sessions' -or $parts -contains 'archived_sessions')) {
-        throw 'Do not write observations into repository metadata or session directories.'
+    if (($NewFile -and $parts -contains '.git') -or $parts -contains 'sessions' -or $parts -contains 'archived_sessions') {
+        throw 'Session directories and metadata destinations are excluded.'
     }
     $full = [IO.Path]::GetFullPath($Path)
     foreach ($boundary in $Outside) {
         if (!$boundary) { continue }
+        if ($boundary -notmatch '\A[A-DF-Z]:[\\/]' -or $boundary.Substring(3) -match '[:*?"<>|\x00-\x1f]|~[0-9]|(^|[\\/])\.{1,2}([\\/]|$)') {
+            throw 'Unsupported scope boundary.'
+        }
         $prefix = [IO.Path]::GetFullPath($boundary).TrimEnd('\') + '\'
         if ($full.StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase)) { throw 'Write outside inspected directories.' }
     }

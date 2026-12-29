@@ -225,7 +225,7 @@ function Invoke-StewardTasks([hashtable]$Options) {
     $reviews = @{}
     foreach ($record in $ledger.Tasks) {
         $key = $record.Task.Id
-        $network = $Options.Online -and $key -eq $id -and $record.Stage -in 'Delivered','Retired'
+        $network = $Options.Online -and $key -eq $id -and $record.Stage -ne 'Active'
         $reviews[$key] = Get-StewardTaskReview $record $roots $budget $network
     }
     $rows = @(
@@ -243,7 +243,15 @@ function Invoke-StewardTasks([hashtable]$Options) {
                 if ($row.Status -eq 'Retired') { $row.Details = 'SharedInUse' }
             }
             if ($action -eq 'advance' -and $key -eq $id) {
-                if ($row.Next -in 'Verified','Reclaimable' -and !$Options.Online) { $row.Details = 'ExplicitOnlineVerificationRequired' }
+                # Only an explicit state operation can persist revocation. A failed
+                # refresh must not resurrect a stale exclusion at the next offline read.
+                if ($row.Status -eq 'Active' -and $record.Stage -in 'Verified','Retired','Reclaimable') {
+                    $record.Stage = $row.RecordedStage = 'Active'
+                    $record.Fingerprint = $null
+                    $record.VerifiedAt = $row.VerifiedAt = $null
+                    $changed = $true
+                }
+                if (!$row.Details -and $row.Next -in 'Verified','Reclaimable' -and !$Options.Online) { $row.Details = 'ExplicitOnlineVerificationRequired' }
                 if (!$row.Details -and $row.Next -ne 'ReviewOnly') {
                     $record.Stage = $row.Status = $row.Next
                     $record.Fingerprint = $row.Fingerprint

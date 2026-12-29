@@ -104,10 +104,13 @@ function Compare-StewardObservation {
         } elseif (!$a) { $state='Added' }
         elseif ($b.Status -eq 'Missing' -and $a.Status -ne 'Missing') { $state='Missing'; $impact='Required value unavailable' }
         elseif ($a.Source -ne $b.Source) { $state='SourceChanged'; $impact='Verify identity and publisher' }
+        elseif ($row.Kind -eq 'Software' -and ($Earlier -or $a.PackageId) -and $a.PackageId -ne $b.PackageId) {
+            $state='IdentityChanged'; $impact='Registered package identity differs'; $next='Confirm source and package ID'
+        }
         elseif ($row.Kind -eq 'Software') {
             if ($old -ceq $new) { continue }
             if ((Get-StewardVersion $old) -ceq (Get-StewardVersion $new)) { $state='Equivalent'; $impact='Trailing zeros only'; $next='No change needed' }
-            elseif ($a.VersionPolicy -in 'AutoUpdate','Minimum' -and $new -match '^\d+(\.\d+){1,3}$' -and
+            elseif ($a.VersionPolicy -in 'AutoUpdate','Minimum' -and ($new -as [version]) -and ($old -as [version]) -and $new -match '^\d+(\.\d+){1,3}$' -and
                 $old -match '^\d+(\.\d+){1,3}$' -and [version]$new -gt [version]$old) {
                 $state='WithinPolicy'; $impact='Newer version allowed'; $next='Confirm application health'
             } else { $state='VersionChanged'; $impact='Review version requirements' }
@@ -131,6 +134,7 @@ function Compare-StewardObservation {
         $results.Add([pscustomobject][ordered]@{
             Kind=$row.Kind; Key=$row.Key; Scope=$row.Scope; Status=$state; Before=$a.Value; After=$b.Value
             Evidence="$($a.Source) -> $($b.Source) [$($b.Status)]"; Impact=$impact; Next=$next
+            BeforeIdentity=$a.PackageId; AfterIdentity=$b.PackageId
             Layer=$layers[$slot]; Exception=$decision
         })
     }

@@ -56,7 +56,7 @@ function Get-StewardGitContext([string]$Root, $Authorized, $Evidence) {
         # already selected. No probing of arbitrary gitdir or commondir targets.
         $Evidence.SharedHistory = $true
         $marker = Read-StewardGitMarker $gitDir
-        if ($marker -notmatch '\Agitdir: ([a-z]:\\.+)\\\.git\\worktrees\\([^\\]+)\z') { throw 'ExternalGitDirectory' }
+        if ($marker -match '~[0-9]' -or $marker -notmatch '\Agitdir: ([a-df-z]:\\.+)\\\.git\\worktrees\\([^\\]+)\z') { throw 'ExternalGitDirectory' }
         $common = Get-LocalPath $Matches[1]
         if ($common -notin $Authorized -or $common -eq $Root) { throw 'MainWorktreeRequired' }
         $gitDir = Get-LocalPath $marker.Substring(8)
@@ -147,7 +147,10 @@ function Get-StewardLfsEvidence($Context, $Files, [string]$Root, [string]$Matche
 }
 
 function Get-StewardRemoteEvidence($Entry, $Evidence, $Context, $Files, $Budget, $Issues) {
-    $public = Get-StewardItem $Entry Public
+    # Read consent directly. A PowerShell function returning a singleton array
+    # would enumerate it and silently turn [true] into a scalar authorization.
+    $public = $false
+    if ($Entry.PSObject.Properties['Public']) { $public = $Entry.Public }
     $repo = [string](Get-StewardItem $Entry Repository)
     $ref = [string](Get-StewardItem $Entry PublicRef)
     if ($public -isnot [bool] -or !$public -or $repo -cnotmatch '\A[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_][A-Za-z0-9._-]{0,99}\z') {
@@ -228,7 +231,8 @@ function Get-StewardTarget($Entry, $Authorized, $Budget, [bool]$Online, [bool]$D
     $path = [string]$Entry.Path
     $target = [string](Get-StewardItem $Entry TargetVersion 'refs/remotes/origin/main')
     $repo = [string](Get-StewardItem $Entry Repository)
-    $completed = Get-StewardItem $Entry Completed $false
+    $completed = $false
+    if ($Entry.PSObject.Properties['Completed']) { $completed = $Entry.Completed }
     $copy = [string](Get-StewardItem $Entry RecoveryCopy)
     $required = @(Get-StewardItem $Entry RequiredFile | Where-Object { $null -ne $_ })
     $e = [ordered]@{
@@ -349,7 +353,7 @@ function Get-StewardBatch($Entries, $Budget, [bool]$Network, [bool]$Discover) {
     . (Join-Path $PSScriptRoot 'Source-Preflight.ps1')
     $authorized = @(
         foreach ($entry in $Entries) {
-            try { Get-LocalPath ([string]$entry.Path).TrimEnd('\','/') } catch { continue }
+            try { Resolve-StewardPath -Path $entry.Path -Directory } catch { continue }
         }
     )
     $gitPath = $null

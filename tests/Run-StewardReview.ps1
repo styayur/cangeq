@@ -43,6 +43,10 @@ function New-SampleSnapshot {
 try {
     $before=New-SampleSnapshot
     $after=New-SampleSnapshot
+    $before.Rows+=@(New-SampleRow Software IdenticalName '1.0')
+    $after.Rows+=@(New-SampleRow Software IdenticalName '1.0')
+    $before.Rows[-1] | Add-Member NoteProperty PackageId 'Test.Old'
+    $after.Rows[-1] | Add-Member NoteProperty PackageId 'Test.New'
     $after.Rows[0].Value='2.0.0'
     $after.Rows[1].Value='2.1'
     $after.Rows[2].Value='C:\Temp\tools'
@@ -58,7 +62,7 @@ try {
     $second=& "$homeDir/whinset.ps1" diff -Before $a -After $b -Json
     $diff=$first | ConvertFrom-Json
     Confirm-Sample ($diff.Comparable -and $first -ceq $second) 'stable comparison across CLI names'
-    foreach ($state in 'Equivalent','Conflict','Missing','SourceChanged') {
+    foreach ($state in 'Equivalent','Conflict','Missing','SourceChanged','IdentityChanged') {
         Confirm-Sample ($diff.Rows.Status -contains $state) $state
     }
     Confirm-Sample ($diff.Rows.Impact -like 'Temporary*') 'temporary directory in persistent PATH'
@@ -87,7 +91,10 @@ try {
         Gates=@(@{Id='G0';Status='Verified';Reason='Synthetic readback'},@{Id='G1';Status='Failed';Reason='No compiler'})}
     Write-StewardJson "$old\needs.json" $needs
     $opts=@{Command='handoff';Action='impact';Scenario='WholeDisk';Before=$a;InputPath="$old\needs.json"}
+    Write-StewardJson "$old\filtered.json" @{Schema='cangeq.projects/1';TotalProjects=2;Rows=@()}
+    Confirm-Blocked {Invoke-Steward ($opts+@{ProjectsPath="$old\filtered.json"})} 'filtered project report cannot hide a gap'
     $impact=Invoke-Steward $opts
+    Confirm-Sample ($impact.Rows.Detail -contains 'ProjectsNotChecked') 'missing project coverage retained'
     Confirm-Sample (@($impact.Rows | Where-Object Status -eq Affected).Count -ge 3) 'whole device includes D and WSL'
     $opts.Scenario='SystemVolume';$opts.Action='export';$opts.OutputPath="$old\base.json"
     $result=Invoke-Steward $opts
@@ -135,6 +142,8 @@ try {
     Confirm-Blocked {Write-StewardJson "$new\nested.json" @{} -Outside $work} 'report boundary'
     Confirm-Blocked {Resolve-StewardPath "$new\..\bad.json" -NewFile} 'parent alias'
     Confirm-Blocked {Invoke-Steward @{Command='diff';Before=$b;After=$b;Online=$true}} 'no network opt-in for review'
+    Confirm-Blocked {Resolve-StewardPath "$new\reserved.json" -NewFile -Outside '\\server\share'} 'no UNC boundary resolution'
+    Confirm-Blocked {Resolve-StewardPath "$new\.git\reserved.json" -NewFile} 'no metadata reports'
     $events="$new\events.jsonl"
     $null=& "$homeDir/whinset.ps1" diff -Before $b -After $b -EventsPath $events -Json
     Confirm-Sample ($LASTEXITCODE -eq 0 -and ![IO.File]::Exists($events)) 'observer ignores session and event sinks'

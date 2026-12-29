@@ -30,6 +30,7 @@ function Invoke-Steward {
     if ($Options.Online -and ($Options.Offline -or
         !(($command -eq 'projects' -and $Options.Action -eq 'verify') -or
           ($command -eq 'tasks' -and $Options.Action -eq 'advance')))) { throw 'Invalid online mode.' }
+    if ($Options.Action -and $command -in 'diff','snapshot') { throw 'Unexpected subcommand.' }
     if ($Options.Share -and $command -notin 'inspect','snapshot') { throw 'Share requires inspect or snapshot.' }
     if ($command -eq 'handoff' -and $Options.Action -in 'export','record' -and !$Options.OutputPath) { throw 'A new OutputPath is required.' }
     if ($Options.OutputPath) {

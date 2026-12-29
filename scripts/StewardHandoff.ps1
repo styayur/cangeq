@@ -58,7 +58,7 @@ function Get-StewardImpact($Sample,[string]$Scenario) {
 
 function Test-StewardBinding($Old,$New) {
     if (!$New) { return 'NotCompared' }
-    if (!$Old.Volumes.Count -or !$Old.SystemDrive -or $Old.SystemDrive -ne $New.SystemDrive) { return 'Unconfirmed' }
+    if (!$Old.Volumes.Count -or $Old.Volumes.Drive -notcontains $Old.SystemDrive -or !$Old.SystemDrive -or $Old.SystemDrive -ne $New.SystemDrive) { return 'Unconfirmed' }
     foreach ($v in $Old.Volumes) {
         $live=@($New.Volumes | Where-Object Drive -eq $v.Drive)
         if ($live.Count -ne 1) { return 'MissingOrAmbiguousVolume' }
@@ -100,17 +100,21 @@ function Invoke-StewardHandoff([hashtable]$Options) {
     $current=$null
     $needs=$null
     $projects=@()
+    $projectGaps=@('ProjectsNotChecked')
     if ($action -in 'export','impact') {
         $baseline=Read-StewardJson $Options.Before
         Assert-StewardSnapshot $baseline
         if ($Options.InputPath) { $needs=Read-StewardJson $Options.InputPath }
         if ($Options.ProjectsPath) {
             $report=Read-StewardJson $Options.ProjectsPath
-            if ($report.Rows -isnot [array]) { throw 'Expected a projects report.' }
-            $projects=@($report.Rows | Select-Object Name,Status,Next)
+            if ($report.Schema -cne 'cangeq.projects/1' -or $report.Rows -isnot [array] -or
+                $report.Rows.Count -ne $report.TotalProjects) { throw 'Use an unfiltered cangeq.projects/1 report.' }
+            $projectGaps=@($report.CoverageGaps)
+            if (!$report.Rows.Count) { $projectGaps+='NoTargetsObserved' }
+            $projects=@($report.Rows | Select-Object Name,Status,Next,Details)
         }
         $body=[pscustomobject][ordered]@{
-            Schema='cangeq.checkpoints/1'; Scenario=$Options.Scenario; Projects=$projects
+            Schema='cangeq.checkpoints/1'; Scenario=$Options.Scenario; Projects=$projects; ProjectGaps=$projectGaps
             Records=@([pscustomobject]@{Checkpoint='T0';Sample=$baseline;Needs=$needs})
         }
     } elseif ($action -in 'import','record','report') {
@@ -129,12 +133,23 @@ function Invoke-StewardHandoff([hashtable]$Options) {
     } else { throw 'Choose impact, export, import, record or report.' }
     $binding=Test-StewardBinding $baseline $current
     $comparison=$null
-    if ($current) { $comparison=Compare-StewardObservation $baseline $current $null }
+    if ($current) {
+        $comparison=Compare-StewardObservation $baseline $current $null
+        if (!$comparison.Comparable -and $binding -eq 'Consistent') { $binding='Incomparable' }
+    }
     $rows=@(Get-StewardGates $needs)
     $open=@($rows | Where-Object Status -notin 'Verified','NA').Count
     $rows+=@(Get-StewardImpact $baseline $body.Scenario)
+    foreach ($gap in $body.ProjectGaps) {
+        $rows+=[pscustomobject]@{Kind='Coverage';Key='Projects';Status='Unknown';Detail=$gap;Evidence='T0'}
+    }
+    foreach ($source in $baseline.Sources) {
+        if ($source.Status -ne 'Observed') {
+            $rows+=[pscustomobject]@{Kind='Coverage';Key=$source.Name;Status=$source.Status;Detail=$source.Reason;Evidence='T0'}
+        }
+    }
     foreach ($p in $body.Projects) {
-        $rows+=[pscustomobject]@{Kind='Project';Key=$p.Name;Status=$p.Status;Detail=$p.Next;Evidence='T0'}
+        $rows+=[pscustomobject]@{Kind='Project';Key=$p.Name;Status=$p.Status;Detail=$p.Next;Evidence=$p.Details}
     }
     foreach ($key in 'Source','PersonalData','Machine') {
         $answer=$needs.Recovery.$key

@@ -56,6 +56,13 @@ jobs:
       - name: Workspace safety and snapshot
         shell: powershell
         run: ./tests/Run-WorkspaceTests.ps1
+      - name: Genesis plan, storage, workflow and setup fixtures
+        shell: powershell
+        run: |
+          foreach ($suite in 'GenesisPlan','GenesisStorage','GenesisWorkflow','Setup','FreshSetup','Reconcile') {
+            & "./tests/Run-${suite}Tests.ps1"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
       - name: Beta security, reliability and extended suites on Windows PowerShell 5.1
         shell: powershell
         run: |
@@ -121,6 +128,13 @@ jobs:
       - name: Workspace safety and snapshot
         shell: pwsh
         run: ./tests/Run-WorkspaceTests.ps1
+      - name: Genesis plan, storage, workflow and setup fixtures
+        shell: pwsh
+        run: |
+          foreach ($suite in 'GenesisPlan','GenesisStorage','GenesisWorkflow','Setup','FreshSetup','Reconcile') {
+            & "./tests/Run-${suite}Tests.ps1"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
       - name: Beta security, reliability and extended suites on PowerShell 7
         shell: pwsh
         run: |
@@ -210,6 +224,22 @@ jobs:
           name: release-reproducibility
           path: ${{ runner.temp }}/reproducibility-SHA256SUMS.txt
           if-no-files-found: error
+
+  portable-policy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Portable guard and offline runtime fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n cangeq.sh
+          bash -n whinset.sh
+          pwsh -NoProfile -File ./tests/Run-UvGuardTests.ps1
+          pwsh -NoProfile -File ./tests/Run-ReconcileRuntimeTests.ps1
 
   metadata-and-completion:
     runs-on: windows-latest

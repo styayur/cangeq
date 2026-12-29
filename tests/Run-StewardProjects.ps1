@@ -16,6 +16,7 @@ $ledger = "$base\ledger.json"
 $inputFile = "$base\input.json"
 $utf8 = [Text.UTF8Encoding]::new($false)
 $script:checked = 0
+$script:archiveMismatch = $false
 function Confirm-StewardResult($Condition,[string]$Description) {
     if (!$Condition) { throw "Failed $Description" }
     $script:checked++
@@ -37,6 +38,7 @@ function Invoke-Batch([object[]]$Entries,[switch]$Verify,[string]$Filter) {
 # Substitution at the HTTP boundary only. Genesis checks actual blob identities in memory.
 function Invoke-StewardArchive($Repository,$Commit,$Files,$CrLf) {
     if (!$Repository.StartsWith('sample/')) { throw 'Unexpected remote' }
+    if ($script:archiveMismatch) { return $false }
     Test-SourceArchive $archiveBytes $Files $CrLf
 }
 function Get-StewardPublicRef($Repository,$PublicRef,$Commit) {
@@ -74,6 +76,13 @@ try {
     $batch = Invoke-Batch @($item,$other,$done) -Verify
     Confirm-StewardResult ($batch.TotalProjects -eq 3 -and $batch.Rows.Status -contains 'RemoteRecoverable' -and $batch.Rows.Details -contains 'PublicRefRateLimited' -and $batch.Rows.Details -contains 'PublicConsentRequired') 'Partial online result, rate limit and explicit consent'
     Confirm-StewardResult ($indexHash -ceq (Get-FileHash -LiteralPath "$repo\.git\index").Hash) 'Observation preserves Git index'
+    $malformed = $item.Clone()
+    $malformed.Public = @($true)
+    $rejected = (Invoke-Batch $malformed -Verify).Rows[0]
+    Confirm-StewardResult ($rejected.Status -eq 'Undetermined' -and $rejected.Details -eq 'PublicConsentRequired' -and $rejected.Targets[0].Evidence.Reference -eq 'NotChecked') 'An array containing true cannot authorize public verification'
+    $malformed.Public = $false
+    $malformed.Completed = @($true)
+    Confirm-StewardResult ((Invoke-Batch $malformed).Rows[0].Details -eq 'InvalidCompletionFlag') 'An array containing true cannot mark completion'
     $batch = Invoke-Batch @($item,$done) -Filter Excluded
     Confirm-StewardResult ($batch.TotalTargets -eq 2 -and $batch.Rows.Count -eq 1 -and $batch.Rows[0].Status -eq 'Completed') 'Filter preserves denominator'
     $item.Rebuild = @{Commit=(Invoke-Fixture $repo rev-parse HEAD);Result='Passed';CheckedUtc='2026-01-01T00:00:00Z';Evidence='isolated fixture'}
@@ -139,6 +148,15 @@ try {
     Confirm-StewardResult ((Invoke-Ledger advance -Online).Rows[0].Status -eq 'Reclaimable') 'Online recheck before suggestion'
     $beforeRead = (Get-FileHash -LiteralPath $ledger).Hash
     Confirm-StewardResult ((Invoke-Ledger list -Filter Excluded).Rows.Count -eq 1 -and $beforeRead -eq (Get-FileHash -LiteralPath $ledger).Hash) 'Read-only migration exclusion'
+    $script:archiveMismatch = $true
+    $revoked = Invoke-Ledger advance -Online
+    $script:archiveMismatch = $false
+    $offline = (Invoke-Ledger list).Rows[0]
+    Confirm-StewardResult ($revoked.Changed -and $revoked.Rows[0].Details -match 'ArchiveRequired' -and !$offline.CanExclude -and $offline.RecordedStage -eq 'Active' -and !$offline.VerifiedAt) 'Failed refresh withdraws previous exclusion on subsequent offline reads'
+    $null = Invoke-Ledger advance
+    $null = Invoke-Ledger advance -Online
+    $null = Invoke-Ledger advance
+    Confirm-StewardResult ((Invoke-Ledger advance -Online).Rows[0].Status -eq 'Reclaimable') 'Reinstatement requires a new complete review'
     $peer = $task.Clone()
     $peer.Id = 't2'
     $peer.Source = 'Qoder'

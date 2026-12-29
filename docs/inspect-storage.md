@@ -72,4 +72,3 @@ Run the commands above in the extracted Stewardship directory as a standard Wind
 `capacity compare` requires two complete scans with matching depth, identities, permissions and roots. `capacity budget` uses non-overlapping additional destination bytes including concurrent temporary work, rollback and reserve. The sample predicts a shortfall of ten bytes. Allow for links and sparse files expanding during migration. No command installs, moves or removes files.
 
 [CLI](cli.md) · [工作空间 / Workspace](workspace.md) · [版本变化 / History](../CHANGELOG.md)
-

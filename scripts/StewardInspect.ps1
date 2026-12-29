@@ -19,6 +19,7 @@ function New-StewardObservation($Kind,$Key,$Value,$Source,$Scope,$Status='Observ
 function Get-StewardPathState([string]$Path,[switch]$File) {
     # Query attributes one component at a time. Never use Test-Path on an unresolved final path.
     if ($Path -notmatch '^[A-Z]:[\\/]' -or $Path -match '^E:|[\x00-\x1f*?"<>|%]' -or
+        $Path -match '[\\/](?:sessions|archived_sessions)(?:[\\/]|$)' -or
         $Path.Substring(3) -match ':|(^|[\\/])(\.\.?|CON|NUL|AUX|PRN|COM[0-9¹²³]|LPT[0-9¹²³])(\.|[\\/]|$)|[. ]([\\/]|$)') {
         return 'NotRun'
     }
@@ -70,7 +71,8 @@ function Get-StewardTopology($Volumes,$Partitions,$Disks) {
             $d=@($Disks | Where-Object { $_.Number -eq $p[0].DiskNumber })
             if ($p[0].IsOffline -or ($d.Count -eq 1 -and $d[0].IsOffline)) {
                 $status='Offline'; $reason='Partition or device offline'
-            } elseif ($d.Count -eq 1 -and $d[0].UniqueId -and $d[0].BusType -notin 0,8,9,14,15,16) {
+            } elseif ($d.Count -eq 1 -and $d[0].UniqueId -and $d[0].BusType -in 1,2,3,4,5,6,7,10,11,12,13,17,18,19 -and
+                @($Disks | Where-Object UniqueId -eq $d[0].UniqueId).Count -eq 1) {
                 $disk=Get-StewardPrivateId $d[0].UniqueId
                 if ($v.UniqueId) {$status='Observed';$reason=''}
             }
@@ -92,6 +94,7 @@ function Get-StewardVolumeData {
         $drive=[IO.DriveInfo]::new($name)
         if ($drive.DriveType -notin 'Fixed','Removable') {continue}
         $letter=$name[0]
+        $volume=@()
         try {
             # MSFT_* DriveLetter uses CimType Char16. Some providers require the numeric form.
             foreach ($predicate in "DriveLetter = '$letter'","DriveLetter = $([int]$letter)") {
@@ -143,6 +146,7 @@ function Get-StewardRoles {
             }
         }
         if ($config) {
+            if ($config -match '[\\/](?:sessions|archived_sessions)(?:[\\/]|$)') {throw 'Excluded configuration path.'}
             if ($config -match '[\\/]storage\.json$') {
                 $current=$config.Substring(0,$config.Length-12)+'settings.json'
                 $probe=Get-StewardPathState $current -File

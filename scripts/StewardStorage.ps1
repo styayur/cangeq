@@ -22,6 +22,7 @@ function Invoke-StewardScan([hashtable]$Options) {
     $gaps=@();$roots=@();$tasks=@{}
     foreach ($path in @($spec.Roots | Sort-Object Length)) {
         if ($path -isnot [string] -or $path -notmatch '^[A-DF-Z]:[\\/].+') {throw 'Use healthy local directories only.'}
+        if ($path -match '[\\/](?:sessions|archived_sessions)(?:[\\/]|$)') {throw 'Session directories are excluded.'}
         try {$normal=Resolve-StewardPath $path -Directory}
         catch {
             $failure=$_.Exception.GetBaseException()
@@ -54,21 +55,33 @@ function Invoke-StewardScan([hashtable]$Options) {
     $start=[datetime]::UtcNow.ToString('o')
     $scan=[Cangeq.CapacityScan]::new()
     $scan.Run([string[]]$roots,$tasks,$depth,$entries,$seconds,$cancel,$Options.Progress)
-    $rows=@($scan.Rows | Sort-Object @{Expression='AllocatedBytes';Descending=$true},Path,Category,Task)
+    $rows=@($scan.Rows | ForEach-Object {
+        if (!$_.Files -and $_.Status -eq 'Partial') {
+            [pscustomobject]@{
+                Path=$_.Path; Category=$_.Category; Task=$_.Task; Status='Partial'; Files=$null
+                LogicalBytes=$null; AllocatedBytes=$null; SingleLinkBytes=$null
+                SharedLinks=$_.SharedLinks; SparseOrCompressed=$_.SparseOrCompressed
+            }
+        } else {$_}
+    } | Sort-Object @{Expression='AllocatedBytes';Descending=$true},Path,Category,Task)
     $gaps+=@($scan.Gaps)
     $status=if ($scan.StopReason -or $gaps.Count) {'Partial'} else {'Observed'}
     $logical=$allocated=$null
-    if ($rows.Count -or $status -eq 'Observed') {
+    if (@($rows | Where-Object Files).Count -or $status -eq 'Observed') {
         $logical=0L;$allocated=0L
         foreach ($row in $rows) {
+            if ($null -eq $row.LogicalBytes) {continue}
             $logical+=$row.LogicalBytes
             $allocated+=$row.AllocatedBytes
             if ($status -eq 'Partial') {$row.Status='Partial'}
         }
     }
     $taskUsage=@($rows | Where-Object Task | Group-Object Task | ForEach-Object {
+        $bytes=if (@($_.Group | Where-Object { $null -ne $_.AllocatedBytes }).Count) {
+            [long]($_.Group | Measure-Object AllocatedBytes -Sum).Sum
+        }
         [pscustomobject]@{
-            Task=$_.Name; ObservedBytes=[long]($_.Group | Measure-Object AllocatedBytes -Sum).Sum
+            Task=$_.Name; ObservedBytes=$bytes
             Suggestion='Review outputs and every dependent task. No removal authorized.'
         }
     } | Sort-Object ObservedBytes -Descending)
@@ -101,7 +114,8 @@ function Compare-StewardCapacity($Before,$After) {
     }
     $comparable=$true
     foreach ($sample in $Before,$After) {
-        if ($sample.Status -ne 'Observed' -or !$sample.VolumeIds.Count -or $sample.VolumeIds.Count -ne $sample.Roots.Count -or
+        if (!$sample.StartedUtc -or !$sample.EndedUtc -or ([datetimeoffset]$sample.StartedUtc) -gt ([datetimeoffset]$sample.EndedUtc) -or
+            $sample.Status -ne 'Observed' -or !$sample.VolumeIds.Count -or $sample.VolumeIds.Count -ne $sample.Roots.Count -or
             $null -eq $sample.LogicalBytes -or $null -eq $sample.AllocatedBytes -or $sample.Units -ne 'bytes') {$comparable=$false}
     }
     if (($Before.Roots -join '|') -ine ($After.Roots -join '|') -or ($Before.VolumeIds -join '|') -ine ($After.VolumeIds -join '|') -or

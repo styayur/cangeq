@@ -118,13 +118,30 @@ try {
     Wait-Desk
     Assert-View ($d.Summary.Text -like '*Partial*Cancelled*') "Partial scan was lost · $($d.Summary.Text)"
     $d.Area.SelectedIndex=5
+    $d.Action.SelectedIndex=1
+    $d.Fields.Before.Text=Join-Path $fixtures 'Before.json'
+    $d.Fields.OutputPath.Text=Join-Path $fixtures 'Handoff.json'
+    Invoke-Control $d.Run
+    Wait-Desk
+    $package=Join-Path $fixtures 'Handoff.json'
+    Assert-View ([IO.File]::Exists($package) -and $d.Items.Name -contains 'G0') "Failed to create a handoff · $($d.Summary.Text)"
+    $original=[IO.File]::ReadAllText($package)
+    Invoke-Control $d.Run
+    Wait-Desk
+    Assert-View ($d.Run.Content -eq 'Retry' -and [IO.File]::ReadAllText($package) -ceq $original) 'Existing handoff overwritten'
+    $d.Action.SelectedIndex=2
+    $d.Fields.Bundle.Text=$package
+    $d.Fields.After.Text=Join-Path $fixtures 'After.json'
+    Invoke-Control $d.Run
+    Wait-Desk
+    Assert-View ($d.Items.Status -contains 'VersionChanged' -and $d.Items.Status -contains 'NotRun') "Failed to import · $($d.Summary.Text)"
     $d.Action.SelectedIndex=3
     Invoke-Control $d.Info
-    Assert-View ($d.Drawer.IsExpanded -and $d.Details.Text.Length -gt 150) 'Missing offline help'
+    Assert-View ($d.Drawer.IsExpanded -and $d.Details.Text -ceq [IO.File]::ReadAllText((Join-Path $root 'docs/stewardship.md'))) 'Missing offline help'
 } finally {
     if ($d.Job) { Stop-StewardWork; Wait-Desk }
     $window.Close()
-    foreach ($file in 'Before.json','After.json') {
+    foreach ($file in 'Before.json','After.json','Handoff.json') {
         [IO.File]::Delete((Join-Path $fixtures $file))
     }
     [IO.Directory]::Delete($fixtures,$false)

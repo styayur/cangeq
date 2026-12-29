@@ -78,6 +78,7 @@ try {
     Assert-Check (![Cangeq.CapacityScan]::HasSingleLink($file) -and [Cangeq.CapacityScan]::HasSingleLink($inputFile)) 'hard link identity for shared data checks'
     Assert-Check ($scan.TaskUsage[0].Task -eq 'sample' -and $scan.TaskUsage[0].ObservedBytes -eq $scan.AllocatedBytes) 'allocated task breakdown'
     Assert-Check (($before -eq (Get-FileHash -LiteralPath $file).Hash) -and [IO.Directory]::GetFileSystemEntries($work).Count -eq 2) 'no fixture changes from scan'
+    Assert-Rejected {Invoke-Steward @{Command='capacity';Action='scan';Root="$work\sessions\sample"}} 'direct session root excluded before access'
     Assert-Rejected {Invoke-Steward @{Command='capacity';Action='scan';Root=$work;OutputPath="$case\before.json"}} 'refuse overwrite'
     Assert-Rejected {Invoke-Steward @{Command='capacity';Action='scan';InputPath=$inputFile;OutputPath="$work\bad.json"}} 'reject output inside roots'
     [IO.File]::WriteAllBytes("$work\pending.txt",[byte[]]::new(30))
@@ -123,7 +124,75 @@ try {
     } else {Write-Output 'NOT RUN long path creation (PowerShell 7 fixture only)'}
     if ($env:GITHUB_ACTIONS -eq 'true' -and $env:RUNNER_ENVIRONMENT -eq 'github-hosted') {
         # Do not upload machine rows, even from an ephemeral hosted runner.
-        $live=Invoke-Steward @{Command='inspect';Action='all'}
+        function Get-GuardState {
+            foreach ($scope in 'User','Machine') {
+                foreach ($value in 'PATH','CANGEQ_STORAGE_CONFIG','WHINSET_STORAGE_CONFIG','CANGEQ_STATE_ROOT','WHINSET_STATE_ROOT') {
+                    $data=[Environment]::GetEnvironmentVariable($value,$scope)
+                    "$scope/$value/$(Get-StewardPrivateId $data)"
+                }
+            }
+            foreach ($rootKey in [Microsoft.Win32.Registry]::CurrentUser,[Microsoft.Win32.Registry]::LocalMachine) {
+                foreach ($name in 'Run','RunOnce') {
+                    $key=$rootKey.OpenSubKey("Software\Microsoft\Windows\CurrentVersion\$name",$false)
+                    if (!$key) {continue}
+                    try {
+                        foreach ($entry in ($key.GetValueNames() | Sort-Object)) {
+                            Get-StewardPrivateId ("$($key.Name)/$entry/" + [string]$key.GetValue($entry,'',1))
+                        }
+                    } finally {$key.Dispose()}
+                }
+            }
+        }
+        function Get-OwnedSocketCount {
+            # Sample current process ownership only. Never collect addresses or packet content.
+            $count=0
+            foreach ($class in 'MSFT_NetTCPConnection','MSFT_NetUDPEndpoint') {
+                $count+=@(Get-CimInstance -Namespace root/StandardCimv2 -ClassName $class -Filter "OwningProcess = $PID" -Property OwningProcess -OperationTimeoutSec 5 -ErrorAction Stop).Count
+            }
+            $count
+        }
+        $guard="$case\managed.json"
+        Copy-Item -LiteralPath (Join-Path $repo 'config/genesis.json') -Destination $guard
+        $oldLog=$env:WHINSET_SESSION_LOG_ROOT; $oldConfig=$env:WHINSET_STORAGE_CONFIG
+        $eventId='cangeq-child-'+[guid]::NewGuid().ToString('N')
+        $worker=[powershell]::Create()
+        try {
+            $env:WHINSET_SESSION_LOG_ROOT="$case\logs"; $env:WHINSET_STORAGE_CONFIG=$guard
+            $registryBefore=@(Get-GuardState) -join '|'
+            $guardBefore=(Get-FileHash -LiteralPath $guard).Hash
+            $original=@([IO.Directory]::GetFileSystemEntries($case) | Sort-Object) -join '|'
+            $baseSockets=Get-OwnedSocketCount
+            $null=Register-CimIndicationEvent -Query "SELECT * FROM Win32_ProcessStartTrace WHERE ParentProcessID = $PID" -SourceIdentifier $eventId -ErrorAction Stop
+            # Prove the observer can see even a short-lived child before checking the product.
+            & "$env:SystemRoot\System32\cmd.exe" /d /c 'exit 0'
+            $marker=Wait-Event -SourceIdentifier $eventId -Timeout 10
+            Assert-Check ($marker.SourceEventArgs.NewEvent.ProcessName -eq 'cmd.exe') 'hosted process observer positive control'
+            Remove-Event -EventIdentifier $marker.EventIdentifier
+            [void]$worker.AddScript({param($entry)
+                $ErrorActionPreference='Stop'
+                . $entry
+                Invoke-Steward @{Command='inspect';Action='all'}
+            }).AddArgument((Join-Path $repo 'scripts/Steward.ps1'))
+            $pending=$worker.BeginInvoke()
+            $maxSockets=0; $samples=0
+            do {
+                $maxSockets=[math]::Max([int]$maxSockets,[int](Get-OwnedSocketCount))
+                $samples++
+                Start-Sleep -Milliseconds 75
+            } while (!$pending.IsCompleted)
+            $live=$worker.EndInvoke($pending)[0]
+            Start-Sleep -Milliseconds 500
+            $newChildren=@(Get-Event -SourceIdentifier $eventId -ErrorAction SilentlyContinue)
+            Assert-Check (!$newChildren.Count) 'hosted observer started no direct child'
+            Assert-Check ($maxSockets -le $baseSockets) "hosted observer no socket count increase in $samples samples"
+            Assert-Check (($registryBefore -ceq (@(Get-GuardState) -join '|'))) 'hosted PATH, storage, state, Run and RunOnce unchanged'
+            Assert-Check ($guardBefore -ceq (Get-FileHash -LiteralPath $guard).Hash -and $original -ceq (@([IO.Directory]::GetFileSystemEntries($case) | Sort-Object) -join '|')) 'hosted no settings write or session directory'
+        } finally {
+            Unregister-Event -SourceIdentifier $eventId -ErrorAction SilentlyContinue
+            Remove-Event -SourceIdentifier $eventId -ErrorAction SilentlyContinue
+            $worker.Dispose()
+            $env:WHINSET_STORAGE_CONFIG=$oldConfig; $env:WHINSET_SESSION_LOG_ROOT=$oldLog
+        }
         Assert-Check ($live.Schema -eq 'cangeq.inspect/1' -and $live.Volumes.Drive -contains $env:SystemDrive -and $live.Rows.Kind -contains 'Resolution') 'hosted runner offline inventory'
         Assert-Check ($live.Rows.Kind -contains 'Software' -and $live.Rows.Kind -contains 'Role') 'hosted registration and storage layout'
     }
