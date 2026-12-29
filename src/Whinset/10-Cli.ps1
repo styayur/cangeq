@@ -11,15 +11,15 @@
 function Invoke-Whinset {
     <#
     .SYNOPSIS
-        Deterministic Windows 11 setup with explicit plans, package identities and one-UAC orchestration.
+        Windows Workstation Lifecycle Management with explicit plans, package identities and one-UAC orchestration.
     .DESCRIPTION
-        Whinset separates planning from execution. Use plan to inspect the exact operation graph, apply to execute it, status to inspect resumable state, doctor to check prerequisites and recover to inspect or retry failed/interrupted work.
+        cangeq separates planning from execution. Use plan to inspect the exact operation graph, apply to execute it, status to inspect resumable state, doctor to check prerequisites and recover to inspect or retry failed/interrupted work.
     .EXAMPLE
-        whinset plan -Profile Developer
+        cangeq plan -Profile Developer
     .EXAMPLE
-        whinset apply -Profile Minimal
+        cangeq apply -Profile Minimal
     .EXAMPLE
-        whinset doctor -Json
+        cangeq doctor -Json
     #>
     [CmdletBinding()]
     param(
@@ -58,6 +58,13 @@ function Invoke-Whinset {
         [switch]$Retry,
         [string]$EventsPath = '',
         [string]$ExpectedReviewHash = '',
+        [string]$Project = '',
+        [string]$TargetVersion = '',
+        [string]$RecoveryCopy = '',
+        [string]$Repository = '',
+        [string[]]$RequiredFile = @(),
+        [switch]$Completed,
+        [switch]$Online,
         [string]$BlueprintPath = '',
         [string]$OutputPath = '',
         [string]$Drive = '',
@@ -68,9 +75,34 @@ function Invoke-Whinset {
     $commandKey = [string]$Command
     if ([string]::IsNullOrWhiteSpace($commandKey)) { $commandKey = 'help' }
     $commandKey = $commandKey.ToLowerInvariant()
+    # Module users get the same observer, before event sinks or setup are touched.
+    if ($commandKey -eq 'source-preflight') {
+        if ($Help) {
+            $text = Show-WhinsetHelp -Topic 'source-preflight'
+            if ($Json) { [ordered]@{ Ok=$true; Command='help'; Text=$text } | ConvertTo-Json -Compress }
+            else { $text }
+            $global:LASTEXITCODE=0
+            return
+        }
+        $observer = @{}
+        foreach ($name in $PSBoundParameters.Keys) {
+            if ($name -ne 'Command') { $observer[$name]=$PSBoundParameters[$name] }
+        }
+        try {
+            & (Join-Path (Get-WhinsetRepositoryRoot) 'scripts\Source-Preflight.ps1') @observer
+        } catch {
+            [ordered]@{ Ok=$false; Command=$commandKey; ExitCode=2; Error=$_.Exception.Message } | ConvertTo-Json -Compress
+            $global:LASTEXITCODE=2
+        }
+        return
+    }
     $exitCode = 0
     try {
-        if ($commandKey -notin $script:WhinsetAllowedCommands) { throw "Unknown command '$Command'. Run 'whinset help'." }
+        foreach ($name in @('Project','TargetVersion','RecoveryCopy','Repository','RequiredFile','Completed','Online')) {
+            if ($PSBoundParameters.ContainsKey($name)) { throw "-$name requires source-preflight." }
+        }
+        Assert-WhinsetEnvironmentOverrides
+        if ($commandKey -notin $script:WhinsetAllowedCommands) { throw "Unknown command '$Command'. Run 'cangeq help'." }
         Set-WhinsetEventSink -Path $EventsPath
         $eventSinkPath = if ($null -ne $script:WhinsetEventSink) { $script:WhinsetEventSink.Path } else { '' }
         Write-WhinsetEvent -Name 'session.started' -Phase 'Session' -Data @{ Command=$commandKey; WhinsetVersion=$script:WhinsetVersion; EventsPath=$eventSinkPath }
@@ -139,7 +171,7 @@ function Invoke-Whinset {
             $Storage = $settings.Storage
             $selectionDefaults=$settings.Selection
             $resolvedDesktopSettings=$settings
-        } elseif ($null -eq $Storage -and -not $DataRoot -and (-not $env:WHINSET_DATA_ROOT -or $env:WHINSET_STORAGE_CONFIG) -and -not ($commandKey -eq 'install-cli' -and $env:WHINSET_INSTALL_ROOT -and -not $env:WHINSET_STORAGE_CONFIG) -and $commandKey -in @('plan','apply','status','recover','doctor','install-cli','foundation','update')) {
+        } elseif ($null -eq $Storage -and -not $DataRoot -and (-not (Get-WhinsetOverride 'DATA_ROOT') -or (Get-WhinsetOverride 'STORAGE_CONFIG')) -and -not ($commandKey -eq 'install-cli' -and (Get-WhinsetOverride 'INSTALL_ROOT') -and -not (Get-WhinsetOverride 'STORAGE_CONFIG')) -and $commandKey -in @('plan','apply','status','recover','doctor','install-cli','foundation','update')) {
             $settings=Resolve-WhinsetDesktopSettings
             $Storage=$settings.Storage
             $selectionDefaults=$settings.Selection
@@ -169,15 +201,15 @@ function Invoke-Whinset {
             $global:LASTEXITCODE = [int]$foundation.ExitCode
             return
         }
-        if ($commandKey -eq 'plan' -and 'WUTNet' -in $Package) { throw 'WUTNet is a reviewed script capability, not a WinGet package. Use Start-Whinset.cmd for a combined plan or foundation plan/apply -Package WUTNet with the same -SettingsPath.' }
+        if ($commandKey -eq 'plan' -and 'WUTNet' -in $Package) { throw 'WUTNet is a reviewed script capability, not a WinGet package. Use Start-cangeq.cmd for a combined plan or foundation plan/apply -Package WUTNet with the same -SettingsPath.' }
         if ($ArtifactDirectory -and $commandKey -ne 'apply') { throw '-ArtifactDirectory is only supported by apply, foundation and update.' }
         if ($PlanOnly -and $commandKey -eq 'apply') { $commandKey = 'plan' }
-        if ($null -eq $Storage -and -not $DataRoot -and $env:WHINSET_DATA_ROOT -and $commandKey -in @('plan','apply')) { $DataRoot = [string]$env:WHINSET_DATA_ROOT }
+        if ($null -eq $Storage -and -not $DataRoot -and (Get-WhinsetOverride 'DATA_ROOT') -and $commandKey -in @('plan','apply')) { $DataRoot = [string](Get-WhinsetOverride 'DATA_ROOT') }
         if (-not $ConfigPath) { $ConfigPath = Join-Path (Get-WhinsetRepositoryRoot) 'config\packages.json' }
         switch ($commandKey) {
             'version' {
-                $info = [pscustomobject][ordered]@{ Name='Whinset'; Version=$script:WhinsetVersion; PowerShell=$PSVersionTable.PSVersion.ToString(); Edition=[string]$PSVersionTable.PSEdition; RepositoryRoot=(Get-WhinsetRepositoryRoot) }
-                if ($Json) { Write-Output (ConvertTo-WhinsetJson -Value $info -Depth 8) } else { Write-Output "Whinset $($info.Version)  PowerShell $($info.PowerShell) $($info.Edition)" }
+                $info = [pscustomobject][ordered]@{ Name='Whinset'; ProductName='cangeq'; Version=$script:WhinsetVersion; PowerShell=$PSVersionTable.PSVersion.ToString(); Edition=[string]$PSVersionTable.PSEdition; RepositoryRoot=(Get-WhinsetRepositoryRoot) }
+                if ($Json) { Write-Output (ConvertTo-WhinsetJson -Value $info -Depth 8) } else { Write-Output "cangeq $($info.Version)  PowerShell $($info.PowerShell) $($info.Edition)" }
             }
             'plan' {
                 $plan = New-WhinsetPlan -CatalogPath $ConfigPath -Profile $Profile -Package $Package -Exclude $Exclude -Group $Group -IncludePersonal:$IncludePersonal -SkipStoreApps:$SkipStoreApps -Stage $Stage -ConfigureEnvironment:$ConfigureEnvironment -DataRoot $DataRoot -Storage $Storage -AllowSystemInstall:$AllowSystemInstall -PythonVersion $PythonVersion -SkipCondaInit:$SkipCondaInit -EnableWsl:$EnableWsl -EnableDocker:$EnableDocker -DockerSmokeTest:$DockerSmokeTest -ApplicationsOnly:$ApplicationsOnly -MaxAttempts $MaxAttempts -InstallTimeoutSeconds $InstallTimeoutSeconds -Offline:$Offline
@@ -226,7 +258,7 @@ function Invoke-Whinset {
             }
             'resolve' {
                 if (-not $Topic -and $Package.Count -gt 0) { $Topic = $Package[0] }
-                if (-not $Topic) { throw 'resolve requires a query, for example: whinset resolve chrome' }
+                if (-not $Topic) { throw 'resolve requires a query, for example: cangeq resolve chrome' }
                 $catalog = Read-WhinsetCatalog -Path $ConfigPath
                 $resolved = Get-WhinsetResolveResult -Catalog $catalog -Query $Topic
                 if (-not $resolved.Ok) { $exitCode = [int]$script:WhinsetExitCodes.InvalidInput }
@@ -238,7 +270,7 @@ function Invoke-Whinset {
                 if ($Retry) {
                     if (-not $RunId) {
                         $status = Get-WhinsetStatusObject -StateRoot $root
-                        if (-not $status.HasRun) { throw 'No Whinset run is available to retry.' }
+                        if (-not $status.HasRun) { throw 'No cangeq run is available to retry.' }
                         $RunId = $status.Latest.RunId
                     }
                     $result = Invoke-WhinsetResumeRun -StateRoot $root -RunId $RunId
@@ -251,7 +283,7 @@ function Invoke-Whinset {
                     else { Write-WhinsetApplyHuman -Result $result }
                 } else {
                     $status = Get-WhinsetStatusObject -StateRoot $root -RunId $RunId
-                    if (-not $status.HasRun) { throw 'No Whinset run is available for recovery.' }
+                    if (-not $status.HasRun) { throw 'No cangeq run is available for recovery.' }
                     $runDirectory = ''
                     if ($status.Latest.PSObject.Properties['Paths']) { $runDirectory = [string]$status.Latest.Paths.RunDirectory }
                     $output = [ordered]@{ Ok=$true; ExitCode=0; RunId=$status.Latest.RunId; RunDirectory=$runDirectory; Recovery=$status.Recovery }
@@ -260,7 +292,8 @@ function Invoke-Whinset {
                         Write-Output ("Run {0} status: {1}" -f $status.Latest.RunId, $status.Latest.Status)
                         Write-Output ("Reboot required: {0}; same boot: {1}" -f $status.Recovery.RebootRequired, $status.Recovery.SameBoot)
                         if ($status.Recovery.PendingOperations.Count -gt 0) { $status.Recovery.PendingOperations | ForEach-Object { [pscustomobject][ordered]@{ Name=$_.Name; Status=$_.Status; Privilege=$_.Privilege; Error=$_.Error; Rollback=$_.Recovery.Class } } | Format-Table -AutoSize | Out-String -Width 240 | Write-Output }
-                        Write-Output ("Retry: {0}" -f $status.Recovery.RetryCommand)
+                        if ($status.Recovery.ReadOnly) { Write-Output 'Read-only run. Generate and review a new plan.' }
+                        else { Write-Output ("Retry: {0}" -f $status.Recovery.RetryCommand) }
                     }
                 }
             }
@@ -281,7 +314,7 @@ function Invoke-Whinset {
                 else {
                     if ([bool]$cancel.AlreadyRequested) { Write-Output ('Run ' + $cancel.RunId + ' already has a cancellation request.') }
                     else { Write-Output ('Cancellation requested for run ' + $cancel.RunId + '.') }
-                    Write-Output 'Whinset stops scheduling new operations. An installer that is already running is left to finish; no installer process is force-killed.'
+                    Write-Output 'cangeq stops scheduling new operations. An installer that is already running is left to finish; no installer process is force-killed.'
                     Write-Output ('Marker: ' + $cancel.CancellationPath)
                 }
             }
@@ -289,7 +322,7 @@ function Invoke-Whinset {
                 $contract = Get-WhinsetContractMetadata
                 if ($Json) { Write-Output (ConvertTo-WhinsetJson -Value $contract -Depth 12) }
                 else {
-                    Write-Output ('Whinset interface contract ' + $contract.ContractVersion + ' (event protocol ' + $contract.EventProtocolVersion + ')')
+                    Write-Output ('cangeq interface contract ' + $contract.ContractVersion + ' (event protocol ' + $contract.EventProtocolVersion + ')')
                     Write-Output ('Commands: ' + ($contract.Commands -join ', '))
                     Write-Output ('Events:   ' + ($contract.EventNames -join ', '))
                     Write-Output ('Item states: ' + ($contract.ItemStates -join ', '))
@@ -300,7 +333,7 @@ function Invoke-Whinset {
                 $install = Install-WhinsetCli -Storage $Storage -DataRoot $DataRoot
                 if ($Json) { Write-Output (ConvertTo-WhinsetJson -Value $install -Depth 12) }
                 else {
-                    Write-Output "Installed Whinset CLI at $($install.InstallRoot)"
+                    Write-Output "Installed cangeq CLI at $($install.InstallRoot)"
                     Write-Output $install.CommandHint
                     if ($install.PathAdded) { Write-Output 'The current user PATH was updated. Open a new terminal to use the command.' }
                 }
@@ -316,7 +349,12 @@ function Invoke-Whinset {
         elseif ($commandKey -in @('help','plan','resolve','apply','recover','storage','workspace','genesis','migration','cancel','contract')) { $exitCode = [int]$script:WhinsetExitCodes.InvalidInput }
         else { $exitCode = [int]$script:WhinsetExitCodes.OperationFailed }
         if ($Json) { Write-Output (ConvertTo-WhinsetJson -Value ([ordered]@{ Ok=$false; Command=$commandKey; ExitCode=$exitCode; Error=$_.Exception.Message; ErrorDetails=(ConvertTo-WhinsetErrorDetails -ErrorRecord $_) }) -Depth 12) }
-        else { [Console]::Error.WriteLine("whinset: $($_.Exception.Message)") }
+        else {
+            # Keep the legacy diagnostic prefix for callers using the old entry point.
+            $files = @(Get-PSCallStack | ForEach-Object { $_.ScriptName })
+            $label = if ($MyInvocation.InvocationName -eq 'cangeq' -or ($files -match '[\\/]cangeq\.ps1$')) { 'cangeq' } else { 'whinset' }
+            [Console]::Error.WriteLine("${label}: $($_.Exception.Message)")
+        }
     }
     finally {
         if ($null -ne $script:WhinsetEventSink) {

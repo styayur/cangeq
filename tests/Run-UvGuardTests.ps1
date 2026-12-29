@@ -87,7 +87,7 @@ function Assert-Forwarded($Result, [string[]]$Expected, [string]$Tool = 'uv', [i
     Assert ($Result.Record.Count -eq $Expected.Count + 1) "Argument count changed: expected $($Expected.Count), got $($Result.Record.Count - 1)."
     for ($i=0; $i -lt $Expected.Count; $i++) { Assert ($Result.Record[$i+1] -ceq $Expected[$i]) "Argument $i changed: expected <$($Expected[$i])>, got <$($Result.Record[$i+1])>." }
 }
-function Assert-Blocked($Result, [string]$Pattern = '*Whinset uv storage guard*') {
+function Assert-Blocked($Result, [string]$Pattern = '*cangeq uv storage guard*') {
     Assert ($Result.ExitCode -eq 2 -and -not $Result.Invoked) "Unsafe invocation reached uv: exit $($Result.ExitCode), $($Result.Error)"
     Assert ($Result.Error -like $Pattern) "Unexpected guard error: $($Result.Error)"
 }
@@ -169,7 +169,7 @@ exit "$WHINSET_GUARD_EXIT"
     }
 
     Test 'uv guard is mandatory even when optional environment configuration is off' {
-        $environment = [pscustomobject]@{ ComputerName='GUARD-TEST'; UserSid='S-1-5-21-GUARD-TEST'; Architecture='x64'; BuildNumber=26100; ProductType=1; PowerShellVersion='5.1'; WingetAvailable=$true; IsAdministrator=$false; PendingReboot=@(); Blockers=@(); Warnings=@() }
+        $environment = [pscustomobject]@{ ComputerName='GUARD-TEST'; UserSid='S-1-5-21-GUARD-TEST'; Architecture='x64'; BuildNumber=26100; ProductType=1; PowerShellVersion='5.1'; IsWindows11=$true; WingetAvailable=$true; WingetVersion='1.8.0'; IsAdministrator=$false; PendingReboot=@(); Blockers=@(); Warnings=@() }
         $plan = New-WhinsetPlan -CatalogPath (Join-Path $root 'config/packages.json') -Profile Custom -Package uv -DataRoot 'D:\Whinset' -Offline -Environment $environment
         $guard = @($plan.Operations | Where-Object Id -eq 'config:uv-guard')
         Assert ($guard.Count -eq 1 -and $guard[0].Privilege -eq 'user' -and @($guard[0].DependsOn) -contains 'package:uv')

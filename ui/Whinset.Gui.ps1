@@ -1,7 +1,7 @@
 ﻿#requires -Version 5.1
-# Whinset GUI (WPF view). Pure UI layer:
+# cangeq GUI (WPF view). Pure UI layer:
 # - data shaping lives in ui/Whinset.Gui.Model.ps1 (pure, testable functions);
-# - all product behavior runs as CLI child processes (whinset.ps1 plan/apply/cancel/doctor/storage/recover);
+# - all product behavior runs as CLI child processes (cangeq.ps1 plan/apply/cancel/doctor/storage/recover);
 # - every CLI call is asynchronous: the window never blocks, stale results are discarded,
 #   hung children are killed at their timeout, and duplicate submissions are refused;
 # - the GUI never imports the Whinset module and never executes settings files;
@@ -24,16 +24,16 @@ if (-not $uiRoot) { $uiRoot = Split-Path $MyInvocation.MyCommand.Path -Parent }
 $root = Split-Path $uiRoot -Parent
 . (Join-Path $uiRoot 'Whinset.Gui.Model.ps1')
 
-$script:CliPath = Join-Path $root 'whinset.ps1'
+$script:CliPath = Join-Path $root 'cangeq.ps1'
 $script:RootDir = $root
-if (-not (Test-Path -LiteralPath $script:CliPath)) { throw "whinset.ps1 not found next to the UI: $script:CliPath" }
+if (-not (Test-Path -LiteralPath $script:CliPath)) { throw "cangeq.ps1 not found next to the UI: $script:CliPath" }
 $script:PsExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 if (-not (Test-Path -LiteralPath $script:PsExe)) { $script:PsExe = (Get-Command powershell.exe).Source }
 $script:AniEncoding = [Text.Encoding]::Default
 
 $script:InstanceMutex = New-Object System.Threading.Mutex($false, 'Whinset.Gui.SingleInstance')
 if (-not $script:InstanceMutex.WaitOne(0)) {
-    [Console]::Out.WriteLine('Whinset GUI is already running.')
+    [Console]::Out.WriteLine('cangeq GUI is already running.')
     exit 0
 }
 
@@ -112,6 +112,7 @@ function Register-Labels($Node) {
 }
 
 function Set-GuiLanguage {
+    $window.Title = Get-Label 'cangeq — Windows Workstation Lifecycle Management' 'cangeq — Windows 工作站全生命周期管理工具'
     foreach ($label in $script:Labels) {
         $property=$label.Property
         $label.Node.$property = $label.Pair[[int]$script:Zh]
@@ -733,6 +734,8 @@ function Complete-StorageDefaults {
 
 # ---------- recovery tab ----------
 function Request-RecoverInspect {
+    $script:Ui.RecoverRetryBtn.IsEnabled = $false
+    $script:Ui.RecoverRetryBtn.Tag = $null
     $op = Start-WhinsetGuiOperation -Kind 'recover-inspect' -CliArguments @('recover','-Json') -OnComplete { param($r) Complete-RecoverInspect $r }
     if ($null -eq $op) { Set-Status (Get-Label 'Recovery inspection already running' '恢复检测进行中（重复提交已忽略）'); return }
     Set-Status (Get-Label 'Running read-only recover -Json' '正在执行只读恢复检查（后台，未传 -Retry）…')
@@ -763,27 +766,30 @@ function Complete-RecoverInspect {
         $script:Ui.RecoveryBannerText.Text = ('恢复检测失败 (exit ' + $r.ExitCode + '): ' + $msg)
         $guidance = Get-WhinsetGuiRecoveryGuidance -Text $msg
         if ($guidance) { $script:Ui.RecoveryBannerText.Text = $guidance }
-        $script:Ui.RecoveryDetailText.Text = ('whinset recover -Json (exit ' + $r.ExitCode + ', read-only — 未传 -Retry)') + "`n" + $msg
+        $script:Ui.RecoveryDetailText.Text = ('cangeq recover -Json (exit ' + $r.ExitCode + ', read-only — 未传 -Retry)') + "`n" + $msg
         $script:Ui.RecoverRetryBtn.IsEnabled = $false
         return
     }
     $script:Ui.PendingGrid.ItemsSource = @($report.Pending)
     $banner = ''
-    if ($report.RebootRequired) { $banner=Get-Label 'Restart Windows before retrying.' '请重启 Windows 后重试。' }
+    if ($report.ReadOnly) { $banner=Get-Label 'Read-only run. Generate and review a new plan.' '此记录只供查看，请重新生成并审阅计划。' }
+    elseif ($report.RebootRequired) { $banner=Get-Label 'Restart Windows before retrying.' '请重启 Windows 后重试。' }
     elseif (@($report.Pending).Count) { $banner=(Get-Label 'Pending operations  ' '待恢复操作  ') + @($report.Pending).Count }
     else { $banner=Get-Label 'Nothing to recover' '无需恢复' }
-    $script:Ui.RecoveryNotice.Visibility = if ($report.RebootRequired -or @($report.Pending).Count) { 'Visible' } else { 'Collapsed' }
+    $script:Ui.RecoveryNotice.Visibility = if ($report.ReadOnly -or $report.RebootRequired -or @($report.Pending).Count) { 'Visible' } else { 'Collapsed' }
     $script:Ui.RecoveryBannerText.Text = $banner
     $detail = @(('RunId: ' + $report.RunId), ('RebootRequired: ' + $report.RebootRequired + '; SameBoot: ' + $report.SameBoot))
     if ($report.RetryCommand) { $detail += ('RetryCommand: ' + $report.RetryCommand) }
     if ($report.RunDirectory) { $detail += ('RunDirectory: ' + $report.RunDirectory) }
     $raw = $text.Substring($startIndex)
     if ($raw.Length -gt 4000) { $raw = $raw.Substring(0, 4000) + '...[truncated]' }
-    $detail += ('whinset recover -Json (exit ' + $r.ExitCode + ', read-only — 未传 -Retry)')
+    $detail += ('cangeq recover -Json (exit ' + $r.ExitCode + ', read-only — 未传 -Retry)')
     $detail += $raw
     $script:Ui.RecoveryDetailText.Text = ($detail -join "`n")
 
-    $script:Ui.RecoverRetryBtn.IsEnabled = [bool]($report.HasRun -and @($report.Pending).Count -and !($report.RebootRequired -and $report.SameBoot) -and $null -eq $script:ActiveJob)
+    # Bind consent to the inspected run. Another CLI may change latest.json.
+    $script:Ui.RecoverRetryBtn.Tag = $report.RunId
+    $script:Ui.RecoverRetryBtn.IsEnabled = [bool]($report.Ok -and !$report.ReadOnly -and $report.RunId -cmatch '\A[0-9a-f]{12}\z' -and @($report.Pending).Count -and !($report.RebootRequired -and $report.SameBoot) -and $null -eq $script:ActiveJob)
     Set-Status ("$(Get-Label Recovery 恢复检测完成) (exit $($r.ExitCode))")
 }
 
@@ -833,7 +839,7 @@ $script:Ui.LanguageBtn.Add_Click({
 })
 $script:Ui.InfoBtn.Add_Click({
     $message=Get-Label 'Review software and locations before you deploy. Find storage, configuration and recovery under Settings. Logs stay on this computer.' '部署前请核对软件和目标位置。存储、配置和恢复位于设置中。日志仅在本机保存。'
-    [void][Windows.MessageBox]::Show($window,$message,('Whinset '+$script:Catalog.CatalogVersion))
+    [void][Windows.MessageBox]::Show($window,$message,('cangeq '+$script:Catalog.CatalogVersion))
 })
 $script:Ui.RecoveryNotice.Add_Click({ $script:Ui.MainTabs.SelectedIndex=4; $script:Ui.SettingsTabs.SelectedIndex=0 })
 $script:Ui.ScanBtn.Add_Click({ Request-Inventory })
@@ -910,7 +916,7 @@ $script:Ui.StartBtn.Add_Click({
         if ($script:PlanHasBlockers -or $script:PlanRunning -or (Test-StorageDraftDirty) -or !$script:Plan.ReviewHash) { return }
         $digest=$script:Plan.ReviewHash
         $question=Get-Label 'Deploy the reviewed plan and accept package agreements? Windows may request elevation.' '确认部署已审阅的计划并接受软件协议？Windows 可能请求提权。'
-        if ([Windows.MessageBox]::Show($window,$question,'Whinset','YesNo','Question','No') -ne 'Yes') { return }
+        if ([Windows.MessageBox]::Show($window,$question,'cangeq','YesNo','Question','No') -ne 'Yes') { return }
         if ($digest -cne $script:Plan.ReviewHash -or (Get-SelectionSignature) -ne $script:ReviewedSignature) { return }
         [void](Start-WhinsetGuiRun -CliArguments @('apply','-Package',($keys -join ','),'-ExpectedReviewHash',$digest,'-AcceptAgreements') -Kind 'apply')
     } catch {
@@ -936,7 +942,7 @@ $script:Ui.CancelBtn.Add_Click({
 
 $script:Ui.ImportBtn.Add_Click({
     $dialog = New-Object Microsoft.Win32.OpenFileDialog
-    $dialog.Title = (Get-Label 'Import Whinset settings' '导入配置')
+    $dialog.Title = (Get-Label 'Import cangeq settings' '导入配置')
     $dialog.Filter = 'settings.json|settings.json|JSON files|*.json|All files|*.*'
     if ([bool]$dialog.ShowDialog($window) -ne $true) { return }
     $check = Test-WhinsetGuiSettingsFile -Path $dialog.FileName
@@ -956,7 +962,7 @@ $script:Ui.ImportBtn.Add_Click({
 
 $script:Ui.ExportBtn.Add_Click({
     $dialog = New-Object Microsoft.Win32.SaveFileDialog
-    $dialog.Title = (Get-Label 'Export Whinset settings' '导出配置')
+    $dialog.Title = (Get-Label 'Export cangeq settings' '导出配置')
     $dialog.Filter = 'settings.json|settings.json'
     $dialog.FileName = 'settings.json'
     if ([bool]$dialog.ShowDialog($window) -ne $true) { return }
@@ -1015,7 +1021,7 @@ $script:Ui.StatusRefreshBtn.Add_Click({
         $text = ($r.Output).Trim()
         if (-not $text) { $text = ($r.Error).Trim() }
         if ($text.Length -gt 5000) { $text = $text.Substring(0, 5000) + '...[truncated]' }
-        $script:Ui.ResultDetailText.Text = "whinset status -Json (exit $($r.ExitCode), read-only, background)`n$text"
+        $script:Ui.ResultDetailText.Text = "cangeq status -Json (exit $($r.ExitCode), read-only, background)`n$text"
         Set-Status "$(Get-Label Status 状态查询完成) (exit $($r.ExitCode))"
     }
     if ($null -eq $op) { Set-Status (Get-Label 'Status query already running' '状态查询进行中（重复提交已忽略）'); return }
@@ -1029,10 +1035,13 @@ $script:Ui.RecoverInspectBtn.Add_Click({
 $script:Ui.RecoverRefreshBtn.Add_Click({ Request-RecoverInspect })
 $script:Ui.RecoverRetryBtn.Add_Click({
     if ($null -ne $script:ActiveJob) { Set-Status (Get-Label 'A run is already active' '已有运行在进行中'); return }
+    $retryId = [string]$script:Ui.RecoverRetryBtn.Tag
+    if ($retryId -cnotmatch '\A[0-9a-f]{12}\z') { Request-RecoverInspect; return }
     $pendingCount = @($script:Ui.PendingGrid.Items).Count
-    $answer = [Windows.MessageBox]::Show($window, ((Get-Label "Retry {0} pending operations from the saved plan? Windows may request elevation." "确认执行 whinset recover -Retry？`n`n将按已保存并通过哈希校验的历史计划继续（当前待恢复项 {0} 个）。`n可能需要一次 UAC。正在运行的安装器不会被强制结束。") -f $pendingCount), (Get-Label 'Recover retry' '恢复重试'), [Windows.MessageBoxButton]::YesNo, [Windows.MessageBoxImage]::Warning)
+    $answer = [Windows.MessageBox]::Show($window, ((Get-Label "Retry {0} pending operations from run {1}? Windows may request elevation." "确认重试运行 {1}？`n`n将按已保存并通过哈希校验的历史计划继续（当前待恢复项 {0} 个）。`n可能需要一次 UAC。正在运行的安装器不会被强制结束。") -f $pendingCount,$retryId), (Get-Label 'Recover retry' '恢复重试'), [Windows.MessageBoxButton]::YesNo, [Windows.MessageBoxImage]::Warning)
     if ($answer -ne [Windows.MessageBoxResult]::Yes) { Set-Status (Get-Label 'Recover retry not confirmed' '未确认，恢复重试未执行'); return }
-    [void](Start-WhinsetGuiRun -CliArguments @('recover', '-Retry') -Kind 'recover-retry' -StartStatus (Get-Label 'Retrying recover -Retry in background' '正在后台执行恢复重试（事件流见执行页）…'))
+    if (!$script:Ui.RecoverRetryBtn.IsEnabled -or $retryId -cne $script:Ui.RecoverRetryBtn.Tag) { Request-RecoverInspect; return }
+    [void](Start-WhinsetGuiRun -CliArguments @('recover', '-RunId', $retryId, '-Retry') -Kind 'recover-retry' -StartStatus (Get-Label 'Retrying recover -Retry in background' '正在后台执行恢复重试（事件流见执行页）…'))
 })
 
 $script:Ui.ExportResultBtn.Add_Click({
@@ -1201,7 +1210,7 @@ Set-Status (Get-Label 'Loading environment' '正在检查环境…')
         if ($start -ge 0) {
             try {
                 $vo = ConvertFrom-WhinsetGuiJson -Text $text.Substring($start)
-                $version = [string](Get-WhinsetStorageValueSafe $vo 'WhinsetVersion' '')
+                $version = [string](Get-WhinsetStorageValueSafe $vo 'Version' '')
                 if ($version) { $script:Ui.VersionText.Text = '  v' + $version }
             } catch { }
         }

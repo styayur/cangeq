@@ -29,7 +29,7 @@ try {
             if ($key -eq 'fnm') {
                 $multishell = Initialize-WhinsetFnmSession -Plan $sessionPlan -FnmPath $executable
                 $node = Select-WhinsetExistingFnmNode -Plan $sessionPlan -FnmPath $executable -Multishell $multishell
-                if ($node.Status -ne 'Ready') { throw ($node.Error + ' Run Whinset to finish the selected Node environment.') }
+                if ($node.Status -ne 'Ready') { throw ($node.Error + ' Run cangeq to finish the selected Node environment.') }
                 $verifiedMultishell = $multishell
             } else { Assert-WhinsetUvDirectories -Plan $sessionPlan -UvPath $executable }
             } catch {
@@ -47,13 +47,13 @@ try {
         return [pscustomobject]@{ Layout=$layout.Layout; Projects=$layout.Projects; Temp=$layout.Temp }
     } $DataRoot $ConfigPath
     if (Test-Path -LiteralPath $sessionInfo.Projects -PathType Container) { Set-Location -LiteralPath $sessionInfo.Projects }
-    Write-Host "Whinset development shell: $($sessionInfo.Layout)"
+    Write-Host "cangeq development shell: $($sessionInfo.Layout)"
     Write-Host "Projects: $($sessionInfo.Projects)"
     Write-Host "This shell and child processes use non-C TMP/TEMP: $($sessionInfo.Temp)"
     Write-Host 'After entering an existing Node project, run fnm use to respect its .node-version/.nvmrc.'
     Write-Host 'For Python projects use uv sync / uv run; each project keeps its own .venv.'
     $global:LASTEXITCODE = 0
 } catch {
-    [Console]::Error.WriteLine("Whinset development shell was not initialized: $($_.Exception.Message)")
+    [Console]::Error.WriteLine("cangeq development shell was not initialized: $($_.Exception.Message)")
     $global:LASTEXITCODE = 2
 }

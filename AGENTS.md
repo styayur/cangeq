@@ -2,7 +2,7 @@
 
 ## Project Intent
 
-Deterministic Windows 11 setup plans, exact package identities, and one-UAC orchestration.
+cangeq manages the Windows workstation lifecycle with deterministic Windows 11 setup plans, exact package identities, one-UAC orchestration, workspace layouts and read-only source preflight.
 
 This is a public repository in the `styayur` portfolio. Read `README.md`, release notes and verification documents before changing behavior.
 
@@ -35,7 +35,7 @@ pwsh -NoProfile -File ./tests/Run-Tests.ps1
 
 Authoritative CI entrypoints:
 - `.github/workflows/disposable-integration.yml` — Disposable package integration
-- `.github/workflows/release.yml` — Release Whinset
+- `.github/workflows/release.yml` — Release cangeq
 - `.github/workflows/test.yml` — PowerShell regression tests
 
 Platform-specific, real-device, signing, paid-provider and Windows-native tests must run on their appropriate runners. A Linux Codespace result is not evidence for those tests.

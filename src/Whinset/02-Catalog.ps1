@@ -6,7 +6,7 @@
     if ($null -eq $config -or $config -is [array]) { throw 'Catalog must be a JSON object.' }
     $allowedTop = @('SchemaVersion','CatalogVersion','Profiles','Groups','Packages','ExistingApplications')
     foreach ($name in $config.PSObject.Properties.Name) { if ($name -notin $allowedTop) { throw "Unknown catalog property: $name" } }
-    if (-not $config.PSObject.Properties['SchemaVersion'] -or $config.SchemaVersion -is [bool] -or $config.SchemaVersion -is [string] -or [int]$config.SchemaVersion -ne 2) { throw 'Whinset catalogs require SchemaVersion 2.' }
+    if (-not $config.PSObject.Properties['SchemaVersion'] -or $config.SchemaVersion -is [bool] -or $config.SchemaVersion -is [string] -or [int]$config.SchemaVersion -ne 2) { throw 'cangeq catalogs require SchemaVersion 2.' }
     if ($config.CatalogVersion -isnot [string] -or [string]::IsNullOrWhiteSpace($config.CatalogVersion)) { throw 'CatalogVersion must be a nonempty string.' }
     if ($config.Groups -isnot [array] -or $config.Groups.Count -eq 0) { throw 'Groups must be a nonempty array.' }
     $groups = @($config.Groups | ForEach-Object { [string]$_ } | Select-Object -Unique)

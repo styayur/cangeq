@@ -1,4 +1,4 @@
-name: Release Whinset
+name: Release cangeq
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Existing prerelease tag to package, for example v2.0.0-rc.2
+        description: Existing prerelease tag to package, for example v2026.12.0-beta.1
         required: true
         type: string
 
@@ -38,20 +38,26 @@ jobs:
         id: meta
         shell: pwsh
         env:
+          GH_TOKEN: ${{ github.token }}
           VERSION_INPUT: ${{ inputs.version }}
           REF_NAME: ${{ github.ref_name }}
         run: |
           $version = $env:VERSION_INPUT
           if (-not $version) { $version = $env:REF_NAME }
-          if ($version -notmatch '^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$') { throw "Tag must use vX.Y.Z or vX.Y.Z-prerelease: $version" }
-          if (-not ($version -match '-')) {
+          . ./scripts/CalVer.ps1
+          Assert-CangeqSourceVersion -Root $PWD.Path -Tag $version
+          $release = ConvertFrom-CangeqTag $version
+          $published = @(gh api --paginate "repos/$env:GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false) | .tag_name')
+          if ($LASTEXITCODE) { throw 'Could not verify release history.' }
+          Assert-CangeqPublication -Tag $version -ReleasedTags $published
+          if (-not $release.Prerelease) {
             # Stable publication is allowed only against a reviewed acceptance matrix:
             # matching Release, StableEligible true, valid statuses, evidence for every PASS,
             # and no FAIL. See docs/acceptance/windows-<version>.json.
             $matrixPath = "docs/acceptance/windows-$version.json"
             if (-not (Test-Path $matrixPath)) { throw "Stable publication requires the acceptance matrix: $matrixPath" }
             $matrix = Get-Content -LiteralPath $matrixPath -Raw | ConvertFrom-Json
-            if ($matrix.Release -cne $version -or $matrix.StableEligible -ne $true) { throw 'Stable publication requires an acceptance matrix with matching Release and StableEligible true.' }
+            if ($matrix.Release -cne $version -or $matrix.StableEligible -isnot [bool] -or -not $matrix.StableEligible) { throw 'Stable publication requires an acceptance matrix with matching Release and StableEligible true.' }
             $checks = @($matrix.Checks)
             if ($checks.Count -eq 0) { throw 'The acceptance matrix has no checks.' }
             foreach ($entry in $checks) {
@@ -60,16 +66,21 @@ jobs:
               if ($entry.Status -eq 'PASS' -and -not $entry.Evidence) { throw "PASS requires evidence: $($entry.Id)" }
             }
           }
-          if ($version -eq 'v2.0.0-rc.1') { throw 'Published RC.1 is immutable; do not rebuild or replace its assets.' }
-          if ((git describe --exact-match --tags HEAD) -cne $version) { throw "Tag identity mismatch" }
-          if ($LASTEXITCODE) { throw 'Release must use an existing exact tag.' }
+          $tagCommit = git rev-parse --verify "refs/tags/$version^{commit}"
+          if ($LASTEXITCODE -or $tagCommit -cne $env:GITHUB_SHA -or $tagCommit -cne (git rev-parse HEAD)) { throw 'Tag identity mismatch.' }
           "version=$version" >> $env:GITHUB_OUTPUT
-          if ($version -match '-') { "prerelease=true" >> $env:GITHUB_OUTPUT } else { "prerelease=false" >> $env:GITHUB_OUTPUT }
+          "prerelease=$($release.Prerelease.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
           if (-not (Test-Path "docs/releases/$version.md")) { throw "Release notes missing: docs/releases/$version.md" }
 
       - name: Run Windows PowerShell 5.1 tests
         shell: powershell
         run: |
+          ./tests/Run-CalVerTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-CangeqTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-SourcePreflightTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-Tests.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-WhinsetTests.ps1
@@ -90,6 +101,12 @@ jobs:
       - name: Run PowerShell 7 tests
         shell: pwsh
         run: |
+          ./tests/Run-CalVerTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-CangeqTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-SourcePreflightTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-Tests.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-WhinsetTests.ps1
@@ -113,7 +130,7 @@ jobs:
         id: build
         shell: pwsh
         run: |
-          $out = Join-Path $env:RUNNER_TEMP 'whinset-release'
+          $out = Join-Path $env:RUNNER_TEMP 'cangeq-release'
           $version = '${{ steps.meta.outputs.version }}'
           # The checked-in beatwin.txt pins a historical release; generate this release's
           # bootstrap in the disposable checkout, verify it against the archive, then build
@@ -122,6 +139,8 @@ jobs:
           $result = ./scripts/Build-Release.ps1 -Version $version -AssetSuffix $assetSuffix -WriteBootstrap -VerifyBootstrap -OutputDirectory $out
           $again = ./scripts/Build-Release.ps1 -Version $version -AssetSuffix $assetSuffix -OutputDirectory "$out-again" -VerifyBootstrap
           if ($result.ArchiveSha256 -cne $again.ArchiveSha256) { throw 'Release is not reproducible.' }
+          if ($result.BootstrapSha256 -cne $again.BootstrapSha256 -or
+              [IO.File]::ReadAllText($result.SumsPath) -cne [IO.File]::ReadAllText($again.SumsPath)) { throw 'Detached assets differ.' }
           "archive_path=$($result.ArchivePath)" >> $env:GITHUB_OUTPUT
           "archive_name=$(Split-Path $result.ArchivePath -Leaf)" >> $env:GITHUB_OUTPUT
           "bootstrap_path=$($result.BootstrapPath)" >> $env:GITHUB_OUTPUT
@@ -132,7 +151,7 @@ jobs:
       - name: Upload release payload artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # originally v7, v7.0.2
         with:
-          name: whinset-release-${{ steps.meta.outputs.version }}
+          name: cangeq-release-${{ steps.meta.outputs.version }}
           path: |
             ${{ steps.build.outputs.archive_path }}
             ${{ steps.build.outputs.bootstrap_path }}
@@ -151,7 +170,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: whinset-release-${{ needs.release.outputs.version }}
+          name: cangeq-release-${{ needs.release.outputs.version }}
           path: payload
       - uses: styayur/pfgav/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
         with:
@@ -175,18 +194,21 @@ jobs:
         with:
           persist-credentials: false
           ref: refs/tags/${{ needs.release.outputs.version }}
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: whinset-release-${{ needs.release.outputs.version }}
+          name: cangeq-release-${{ needs.release.outputs.version }}
           path: payload
       - working-directory: payload
         run: sha256sum -c SHA256SUMS.txt
-      - uses: styayur/pfgav/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
+      # Same producer as the candidate step. Its pinned scope lists our former name.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          phase: preflight
-          directory: payload
-          checksums: SHA256SUMS.txt
-          workflow: release.yml
+          repository: styayur/pfgav
+          ref: 78607e42d125af76dce2f88b5925d9794cb28e0a
+          path: .release-trust
+          persist-credentials: false
+      - name: Verify preflight payload and exact producer identity
+        run: python3 -I -B .github/scripts/verify_release.py preflight
         env:
           GH_TOKEN: ${{ github.token }}
       - name: Publish a new verified Windows archive
@@ -195,18 +217,27 @@ jobs:
           VERSION: ${{ needs.release.outputs.version }}
           PRERELEASE: ${{ needs.release.outputs.prerelease }}
         run: |
-          flags=()
-          if [[ "$PRERELEASE" == true ]]; then
-            flags+=(--prerelease --latest=false)
-          else
-            flags+=(--latest)
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          [[ "$VERSION" == v"$(date -u +%Y.%-m)".* ]] || { echo "UTC month changed; renumber and reverify"; exit 1; }
+          # Drafts may be invisible to the earlier read-only job.
+          existing_tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          if grep -Fxq -- "$VERSION" <<< "$existing_tags"; then
+            echo "A draft or release already reserves this tag."
+            exit 1
           fi
-          gh release create "$VERSION" payload/* --verify-tag --title "Whinset $VERSION" --notes-file "docs/releases/$VERSION.md" "${flags[@]}"
-      - uses: styayur/pfgav/actions/release-trust@78607e42d125af76dce2f88b5925d9794cb28e0a
-        with:
-          phase: published
-          directory: payload
-          checksums: SHA256SUMS.txt
-          workflow: release.yml
+          flags=()
+          if [[ "$PRERELEASE" == true && "$VERSION" == *-* ]]; then
+            flags+=(--prerelease --latest=false)
+          elif [[ "$PRERELEASE" == false && "$VERSION" != *-* ]]; then
+            flags+=(--latest)
+          else
+            echo "Release channel mismatch"
+            exit 1
+          fi
+          title="cangeq $VERSION"
+          if [[ "$VERSION" == v2026.12.0-beta.1 ]]; then title+=" — Genesis"; fi
+          gh release create "$VERSION" payload/* --verify-tag --title "$title" --notes-file "docs/releases/$VERSION.md" "${flags[@]}"
+      - name: Verify published payload and exact producer identity
+        run: python3 -I -B .github/scripts/verify_release.py published
         env:
           GH_TOKEN: ${{ github.token }}

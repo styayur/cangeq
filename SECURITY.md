@@ -2,13 +2,13 @@
 
 ## Supported version
 
-Security fixes target the current `main` branch. Stable Latest is `v2.6.0`. New 3.x builds are unsigned prereleases. Historical assets remain immutable.
+Security fixes target the current `main` branch. Stable Latest is `v2.6.0`. Genesis v2026.12.0-beta.1 and Whinset 3.x are unsigned prereleases. [W1–W8](https://github.com/styayur/cangeq/issues/44) remain outstanding. Historical assets remain immutable.
 
 ## Report privately
 
 Do not open a public issue for a vulnerability. Use GitHub private vulnerability reporting:
 
-https://github.com/styayur/whinset/security/advisories/new
+https://github.com/styayur/cangeq/security/advisories/new
 
 Include the affected version, Windows/PowerShell/WinGet versions, exact command, configuration, impact, and a minimal reproduction. Sanitize machine names, usernames, local paths, tokens, tenant information and private package inventories.
 
@@ -18,13 +18,14 @@ This project can install packages and, when explicitly requested, enable Windows
 
 ## Operating boundary
 
-- `plan` does not create Whinset state or request UAC. WinGet inventory is read-only; WinGet may refresh local source metadata.
-- `apply` requires `-AcceptAgreements`.
+- `plan` writes a session log but creates no installation run state and requests no UAC. WinGet inventory is read-only; WinGet may refresh local source metadata.
+- Ordinary `apply` starts execution and accepts agreements, including when the optional `-AcceptAgreements` flag is omitted. This is the existing behavior of both command names. Use `plan` or `apply -PlanOnly` for preview. Reviewed core `apply -ExpectedReviewHash` requires explicit `-AcceptAgreements` and a fresh match. The GUI passes both after confirmation.
+- `source-preflight` runs offline unless `-Online -Repository owner/name` is explicit. It skips installer initialization, elevation and session logs. Only `-OutputPath` requests a new report. Keep paths and project data private.
 - User-level operations stay in the current user process.
 - Elevated operations are allowlisted and reconstructed from the installed catalog by the elevated worker. The worker does not execute arbitrary plan-provided PowerShell.
 - UAC uses normal Windows elevation. There is no UAC bypass or encoded command path.
 - Declining UAC records `ElevationDenied`, starts no elevated worker, and exits 4.
-- `beatwin.txt` verifies a pinned release SHA-256 before executing anything from the archive.
+- The `beatwin.txt` release asset pins its matching archive by SHA-256. The historical copy in the source tree targets an older release. Check the downloaded asset against the release checksum list before use.
 - No automatic rollback is claimed.
 
 Use a disposable Windows 11 VM when validating risky changes and preserve logs before cleaning up.

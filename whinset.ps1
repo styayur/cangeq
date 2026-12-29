@@ -1,9 +1,9 @@
 ﻿#requires -Version 5.1
 <#
 .SYNOPSIS
-    Whinset command entry point.
+    Shared entry point for cangeq and the whinset compatibility command.
 .DESCRIPTION
-    Run 'whinset help' for usage. Plan inspects the selected work; apply starts it and requests normal UAC only when administrator permissions are needed.
+    Run 'cangeq help' for usage. Plan inspects the selected work; apply starts it and requests normal UAC only when administrator permissions are needed.
 #>
 [CmdletBinding()]
 param(
@@ -11,7 +11,7 @@ param(
     [ArgumentCompleter({
         param($commandName,$parameterName,$wordToComplete,$commandAst,$fakeBoundParameters)
         $word = if ($null -eq $wordToComplete) { '' } else { [string]$wordToComplete }
-        foreach ($candidate in @('help','plan','apply','status','doctor','resolve','recover','storage','workspace','install-cli','version','foundation','update','genesis','migration','cancel','contract')) {
+        foreach ($candidate in @('help','plan','apply','status','doctor','resolve','recover','storage','workspace','install-cli','version','foundation','update','genesis','migration','cancel','contract','source-preflight')) {
             if (-not $word -or $candidate -like "$word*") { [System.Management.Automation.CompletionResult]::new($candidate,$candidate,[System.Management.Automation.CompletionResultType]::ParameterValue,$candidate) }
         }
     })]
@@ -107,6 +107,13 @@ param(
     [switch]$Retry,
     [string]$EventsPath = '',
     [string]$ExpectedReviewHash = '',
+    [string]$Project = '',
+    [string]$TargetVersion = '',
+    [string]$RecoveryCopy = '',
+    [string]$Repository = '',
+    [string[]]$RequiredFile = @(),
+    [switch]$Completed,
+    [switch]$Online,
     [string]$BlueprintPath = '',
     [string]$OutputPath = '',
     [string]$Drive = '',
@@ -119,11 +126,31 @@ $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding($false)
 $cliArguments=@{}
 foreach ($name in $PSBoundParameters.Keys) { $cliArguments[$name]=$PSBoundParameters[$name] }
+# No module import, session log, inventory or environment setup for this observer.
+if ($Command -eq 'source-preflight') {
+    if ($Help) {
+        . (Join-Path $PSScriptRoot 'src\Whinset\09-Help.ps1')
+        $text = Show-WhinsetHelp -Topic 'source-preflight'
+        if ($Json) { [ordered]@{ Ok=$true; Command='help'; Text=$text } | ConvertTo-Json -Compress }
+        else { $text }
+        exit 0
+    }
+    $cliArguments.Remove('Command')
+    try {
+        & (Join-Path $PSScriptRoot 'scripts\Source-Preflight.ps1') @cliArguments
+        exit $LASTEXITCODE
+    } catch {
+        [ordered]@{ Ok=$false; Command=$Command; ExitCode=2; Error=$_.Exception.Message } | ConvertTo-Json -Compress
+        exit 2
+    }
+}
+$commandName = if ($MyInvocation.ScriptName -match '[\\/]cangeq\.ps1$') { 'cangeq' } else { 'whinset' }
 $context=$null
 $code=2
 $priorProgress=$env:WHINSET_PROGRESS
 try {
     . (Join-Path $PSScriptRoot 'scripts\Session-Log.ps1')
+    Assert-WhinsetEnvironmentOverrides
     if ($Command -ne 'workspace' -or ($Topic -eq 'apply' -and $ConfirmCreate -and !$PlanOnly)) {
         $context=Start-WhinsetSessionLog -SourceRoot $PSScriptRoot -Purpose ('cli:' + $Command) -Quiet:$Json
     }
@@ -134,7 +161,7 @@ try {
     $code=[int]$global:LASTEXITCODE
 } catch {
     if ($context) { Write-WhinsetSessionError -Context $context -ErrorRecord $_ }
-    if ($Json) { [ordered]@{ Ok=$false; Command=$Command; ExitCode=2; Error=$_.Exception.Message } | ConvertTo-Json -Depth 8 -Compress } else { [Console]::Error.WriteLine("whinset: $($_.Exception.Message)") }
+    if ($Json) { [ordered]@{ Ok=$false; Command=$Command; ExitCode=2; Error=$_.Exception.Message } | ConvertTo-Json -Depth 8 -Compress } else { [Console]::Error.WriteLine("${commandName}: $($_.Exception.Message)") }
 } finally {
     if ($context) { Stop-WhinsetSessionLog -Context $context -ExitCode $code }
     if ($null -eq $priorProgress) { Remove-Item Env:WHINSET_PROGRESS -ErrorAction SilentlyContinue } else { $env:WHINSET_PROGRESS=$priorProgress }

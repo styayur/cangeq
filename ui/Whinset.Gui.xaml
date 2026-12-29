@@ -1,7 +1,7 @@
 <Window
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Whinset — Windows Workspace Provisioning"
+        Title="cangeq — Windows Workstation Lifecycle Management"
         Width="1120" Height="740" MinWidth="720" MinHeight="480" UseLayoutRounding="True" WindowStartupLocation="CenterScreen"
         Background="#F8FAF6" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="14" Foreground="#243632">
     <Window.Resources>
@@ -106,13 +106,13 @@
         <Border DockPanel.Dock="Top" Background="White" BorderBrush="#D8DED8" BorderThickness="0,0,0,1" Padding="18,12">
             <DockPanel>
                 <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-                    <TextBlock Text="Whinset" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    <TextBlock Text="cangeq" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     <TextBlock x:Name="VersionText" Text="  v?" FontSize="13" Foreground="#556760" VerticalAlignment="Center" Margin="10,3,0,0"/>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <Button x:Name="RecoveryNotice" Visibility="Collapsed" Content="Resume|继续恢复" Margin="12,0"/>
                     <Button x:Name="LanguageBtn" Content="简体中文" Margin="12,0"/>
-                    <Button x:Name="InfoBtn" Content="i" FontStyle="Italic" FontWeight="Bold" AutomationProperties.Name="Information" ToolTip="Information|关于 Whinset"/>
+                    <Button x:Name="InfoBtn" Content="i" FontStyle="Italic" FontWeight="Bold" AutomationProperties.Name="Information" ToolTip="Information|关于 cangeq"/>
                 </StackPanel>
                 <TextBlock x:Name="EnvStatusText" Text="" FontSize="12" Foreground="#556760" VerticalAlignment="Center" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"/>
             </DockPanel>
@@ -294,7 +294,7 @@
             <TabItem Header="Overview|概览">
                 <StackPanel Margin="8">
                     <TextBlock x:Name="BrandText" TextWrapping="Wrap" Foreground="#374151"
-                        Text="Whinset  ·  Windows 11"/>
+                        Text="cangeq  ·  Windows 11"/>
                     <TextBlock Text="Environment checks|环境检查" FontSize="15" FontWeight="SemiBold" Margin="0,18,0,8"/>
                     <DataGrid x:Name="DoctorGrid" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False"
                               GridLinesVisibility="None" HeadersVisibility="Column" Background="White" BorderBrush="#D8DED8" RowHeight="30" MinHeight="220">

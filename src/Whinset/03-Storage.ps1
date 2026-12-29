@@ -159,7 +159,7 @@ function Get-WhinsetPlanStorage {
 function Get-WhinsetDevelopmentStorageContext {
     param([string]$DataRoot='', [string]$ConfigPath='')
     $chosenStorage=$null; $packages=@('Notepad3','SevenZip','Git','GitHubCLI','fnm','uv'); $source='explicit DataRoot'; $hasExplicitSelection=$false
-    if (-not $ConfigPath -and -not $DataRoot -and $env:WHINSET_STORAGE_CONFIG) { $ConfigPath=[string]$env:WHINSET_STORAGE_CONFIG }
+    if (-not $ConfigPath -and -not $DataRoot -and (Get-WhinsetOverride 'STORAGE_CONFIG')) { $ConfigPath=[string](Get-WhinsetOverride 'STORAGE_CONFIG') }
     if ($ConfigPath) {
         if ($ConfigPath -match '(?i)(?:^|[\\/])storage\.json$') {
             $parent=if ($ConfigPath -match '^[A-Za-z]:\\') { Get-WhinsetStorageParent -Path $ConfigPath } else { Split-Path $ConfigPath -Parent }
@@ -179,7 +179,7 @@ function Get-WhinsetDevelopmentStorageContext {
             if ($null -ne $configuredPackages) { $packages=@($configuredPackages); $hasExplicitSelection=$true }
         }
     } elseif (-not $DataRoot) {
-        if ($env:WHINSET_DATA_ROOT) { $DataRoot=[string]$env:WHINSET_DATA_ROOT; $source='legacy environment' }
+        if ((Get-WhinsetOverride 'DATA_ROOT')) { $DataRoot=[string](Get-WhinsetOverride 'DATA_ROOT'); $source='legacy environment' }
         else {
             $settings=Resolve-WhinsetDesktopSettings
             $chosenStorage=$settings.Storage
@@ -189,7 +189,7 @@ function Get-WhinsetDevelopmentStorageContext {
         }
     }
     $layout=Get-WhinsetStorageLayout -DataRoot $DataRoot -Storage $chosenStorage
-    if (-not $layout.Enabled) { throw 'Finish the Whinset storage setup first, or pass -ConfigPath / -DataRoot explicitly.' }
+    if (-not $layout.Enabled) { throw 'Finish the cangeq storage setup first, or pass -ConfigPath / -DataRoot explicitly.' }
     if ($layout.Layout -eq 'SplitRoots' -and -not $hasExplicitSelection) {
         $currentPath=$layout.State + '\settings.json'
         $selectionPath=$layout.State + '\development.json'
@@ -460,7 +460,7 @@ function Invoke-WhinsetStorageOperation {
         [Environment]::SetEnvironmentVariable($entry.Key,[string]$entry.Value,'User')
         if ([string][Environment]::GetEnvironmentVariable($entry.Key,'User') -cne [string]$entry.Value) { throw "Environment setting did not persist: $($entry.Key)" }
     }
-    return (New-WhinsetOperationResult -Status 'Succeeded' -Detail "Non-C storage configured using $($layout.Layout); shared roots preserved and temporary settings scoped to Whinset processes." -RecoveryData $prior)
+    return (New-WhinsetOperationResult -Status 'Succeeded' -Detail "Non-C storage configured using $($layout.Layout); shared roots preserved and temporary settings scoped to cangeq processes." -RecoveryData $prior)
 }
 
 function Get-WhinsetPackageLocation {

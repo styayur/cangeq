@@ -1,10 +1,12 @@
-# Whinset CLI
+# cangeq CLI
 
-## Topology 工作空间
+旧版 `whinset` 命令与设置继续可用。参见[兼容矩阵](cangeq.md)。在解压目录或源码目录运行 `.\cangeq.ps1 help source-preflight` 查看[只读源码恢复预检](source-preflight.md)。该命令默认离线，跳过常规会话日志与安装初始化。
+
+## 工作空间
 
 `workspace inspect|plan|validate|apply|export|import|snapshot` 支持 `-Json`。无参数仅列盘，指定 `-BlueprintPath` 默认预览，显式执行另需 `-ExpectedReviewHash` 和 `-ConfirmCreate`。[完整示例和状态](workspace.md)
 
-## Habitation 审阅一致性
+## 审阅一致性
 
 `plan -Json` 增加 `ReviewHash`。脚本可在人工审阅后对相同参数的 `apply` 添加 `-ExpectedReviewHash <ReviewHash> -AcceptAgreements`。只用于核心软件操作。执行重新取证，比较目录、选择、卷绑定、环境身份、观测、操作、摘要与警告，不含新会话随机编号。变化或阻断时退出 2，须重新审阅。不会用该值替代可信 PlanHash 或提权验证。CLI 原调用方式仍可用。
 
@@ -13,16 +15,16 @@ CLI 是命令行接口。以下命令在解压目录的 PowerShell 中运行；�
 ## 常用命令
 
 ```powershell
-.\whinset.ps1 help
-.\whinset.ps1 apply -Package "Chrome,Bitwarden,ClashVerge,PowerShell7"
-.\whinset.ps1 apply -Package "Git,uv,WUTNet"
-.\whinset.ps1 plan
-.\whinset.ps1 status
-.\whinset.ps1 doctor
-.\whinset.ps1 install-cli
+.\cangeq.ps1 help
+.\cangeq.ps1 apply -Package "Chrome,Bitwarden,ClashVerge,PowerShell7"
+.\cangeq.ps1 apply -Package "Git,uv,WUTNet"
+.\cangeq.ps1 plan
+.\cangeq.ps1 status
+.\cangeq.ps1 doctor
+.\cangeq.ps1 install-cli
 ```
 
-普通 `apply` 与桌面入口调用同一 `Invoke-WhinsetSetup`。直接执行即可；`plan` 留作可选查看。首次使用 `config/genesis.json` 的 D 盘布局与默认六项，之后以保存的 `settings.json` 为准。只有旧 `storage.json`、`development.json` 时自动兼容读取，执行时保存完整设置，旧文件保留。
+普通 `apply` 与桌面入口调用同一 `Invoke-WhinsetSetup`，省略 `-AcceptAgreements` 也会接受协议并开始安装。仅预览请用 `plan` 或 `apply -PlanOnly`。首次使用 `config/genesis.json` 的 D 盘布局与默认六项，之后以保存的 `settings.json` 为准。只有旧 `storage.json`、`development.json` 时自动兼容读取，执行时保存完整设置，旧文件保留。
 
 显式 `-SettingsPath` 优先于自动发现的设置；不与 `-DataRoot` 或内联 `-Storage` 同用。旧 `-DataRoot` 与 `WHINSET_DATA_ROOT` 按兼容接口规则处理，具体来源顺序见 [配置说明](configuration.md)。
 
@@ -30,9 +32,9 @@ CLI 是命令行接口。以下命令在解压目录的 PowerShell 中运行；�
 
 ## 帮助主题、JSON Schema 与自动化（3.0.0-beta.1 补充）
 
-`whinset.ps1 help` 或 `whinset.ps1 help <主题>` 支持的主题完整列表：
+`cangeq.ps1 help` 或 `cangeq.ps1 help <主题>` 支持的主题完整列表：
 
-`plan`、`apply`、`status`、`doctor`、`resolve`、`recover`、`storage`、`workspace`、`install-cli`、`version`、`foundation`、`update`、`genesis`、`migration`、`security`、`cancel`、`contract`、`events`、`exit-codes`、`automation`。
+`source-preflight`、`plan`、`apply`、`status`、`doctor`、`resolve`、`recover`、`storage`、`workspace`、`install-cli`、`version`、`foundation`、`update`、`genesis`、`migration`、`security`、`cancel`、`contract`、`events`、`exit-codes`、`automation`。
 
 任意命令也支持 `-Help`（别名 `-?`）。传入未知帮助主题（例如 `help nonexistent-topic`）会作为无效输入退出并返回退出码 **2**。
 
@@ -46,6 +48,7 @@ CLI 是命令行接口。以下命令在解压目录的 PowerShell 中运行；�
 
 | 接口 | 用途 |
 | --- | --- |
+| `source-preflight` | [检查单个 Git 工作目录](source-preflight.md)，默认离线，只输出 JSON 报告 |
 | `plan` | 查看普通软件计划；`-Offline` 生成离线模板 |
 | `apply` | 准备安装服务，检查当前环境并执行所选项目 |
 | `status` / `recover` | 查看状态与恢复建议；`recover -Retry` 接续同版本任务 |
@@ -63,9 +66,9 @@ CLI 是命令行接口。以下命令在解压目录的 PowerShell 中运行；�
 `apply` 支持 WUTNet 与普通软件混选，并统一报告结果。独立 WUTNet 材料操作继续使用 `foundation`；查看混合选择的计划可用桌面 `Run.bat -Mode plan`。材料准备和旧入口是可选功能。
 
 ```powershell
-.\whinset.ps1 foundation apply -Package WUTNet
-.\whinset.ps1 genesis inspect
-.\whinset.ps1 genesis prepare -Package WUTNet -ArtifactDirectory E:\setup\whinset -Offline
+.\cangeq.ps1 foundation apply -Package WUTNet
+.\cangeq.ps1 genesis inspect
+.\cangeq.ps1 genesis prepare -Package WUTNet -ArtifactDirectory E:\setup\whinset -Offline
 ```
 
 显式执行安装或准备命令即可开始；`-AcceptAgreements` 继续接受以兼容旧脚本。`-Json` 输出一个 JSON 文档，启动日志单独落盘；普通软件 `apply -PlanOnly` / `-WhatIf` 转为计划查看，不执行安装。普通 WinGet 软件安装需要在线来源；已准备好的 WUTNet 材料可离线部署。
@@ -81,8 +84,8 @@ WinGet 不可用时共同入口自动请求 App Installer 注册并复查；仍�
 高级同版本恢复：
 
 ```powershell
-.\whinset.ps1 recover
-.\whinset.ps1 recover -RunId "实际任务编号" -Retry
+.\cangeq.ps1 recover
+.\cangeq.ps1 recover -RunId "实际任务编号" -Retry
 ```
 
 从 `status` 取得实际编号。恢复重新检查当前账户、电脑、软件、存储和重启状态。跨版本升级使用本版 `apply` 或 `Run.bat`；旧任务供查看，不跨版本重放。显式旧 `-DataRoot` 调用保留原兼容执行方式。
@@ -94,13 +97,13 @@ WinGet 不可用时共同入口自动请求 App Installer 注册并复查；仍�
 ## 存储设置动词 storage（3.0.0-beta.2 补充）
 
 ```powershell
-.\whinset.ps1 storage inspect -Json            # 只读：生效设置文件、来源、布局与卷身份
-.\whinset.ps1 storage defaults -Json           # 只读：出厂默认布局草稿（不写盘）
-.\whinset.ps1 storage validate -SettingsPath draft.json -Json   # 按 plan/apply 相同规则校验草稿
-.\whinset.ps1 storage save -SettingsPath draft.json -Json       # 校验通过后写入生效配置
+.\cangeq.ps1 storage inspect -Json            # 只读：生效设置文件、来源、布局与卷身份
+.\cangeq.ps1 storage defaults -Json           # 只读：出厂默认布局草稿（不写盘）
+.\cangeq.ps1 storage validate -SettingsPath draft.json -Json   # 按 plan/apply 相同规则校验草稿
+.\cangeq.ps1 storage save -SettingsPath draft.json -Json       # 校验通过后写入生效配置
 ```
 
-- **生效目标**：`WHINSET_STORAGE_CONFIG` 指向的文件；未设置时为状态目录 `settings.json`（默认 `D:\data\whinset\settings.json`）。`-SettingsPath` 只提供**草稿文档**，不改变写入目标。
+- **生效目标**：`CANGEQ_STORAGE_CONFIG` 或 `WHINSET_STORAGE_CONFIG` 指向的文件；未设置时为状态目录 `settings.json`（默认 `D:\data\whinset\settings.json`）。`-SettingsPath` 只提供**草稿文档**，不改变写入目标。
 - **校验规则与 plan/apply 完全同源**：拒绝系统盘根目录、UNC、相对路径与首尾空白；逐卷读取实时卷身份（`Get-Volume` 唯一 ID），卷不存在或身份不符即拒绝，**绝不静默回退 C 盘**，不创建、迁移或删除任何软件与用户数据。
 - **保存语义**：只替换文档的 `Storage` 段；`Selection` 与 `ArtifactSources` 一律从生效文件重新读取（陈旧草稿不会覆盖已保存选择）。原子写入并保留 `.bak` 备份。保存成功后此前生成的计划作废（GUI 同步显示 `Plan invalidated`）。
 - **兼容边界**：`LegacyDataRoot` 旧布局可读取展示，但 `validate`/`save` 拒绝直接编辑（须按 [配置说明](configuration.md) 显式迁移为 `SplitRoots`）。
@@ -114,7 +117,7 @@ WinGet 不可用时共同入口自动请求 App Installer 注册并复查；仍�
 
 ## 实时事件
 
-任意命令可加 `-EventsPath <目录>\events.jsonl`，按版本化 JSONL 协议追加实时事件（`session.started`、`environment.checked`、`plan.generated`、`package.*`、`elevation.*`、`restart.required`、`cancellation.requested`、`session.completed`）。事件文件名必须为 `events.jsonl`；进度未知时输出不确定进度，不输出编造百分比。协议字段与消费建议见 [接口契约与事件协议](interface-contract.md)。
+除 `source-preflight` 等独立观察接口外，常规部署命令可加 `-EventsPath <目录>\events.jsonl`，按版本化 JSONL 协议追加实时事件（`session.started`、`environment.checked`、`plan.generated`、`package.*`、`elevation.*`、`restart.required`、`cancellation.requested`、`session.completed`）。事件文件名必须为 `events.jsonl`；进度未知时输出不确定进度，不输出编造百分比。协议字段与消费建议见 [接口契约与事件协议](interface-contract.md)。
 
 | 退出码 | 含义 |
 | --- | --- |

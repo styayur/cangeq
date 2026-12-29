@@ -42,9 +42,9 @@
 历史记录中的重启要求与真实安装超时仍然有效：同一台电脑、同一账户、同一次 Windows 启动期间不叠加新的安装；重启后再检查当前状态。历史记录本身保留。
 
 ```powershell
-.\whinset.ps1 status
-.\whinset.ps1 recover
-.\whinset.ps1 recover -Retry
+.\cangeq.ps1 status
+.\cangeq.ps1 recover
+.\cangeq.ps1 recover -Retry
 ```
 
 `recover` 供查看和接续同版本任务，显式旧 `-DataRoot` 调用也保留兼容执行方式。普通使用直接重新打开本版入口即可。风险及验证范围见 [README](../README.md#风险与适用边界) 与 [VALIDATION](../VALIDATION.md)。

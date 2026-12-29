@@ -1,4 +1,6 @@
-# Whinset 接口契约与实时事件协议 — 2.6.0
+# cangeq 接口契约与实时事件协议
+
+[兼容矩阵](cangeq.md)列出了保留的 Whinset 字段。`source-preflight` 只输出[独立的只读报告](source-preflight.md)，不接受 `-EventsPath`。其退出码 0 表示报告生成成功，恢复结论由报告字段给出。以下保留 2.6.0 起的协议说明。
 
 本页是 GUI、自动化脚本与外部 Agent 的正式接口说明。CLI 与 GUI 消费同一契约；命令行用法见 [cli.md](cli.md)，运行记录见 [operations.md](operations.md)。
 

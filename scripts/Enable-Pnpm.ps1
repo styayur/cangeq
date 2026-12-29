@@ -16,7 +16,7 @@ Import-Module (Join-Path $root 'src\Whinset.psd1') -Force
     if (-not $fnm) { throw 'fnm must be selected and configured before this optional pnpm setup.' }
     $multishell = Initialize-WhinsetFnmSession -Plan $plan -FnmPath $fnm
     $node = Select-WhinsetExistingFnmNode -Plan $plan -FnmPath $fnm -Multishell $multishell
-    if ($node.Status -ne 'Ready') { throw ($node.Error + ' Run Whinset to finish the selected Node environment.') }
+    if ($node.Status -ne 'Ready') { throw ($node.Error + ' Run cangeq to finish the selected Node environment.') }
     $npm = Join-Path $multishell 'npm.cmd'
     # The default npm prefix can be a fnm shell link or an old .npmrc override.
     # Supply an explicit non-C prefix for this optional tool, without changing

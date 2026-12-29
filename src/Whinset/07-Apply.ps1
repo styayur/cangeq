@@ -529,12 +529,12 @@ function Invoke-WhinsetApplyPlanUnlocked {
     $statuses = @($state.Operations | ForEach-Object { $_.Status })
     if ($statuses -contains 'AwaitingReboot') {
         $state.Status = 'AwaitingReboot'
-        $state.Detail = 'A restart is required. Restart Windows, then run whinset apply with the same options or whinset recover -Retry.'
+        $state.Detail = 'A restart is required. Restart Windows, then run cangeq apply with the same options or cangeq recover -Retry.'
         $exitCode = [int]$script:WhinsetExitCodes.RebootRequired
-        Write-WhinsetEvent -Name 'restart.required' -RunId $state.RunId -Phase 'Final' -Severity 'warning' -Message 'Restart Windows, then run whinset recover -Retry.'
+        Write-WhinsetEvent -Name 'restart.required' -RunId $state.RunId -Phase 'Final' -Severity 'warning' -Message 'Restart Windows, then run cangeq recover -Retry.'
     } elseif ($statuses -contains 'Failed' -or $statuses -contains 'Blocked') {
         $state.Status = 'CompletedWithFailures'
-        $state.Detail = 'One or more operations failed. Review operation errors and use whinset recover.'
+        $state.Detail = 'One or more operations failed. Review operation errors and use cangeq recover.'
         $exitCode = [int]$script:WhinsetExitCodes.OperationFailed
     } elseif ($statuses -contains 'Pending' -or $statuses -contains 'Running') {
         $state.Status = 'Incomplete'
@@ -561,7 +561,7 @@ function Invoke-WhinsetApplyPlan {
     foreach ($name in @('TMP','TEMP','XDG_RUNTIME_DIR','FNM_MULTISHELL_PATH')) { $temporaryEnvironment[$name] = [Environment]::GetEnvironmentVariable($name,'Process') }
     try {
         try { $owned = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $owned = $true }
-        if (-not $owned) { throw 'Another Whinset apply is already running. Wait for it to finish before retrying.' }
+        if (-not $owned) { throw 'Another Whinset or cangeq apply is already running. Wait for it to finish before retrying.' }
         return (Invoke-WhinsetApplyPlanUnlocked -Plan $Plan -StateRoot $StateRoot -AcceptAgreements:$AcceptAgreements -FreshRun:$FreshRun)
     } finally {
         if ($owned) { try { $mutex.ReleaseMutex() } catch { } }
@@ -624,9 +624,14 @@ function Find-WhinsetRunByRunId {
 function Invoke-WhinsetResumeRun {
     param([Parameter(Mandatory)][string]$StateRoot, [Parameter(Mandatory)][string]$RunId)
     $found = Find-WhinsetRunByRunId -StateRoot $StateRoot -RunId $RunId
-    if (-not $found) { throw "No Whinset run found for RunId '$RunId' under $StateRoot" }
-    $stored = Read-WhinsetJsonFile -Path $found.PlanPath
-    $plan = Get-WhinsetTrustedPlan -PlanPath $found.PlanPath -ExpectedPlanHash ([string]$stored.PlanHash)
+    if (-not $found) { throw "No cangeq run found for RunId '$RunId' under $StateRoot" }
+    # Recovery must stay bound to the selected run, even if the adjacent plan
+    # has been replaced by a valid plan belonging to another run.
+    if (!(Test-WhinsetCurrentRun -RunDirectory $found.Directory -State $found.State)) {
+        throw 'This run is read-only. Its saved plan, version or run identity does not match.'
+    }
+    $plan = Get-WhinsetTrustedPlan -PlanPath $found.PlanPath -ExpectedPlanHash ([string]$found.State.PlanHash)
+    Assert-WhinsetStateMatchesPlan -State $found.State -Plan $plan
     # A historical snapshot cannot establish today's platform/session/tool readiness.
     Assert-WhinsetApplyPrerequisites -Environment (Get-WhinsetEnvironmentSnapshot)
     return (Invoke-WhinsetApplyPlan -Plan $plan -StateRoot $StateRoot -AcceptAgreements)

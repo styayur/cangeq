@@ -124,7 +124,7 @@ function Invoke-WhinsetFoundationRedirectCheckedGet {
         $request.Timeout = 60000
         $request.ReadWriteTimeout = [Math]::Max(60000, [Math]::Min($TimeoutSeconds, 1200) * 1000)
         $request.KeepAlive = $false
-        $request.UserAgent = 'Whinset/3.1.0-beta.1'
+        $request.UserAgent = ('cangeq/' + $script:WhinsetVersion)
         $defaultProxy = [Net.WebRequest]::DefaultWebProxy
         if ($null -ne $defaultProxy) { $request.Proxy = $defaultProxy }
         $response = $null
@@ -359,7 +359,7 @@ function Invoke-WhinsetFoundation {
                     } else { $status='ManualReview'; $detail='Unrecognized existing script; preserved. Upgrade only from a reviewed new Foundation pin.'; $report.ExitCode=1 }
                 } elseif ($verb -eq 'apply') { $status='Deferred';$detail='Complete reboot or review UAC cancellation, then rerun.' }
                 if ($Detailed -and -not $Offline -and $verb -in @('update-check','update-plan')) {
-                    try { $latest=Invoke-RestMethod -Uri 'https://api.github.com/repos/styayur/wutnet/releases/latest' -UseBasicParsing -TimeoutSec 15 -Headers @{'User-Agent'='Whinset-Foundation'} -ErrorAction Stop; if ([string]$latest.tag_name -match '^v\d+\.\d+\.\d+$') { $detail+=' Official latest tag: ' + $latest.tag_name + ' (metadata only; never executed).'} } catch { $detail+=' Latest-tag lookup unavailable.' }
+                    try { $latest=Invoke-RestMethod -Uri 'https://api.github.com/repos/styayur/wutnet/releases/latest' -UseBasicParsing -TimeoutSec 15 -Headers @{'User-Agent'=('cangeq/' + $script:WhinsetVersion)} -ErrorAction Stop; if ([string]$latest.tag_name -match '^v\d+\.\d+\.\d+$') { $detail+=' Official latest tag: ' + $latest.tag_name + ' (metadata only; never executed).'} } catch { $detail+=' Latest-tag lookup unavailable.' }
                 }
             } else {
                 if ($report.CorePlan) {
@@ -410,7 +410,7 @@ function Invoke-WhinsetFoundation {
 
 function Write-WhinsetFoundationHuman {
     param([Parameter(Mandatory)]$Report)
-    Write-Output ('Whinset ' + $Report.Version + ' Foundation / ' + $Report.Command + ' | exit ' + $Report.ExitCode)
+    Write-Output ('cangeq ' + $Report.Version + ' Foundation / ' + $Report.Command + ' | exit ' + $Report.ExitCode)
     foreach ($row in @($Report.Results)) { Write-Output ('  [' + $row.Status + '] ' + $row.Key + ': ' + $row.Detail); if ($row.PSObject.Properties['Action']) { Write-Output ('    Action: ' + $row.Action) }; if ($row.PSObject.Properties['Signature']) { Write-Output ('    Authenticode: ' + $row.Signature) }; if ($row.PSObject.Properties['VersionEvidence'] -and $row.VersionEvidence) { Write-Output $row.VersionEvidence } }
     foreach ($row in @($Report.Checks)) { Write-Output ('  [' + $row.Status + '] ' + $row.Name + ': ' + $row.Detail) }
     if ($Report.CorePlan -and $Report.Command -eq 'plan') { Write-WhinsetPlanHuman -Plan $Report.CorePlan }

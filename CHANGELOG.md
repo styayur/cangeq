@@ -1,8 +1,13 @@
 # 变更日志
 
-本文件记录 Whinset 公开仓库的版本演进。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本思路；`2.x` 开发线以交付 ZIP 与各版本 `VALIDATION.md` 为准。
+本文件记录 cangeq 与 Whinset 的版本演进。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，新版本采用 [CalVer](docs/cangeq.md)；`2.x` 开发线以交付 ZIP 与各版本 `VALIDATION.md` 为准。
 
-## [未发布]
+## [2026.12.0-beta.1](docs/releases/v2026.12.0-beta.1.md) — Genesis（预发布）
+
+- Whinset 更名为 cangeq，定位为 Windows 工作站全生命周期管理工具。采用 UTC 日历版本 `YYYY.M.MICRO`。稳定版仍为 Whinset v2.6.0。
+- 新增[只读源码恢复预检](docs/source-preflight.md)。默认离线核对本地增量与恢复证据，显式联网可比对公开提交归档。预检不代替独立恢复和构建。
+- 新旧命令共享执行核心、设置与部署锁。保留原路径、退出码、历史运行记录和数据结构。新旧环境变量冲突时拒绝执行。跨版计划须重新生成并审阅。[迁移指南](docs/cangeq.md)
+- Windows ZIP 改用 `cangeq-v2026.12.0-beta.1-windows.zip`，历史标签与附件保留。未签名，[验收矩阵](docs/acceptance/windows-v2026.12.0-beta.1.json)中 W1–W8 均为 NOT RUN。
 
 ## [3.1.0-beta.1] - 2026-12-26（Topology，预发布）
 

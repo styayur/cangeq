@@ -276,7 +276,7 @@ function New-WhinsetPlan {
         }
     }
 
-    $ordered = @(Get-WhinsetTopologicalOrder -Nodes $operations -GraphName 'Whinset plan')
+    $ordered = @(Get-WhinsetTopologicalOrder -Nodes $operations -GraphName 'cangeq plan')
     foreach ($operation in $ordered) {
         if ($operation.Privilege -notin @('user','elevated')) { throw "Unsupported privilege '$($operation.Privilege)' for operation '$($operation.Id)'." }
     }
@@ -368,7 +368,7 @@ function New-WhinsetPlan {
         Order = @($ordered | ForEach-Object { $_.Id })
         Summary = [ordered]@{ OperationCount = $ordered.Count; ActionableOperationCount = $actionable.Count; UserOperationCount = $user.Count; ElevatedOperationCount = $elevated.Count; RequiresElevation = $requiresElevation; UacPromptsExpected = $uacPrompts; RebootPossible = $rebootPossible; PendingRebootNow = (@($Environment.PendingReboot).Count -gt 0) }
         InterruptionPoints = @(@('BeforeElevation') + @($(if ($rebootPossible) { 'PossibleRebootAfterOperations' })))
-        RecoveryLimitations = @('Package installers can change PATH, services, registry keys and other machine state outside Whinset control.', 'Successful package installs remain after a failed run; use exact vendor-specific uninstall instructions.', 'Windows optional features and WSL/Docker first-run state may require manual reversal.', 'No operation is automatically rolled back.')
+        RecoveryLimitations = @('Package installers can change PATH, services, registry keys and other machine state outside cangeq control.', 'Successful package installs remain after a failed run; use exact vendor-specific uninstall instructions.', 'Windows optional features and WSL/Docker first-run state may require manual reversal.', 'No operation is automatically rolled back.')
         Blockers = @($blockers)
         Warnings = @($Environment.Warnings + $warnings)
         Identity = $identity

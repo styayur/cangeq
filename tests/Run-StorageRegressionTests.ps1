@@ -265,10 +265,21 @@ try {
         function New-Item { param($ItemType,$Path,[switch]$Force) throw 'The mocked existing filesystem must not be modified.' }
         try {
             $env:UV_PROJECT_ENVIRONMENT = 'existing-project-local-setting'
+            # Legacy layouts clear the settings pointer. Windows PowerShell removes
+            # an empty process variable, whereas newer runtimes preserve it.
+            Assert ($values.Contains('WHINSET_STORAGE_CONFIG') -and $values.WHINSET_STORAGE_CONFIG -ceq '') 'Legacy layout must clear the settings pointer.'
+            $env:WHINSET_STORAGE_CONFIG = 'stale-fixture.json'
             Initialize-WhinsetStorageProcess -Plan $plan
             Assert (@($script:validatedPaths | Where-Object { $_ -like '*\Cache\*' -or $_ -like '*\Runtime\*' -or $_ -like '*\Tools\*' }).Count -eq 0) 'General initialization eagerly touched an optional runtime or cache.'
             Initialize-WhinsetStorageProcess -Plan $plan -PackageKey fnm
-            foreach ($key in $values.Keys) { Assert ([Environment]::GetEnvironmentVariable($key,'Process') -ceq $values[$key]) "Process setting $key was not applied." }
+            foreach ($key in $values.Keys) {
+                $actual = [Environment]::GetEnvironmentVariable($key,'Process')
+                if ($key -eq 'WHINSET_STORAGE_CONFIG' -and [Environment]::Version.Major -lt 9) {
+                    Assert ($null -eq $actual) "Process setting $key was not removed."
+                } else {
+                    Assert ($actual -ceq $values[$key]) "Process setting $key was not applied."
+                }
+            }
             Assert ($env:TEMP -ceq 'D:\Whinset\Temp' -and $env:TMP -ceq 'D:\Whinset\Temp')
             Assert ($env:XDG_RUNTIME_DIR -ceq 'D:\Whinset\Temp\fnm')
             Assert (@($script:validatedPaths | Where-Object { $_ -ceq 'D:\Whinset\Temp\fnm' }).Count -ge 2) 'fnm temporary storage was not checked before and after creation.'

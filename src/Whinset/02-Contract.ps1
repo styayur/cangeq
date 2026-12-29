@@ -60,7 +60,7 @@ function Write-WhinsetEvent {
     try { Append-WhinsetJsonLine -Path $script:WhinsetEventSink.Path -Value ([pscustomobject]$payload) }
     catch {
         # Event logging must never break the run it observes.
-        Write-Verbose ('Whinset event sink failure: ' + $_.Exception.Message)
+        Write-Verbose ('cangeq event sink failure: ' + $_.Exception.Message)
     }
 }
 
@@ -78,11 +78,15 @@ function Request-WhinsetCancellation {
         $found = Find-WhinsetRunByRunId -StateRoot $StateRoot -RunId $RunId
         if (-not $found) { throw "No run found for RunId '$RunId' under $StateRoot" }
         $runDirectory = $found.Directory
+        $state = $found.State
     } else {
         $runDirectory = Get-WhinsetLatestRunDirectory -StateRoot $StateRoot
-        if (-not $runDirectory) { throw 'No Whinset run is available to cancel.' }
+        if (-not $runDirectory) { throw 'No cangeq run is available to cancel.' }
         $state = Read-WhinsetRunState -Path (Join-Path $runDirectory 'state.json')
         $RunId = [string]$state.RunId
+    }
+    if (!(Test-WhinsetCurrentRun -RunDirectory $runDirectory -State $state)) {
+        throw 'This run is read-only. Use the original version to cancel a running deployment.'
     }
     $cancellationPath = Get-WhinsetCancellationPath -RunDirectory $runDirectory
     if (Test-Path -LiteralPath $cancellationPath) {
@@ -90,7 +94,7 @@ function Request-WhinsetCancellation {
     }
     Write-WhinsetJsonFileAtomically -Path $cancellationPath -Value ([ordered]@{
         SchemaVersion = 1; RunId = $RunId; RequestedAt = Get-WhinsetTimestamp
-        Note = 'Cooperative cancellation: Whinset stops scheduling new operations. An installer that is already running is left to finish; Whinset never force-kills installer processes.'
+        Note = 'Cooperative cancellation: cangeq stops scheduling new operations. An installer that is already running is left to finish; cangeq never force-kills installer processes.'
     })
     return [pscustomobject][ordered]@{ Ok = $true; AlreadyRequested = $false; RunId = $RunId; CancellationPath = $cancellationPath }
 }

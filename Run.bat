@@ -8,7 +8,7 @@ if not exist "%WHINSET_PS%" (
   goto finish
 )
 if not exist "%~dp0scripts\Start-Whinset.ps1" (
-  echo Whinset files are incomplete. Extract the complete ZIP before running Run.bat.
+  echo cangeq files are incomplete. Extract the complete ZIP before running Run.bat.
   set "WHINSET_EXIT=2"
   goto finish
 )
@@ -16,6 +16,6 @@ if not exist "%~dp0scripts\Start-Whinset.ps1" (
 set "WHINSET_EXIT=%ERRORLEVEL%"
 :finish
 echo(
-echo Whinset finished with exit code %WHINSET_EXIT%.
+echo cangeq finished with exit code %WHINSET_EXIT%.
 pause
 endlocal & exit /b %WHINSET_EXIT%

@@ -421,6 +421,8 @@ try {
             $env:WHINSET_SKIP_PATH_UPDATE = '1'
             $installed = Install-WhinsetCli
             Assert (Test-Path -LiteralPath (Join-Path $installed.InstallRoot 'whinset.ps1'))
+            Assert (Test-Path -LiteralPath (Join-Path $installed.InstallRoot 'cangeq.ps1'))
+            Assert (Test-Path -LiteralPath (Join-Path $installed.InstallRoot 'scripts/Source-Preflight.ps1'))
             Assert (Test-Path -LiteralPath (Join-Path $installed.InstallRoot 'src/Whinset.psd1'))
             Assert (-not $installed.PathAdded)
             $hostExe = (Get-Process -Id $PID).Path

@@ -20,13 +20,25 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # originally v7, v7.0.1
       - name: Replay native auto-merge admission and race cases
-        run: python tests/test_native_automerge.py -v
+        run: |
+          python tests/test_native_automerge.py -v
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B tests/test_release_identity.py -v
       - name: Legacy suite on Windows PowerShell 5.1
         shell: powershell
         run: ./tests/Run-Tests.ps1
       - name: Whinset suite on Windows PowerShell 5.1
         shell: powershell
         run: ./tests/Run-WhinsetTests.ps1
+      - name: cangeq compatibility, CalVer and source preflight
+        shell: powershell
+        run: |
+          ./tests/Run-CangeqTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-CalVerTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-SourcePreflightTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Contract and event protocol on Windows PowerShell 5.1
         shell: powershell
         run: ./tests/Run-ContractTests.ps1
@@ -42,6 +54,10 @@ jobs:
           ./tests/Run-BetaSecurityTests.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-BetaReliabilityTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-StorageRegressionTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-GenesisDiscoveryTests.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-GenesisSecurityTests.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -71,6 +87,15 @@ jobs:
       - name: Whinset suite on PowerShell 7
         shell: pwsh
         run: ./tests/Run-WhinsetTests.ps1
+      - name: cangeq compatibility, CalVer and source preflight
+        shell: pwsh
+        run: |
+          ./tests/Run-CangeqTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-CalVerTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-SourcePreflightTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Contract and event protocol on PowerShell 7
         shell: pwsh
         run: ./tests/Run-ContractTests.ps1
@@ -86,6 +111,10 @@ jobs:
           ./tests/Run-BetaSecurityTests.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-BetaReliabilityTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-StorageRegressionTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-GenesisDiscoveryTests.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tests/Run-GenesisSecurityTests.ps1
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -143,8 +172,9 @@ jobs:
           } catch {
             if ($_.Exception.Message -notlike 'The archive version must match the current source version*') { throw }
           }
-          $a = & $build -Version $version -WriteBootstrap -VerifyBootstrap -OutputDirectory "$env:RUNNER_TEMP/release-a"
-          $b = & $build -Version $version -VerifyBootstrap -OutputDirectory "$env:RUNNER_TEMP/release-b"
+          $assetSuffix = if ($version -like '*-beta.*') { '-windows' } else { '' }
+          $a = & $build -Version $version -AssetSuffix $assetSuffix -WriteBootstrap -VerifyBootstrap -OutputDirectory "$env:RUNNER_TEMP/release-a"
+          $b = & $build -Version $version -AssetSuffix $assetSuffix -VerifyBootstrap -OutputDirectory "$env:RUNNER_TEMP/release-b"
           if ($a.ArchiveSha256 -cne $b.ArchiveSha256) { throw 'Release bytes differ between builds.' }
           if ([IO.File]::ReadAllText($a.SumsPath) -cne [IO.File]::ReadAllText($b.SumsPath)) { throw 'Checksum manifests differ.' }
           foreach ($asset in @($a.BootstrapPath,$a.AcceptancePath,$a.SumsPath)) {

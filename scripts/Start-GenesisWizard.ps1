@@ -133,8 +133,8 @@ function Start-WhinsetGenesisWizard {
         if ($configurationWasExplicit) { $requestedPath=$ConfigurationPath }
         $settings=& $module { param($path) Resolve-WhinsetDesktopSettings -SettingsPath $path } $requestedPath
     }
-    $environment=& $module { Get-WhinsetGenesisEnvironment }
-    Write-Host ('Whinset ' + $module.Version) -ForegroundColor Cyan
+    $environment=& $module { Assert-WhinsetEnvironmentOverrides; Get-WhinsetGenesisEnvironment }
+    Write-Host ('cangeq ' + (& $module { Get-WhinsetVersionString })) -ForegroundColor Cyan
     if (-not $environment.IsRealUser -or $environment.Phase -ne 'Desktop') { Write-Host '请完成 Windows 设置，进入日常账户桌面后启动。'; return 5 }
     if (-not [Environment]::Is64BitProcess) { throw '请使用 Run.bat 启动 64 位 PowerShell。' }
     Write-Host ('软件：' + $settings.Storage.Roots.Apps + '    缓存：' + $settings.Storage.Roots.Cache)

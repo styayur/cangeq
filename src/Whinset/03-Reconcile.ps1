@@ -32,7 +32,7 @@ function Read-WhinsetSavedSettingsSource {
 function Resolve-WhinsetDesktopSettings {
     param([string]$SettingsPath='')
     if ($SettingsPath) { return (Read-WhinsetGenesisSettings -Path $SettingsPath) }
-    if ($env:WHINSET_STORAGE_CONFIG) { return (Read-WhinsetSavedSettingsSource -Path ([string]$env:WHINSET_STORAGE_CONFIG)) }
+    if ((Get-WhinsetOverride 'STORAGE_CONFIG')) { return (Read-WhinsetSavedSettingsSource -Path ([string](Get-WhinsetOverride 'STORAGE_CONFIG'))) }
     $settings=Read-WhinsetGenesisSettings
     $layout=Get-WhinsetStorageLayout -Storage $settings.Storage
     $currentPath=$layout.State + '\settings.json'
@@ -125,8 +125,8 @@ function Save-WhinsetDesktopSettings {
 # the next plan or apply reads: WHINSET_STORAGE_CONFIG, else the state-root
 # settings.json. -SettingsPath only supplies the draft document to check.
 function Get-WhinsetStorageSettingsTarget {
-    if ($env:WHINSET_STORAGE_CONFIG) {
-        $pointer=[IO.Path]::GetFullPath([string]$env:WHINSET_STORAGE_CONFIG)
+    if ((Get-WhinsetOverride 'STORAGE_CONFIG')) {
+        $pointer=[IO.Path]::GetFullPath([string](Get-WhinsetOverride 'STORAGE_CONFIG'))
         $write=$pointer
         if ($pointer -match '(?i)(?:^|[\\/])storage\.json$') {
             $sibling=[IO.Path]::Combine([IO.Path]::GetDirectoryName($pointer),'settings.json')
@@ -192,7 +192,7 @@ function Get-WhinsetStorageEditReport {
                 $report.VolumesVerified=$true
             } catch { $report.VolumesVerified=$false; [void]$issues.Add("Live volume check: $($_.Exception.Message)") }
         } elseif ($report.TargetExists) {
-            [void]$issues.Add('LegacyDataRoot settings are read-only for storage editing. Review whinset migration plan, then save an explicit SplitRoots layout.')
+            [void]$issues.Add('LegacyDataRoot settings are read-only for storage editing. Review cangeq migration plan, then save an explicit SplitRoots layout.')
         }
         $report.Issues=@($issues)
         return [pscustomobject]$report
@@ -202,7 +202,7 @@ function Get-WhinsetStorageEditReport {
     if ($null -eq $candidate) { throw 'storage validate and save require a candidate layout via -Storage or a draft -SettingsPath document.' }
     try {
         $layout=Get-WhinsetStorageLayout -Storage $candidate
-        if ($layout.Layout -ne 'SplitRoots') { throw 'Only SplitRoots storage can be validated or saved here. Review "whinset migration plan", then save an explicit SplitRoots layout.' }
+        if ($layout.Layout -ne 'SplitRoots') { throw 'Only SplitRoots storage can be validated or saved here. Review "cangeq migration plan", then save an explicit SplitRoots layout.' }
         if (@($layout.Bindings).Count -eq 0) { $layout.Bindings=@(Get-WhinsetStorageBindings -Storage $layout) }
         Assert-WhinsetStorageBindings -Storage $layout
         Assert-WhinsetManagedDirectory -Path $layout.State -Storage $layout -Role State

@@ -274,6 +274,8 @@ $result=Invoke-WhinsetPackageOperation -Plan $plan -State ([pscustomobject]@{}) 
 Assert-DiscoveryTest ($result.Status -eq 'Failed') 'review-required action cannot start an installer'
 
 $script:discoveryCalls=0;$script:installerCalls=0
+$runnerState=[pscustomobject]@{RunId='0123456789ab'}
+$runnerPaths=[pscustomobject]@{RunDirectory=$temp}
 $plan | Add-Member -NotePropertyName Execution -NotePropertyValue ([pscustomobject]@{MaxAttempts=2;InstallTimeoutSeconds=30})
 $operation.Action='install';$operation.PackageKey='uv';$operation.PackageId='astral-sh.uv'
 function Test-WhinsetPackageInstalled { param($Package,[switch]$AcceptAgreements) [pscustomobject]@{Installed=$false;VersionVerified=$false;Error='';ExitCode=0} }
@@ -284,11 +286,11 @@ function Initialize-WhinsetOwnedStorageDirectory { param($Path,$Storage,$Role) }
 function Write-WhinsetRunEvent { param($RunDirectory,$Type,$Data) }
 function Invoke-WhinsetExternalCommand { param($FilePath,$ArgumentList,$TimeoutSeconds) $script:installerCalls++; [pscustomobject]@{Success=$false;ExitCode=1;TimedOut=$false;Output='fixture failure';Error='fixture failure'} }
 function Start-Sleep { param($Seconds) }
-$result=Invoke-WhinsetPackageOperation -Plan $plan -State ([pscustomobject]@{}) -Operation $operation -Paths ([pscustomobject]@{RunDirectory='fixture'})
+$result=Invoke-WhinsetPackageOperation -Plan $plan -State $runnerState -Operation $operation -Paths $runnerPaths
 Assert-DiscoveryTest ($result.Status -eq 'Failed' -and $script:installerCalls -eq 1 -and $script:discoveryCalls -eq 2) 'uncertain partial installation blocks a second installer attempt'
 
 $operation | Add-Member -NotePropertyName PlannedAction -NotePropertyValue 'none'
-$result=Invoke-WhinsetPackageOperation -Plan $plan -State ([pscustomobject]@{}) -Operation $operation -Paths ([pscustomobject]@{RunDirectory='fixture'})
+$result=Invoke-WhinsetPackageOperation -Plan $plan -State $runnerState -Operation $operation -Paths $runnerPaths
 Assert-DiscoveryTest ($result.Status -eq 'Failed' -and $script:installerCalls -eq 1 -and $script:discoveryCalls -eq 2) 'mutable runtime action cannot expand a reviewed preserve-only action'
 $operation | Add-Member -NotePropertyName Privilege -NotePropertyValue 'user'
 $operation | Add-Member -NotePropertyName DependsOn -NotePropertyValue @()
@@ -298,7 +300,7 @@ function Get-WhinsetOperationRecord { param($State,$OperationId) return @($State
 function Invoke-WhinsetOperationInternal { param($Plan,$State,$Operation,$Paths) $script:graphCalls++;throw 'Terminated operation must not be automatically retried.' }
 foreach($status in @('Failed','Blocked','AwaitingReboot')){
     $graphState=[pscustomobject]@{Operations=@([pscustomobject]@{Id=$operation.Id;Status=$status})}
-    $phase=Invoke-WhinsetOperationGraph -Plan $graphPlan -State $graphState -Paths ([pscustomobject]@{}) -Privilege user
+    $phase=Invoke-WhinsetOperationGraph -Plan $graphPlan -State $graphState -Paths $runnerPaths -Privilege user
     Assert-DiscoveryTest ($script:graphCalls -eq 0 -and $graphState.Operations[0].Status -eq $status) ("graph preserves $status until explicit recovery resets it")
 }
 

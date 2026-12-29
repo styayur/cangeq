@@ -1,5 +1,7 @@
 # 重试与日志
 
+cangeq 仅查看旧版记录。`recover -Json` 返回 `Recovery.ReadOnly=true` 时，请先用原版处理仍在运行的任务。重建并审阅新计划后再部署。[升级说明](cangeq.md)
+
 双击 `Run.bat` 后输入 **3** 打开日志目录。先看最近一次的 `session.log`；同目录 `result.json` 的 `Results` 包含软件和配置保存的逐项结果。菜单打不开时运行：
 
 ```powershell
@@ -25,29 +27,20 @@ Windows 管理员授权被取消时返回 `4`，重新运行会再次请求正�
 需要接续指定历史任务时使用：
 
 ```powershell
-.\whinset.ps1 recover
-.\whinset.ps1 recover -RunId "实际任务编号" -Retry
+.\cangeq.ps1 recover
+.\cangeq.ps1 recover -RunId "实际任务编号" -Retry
 ```
 
-用 `status` 查询实际任务编号。此入口保留给同版本任务；升级到 2.5.1 后，正常使用本版 `Run.bat` 或 `apply`，依据当前环境生成新记录。旧 `Start-Whinset.cmd` 和显式 `-DataRoot` 接口继续兼容。
+用 `status` 查询实际任务编号。此入口保留给同版本任务；升级后，正常使用本版 `Run.bat` 或 `apply`，依据当前环境生成新记录。旧 `Start-Whinset.cmd` 和显式 `-DataRoot` 接口继续兼容。
 
 目录实际无法读写、完整设置损坏或磁盘绑定不匹配时，按日志中的具体路径处理。无需为正常已有 `D:\apps` 手工接管共享父目录权限。涉及卸载、系统改动和恢复范围的说明集中在 [README](../README.md#风险与适用边界)。
 
-## 只读检查、恢复重试与重启（3.0.0-beta.1）
+## 只读检查与恢复授权
 
-- `whinset.ps1 recover -Json` 是**只读**恢复检查：返回是否可恢复与建议，不修改状态、不启动安装。自定义状态目录需同时传 `-StateDirectory <路径>`。GUI 结果页的 `Recover inspect 恢复检查（只读）` 按钮严格调用这一模式，**绝不**从 GUI 自动触发恢复重试。
-- 确认输出无误后由人工在 CLI 执行 `whinset.ps1 recover -RunId "<RunId>" -Retry`（必要时加 `-StateDirectory`）。如果上次运行以 `3010`（需要重启）结束，先保存工作并重启 Windows，再运行 `recover -Retry` 或重新执行已审阅的 `apply`（`apply` 每次都会重新识别已装软件，已验证项不会盲目重装）。
-- 跨版本任务不重放：可信计划门（`Get-WhinsetTrustedPlan`）要求计划中的 `WhinsetVersion` 与当前版本一致。`v3.0.0-alpha.1` 生成的计划不能在 `3.0.0-beta.1` 下恢复或重放，请升级后重新生成计划。
-- Whinset 不创建开机自启任务或计划任务来自动续跑安装；所有恢复步骤都在用户显式调用后发生。
+`.\cangeq.ps1 recover -Json` 返回恢复建议，不启动安装。自定义状态目录需传 `-StateDirectory <路径>`。确认需要重试后，在 GUI 确认已审阅的运行编号，或用上述 CLI 命令指定该编号。恢复与取消会核对运行目录、状态、计划身份及 `PlanHash`。跨版本、摘要不符或计划缺失时，应保留记录，查明原因后重新生成计划。cangeq 不创建自动续跑安装的开机任务。
 
-## 可复现预设（Preset）与恢复的区别
+## 在另一台电脑上使用预设
 
-预设（`preset.json` 或完整 `settings.json`）描述**期望的软件选择与目录布局**，是跨机器、跨版本迁移的正确载体；而 `recover` 面向**同一版本、同一台机器、同一账户**的未完成任务接续。
+[软件预设](gui.md)仅保存软件键，导入后请核对勾选。完整 `settings.json` 另含目录与卷绑定，在另一台电脑使用前须检查目标盘、`ProtectedPaths` 与 `Bindings`。在目标机器运行 `.\cangeq.ps1 plan -SettingsPath D:\path\settings.json -Json`，确认无阻断后再部署。`recover` 只用于同一版本、同一台机器、同一账户的未完成任务。
 
-使用预设重建环境（详见 [GUI 指南](gui.md#可复现预设reproducible-presets) 与 [Agent 自动化指南](agent-automation.md)）：
-
-1. 在源机器导出 `preset.json`（GUI `Export preset` 或手写符合 `config/settings.schema.json` 的文件），并在外部记录其 SHA-256 与来源 `CatalogVersion`（例如 `3.0.0-beta.1`）。
-2. 在目标机器核对非 C 盘路径、`ProtectedPaths` 与卷绑定 `Bindings`（卷身份不匹配会明确报错，不会静默改盘）。
-3. 先生成新计划审阅：`whinset.ps1 plan -SettingsPath D:\path\preset.json -Json`。
-4. 审阅无 Blockers 后再执行 `apply -SettingsPath ...` 或导入 GUI 走四阶段流程。
-
+[自动化指南](agent-automation.md) · [源码恢复预检](source-preflight.md)

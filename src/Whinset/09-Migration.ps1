@@ -67,7 +67,7 @@ function Get-WhinsetMigrationReport {
 
 function Write-WhinsetMigrationHuman {
     param([Parameter(Mandatory)]$Report)
-    Write-Output 'Whinset 2.6.0 migration review (read-only)'
+    Write-Output ('cangeq ' + $Report.WhinsetVersion + ' migration review (read-only)')
     if (@($Report.Actions).Count -gt 0) { $Report.Actions | Select-Object Role,Source,Destination,Action | Format-Table -AutoSize | Out-String -Width 240 | Write-Output }
     if (@($Report.HistoricalRuns).Count -gt 0) { $Report.HistoricalRuns | Select-Object RunId,Version,Status,SameUser,ReplayAllowed | Format-Table -AutoSize | Out-String -Width 180 | Write-Output }
     Write-Output $Report.NextStep

@@ -1,4 +1,22 @@
-﻿function Get-WhinsetVersionString { return $script:WhinsetVersion }
+﻿function Get-WhinsetOverride {
+    param([Parameter(Mandatory)][string]$Name)
+    $current = [Environment]::GetEnvironmentVariable("CANGEQ_$Name")
+    $legacy = [Environment]::GetEnvironmentVariable("WHINSET_$Name")
+    if ($current -and $legacy -and $current -cne $legacy) {
+        throw "Conflicting settings from CANGEQ_$Name and WHINSET_$Name. Remove one override or make them identical."
+    }
+    if ($current) { return $current }
+    return $legacy
+}
+
+function Assert-WhinsetEnvironmentOverrides {
+    # Check before starting any operation, including those that only read an override late.
+    foreach ($key in @('STORAGE_CONFIG','STATE_ROOT','DATA_ROOT','LEGACY_STATE_ROOT','INSTALL_ROOT','SKIP_PATH_UPDATE','SESSION_LOG_ROOT')) {
+        $null = Get-WhinsetOverride $key
+    }
+}
+
+function Get-WhinsetVersionString { return $script:WhinsetVersion }
 
 function Get-WhinsetRepositoryRoot {
     if ($script:WhinsetRoot) { return $script:WhinsetRoot }
