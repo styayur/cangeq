@@ -1,8 +1,11 @@
 # 变更日志
 
-本文件记录 Whinset 公开仓库的版本演进。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循语义化版本思路；`2.x` 开发线以交付 ZIP 与各版本 `VALIDATION.md` 为准。
+本文件记录 cangeq 与 Whinset 的版本演进。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，新版本采用 [CalVer](docs/cangeq.md)；`2.x` 开发线以交付 ZIP 与各版本 `VALIDATION.md` 为准。
 
 ## [未发布]
+
+- cangeq 使用 UTC 日历版本。保留 Whinset 入口、设置、历史资产和数据格式。部署前需重新生成并审阅计划。
+- 新增[只读源码恢复预检](docs/source-preflight.md)，默认离线。详见[候选说明](docs/releases/v2026.12.0-beta.1.md)。
 
 ## [3.1.0-beta.1] - 2026-12-26（Topology，预发布）
 

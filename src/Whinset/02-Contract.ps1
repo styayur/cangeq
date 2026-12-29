@@ -84,6 +84,9 @@ function Request-WhinsetCancellation {
         $state = Read-WhinsetRunState -Path (Join-Path $runDirectory 'state.json')
         $RunId = [string]$state.RunId
     }
+    if (!(Test-WhinsetCurrentRun -RunDirectory $runDirectory -RunId $RunId)) {
+        throw 'This run is read-only. Use the original version to cancel a running deployment.'
+    }
     $cancellationPath = Get-WhinsetCancellationPath -RunDirectory $runDirectory
     if (Test-Path -LiteralPath $cancellationPath) {
         return [pscustomobject][ordered]@{ Ok = $true; AlreadyRequested = $true; RunId = $RunId; CancellationPath = $cancellationPath }

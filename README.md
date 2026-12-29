@@ -1,8 +1,20 @@
-# Whinset
+# cangeq
 
-Restore your software, development tools and working folders after a fresh Windows 11 setup. Whinset checks for existing installations, keeps verified copies and prefers a non-system drive wherever installers support it.
+Restore your software, development tools and working folders after a fresh Windows 11 setup. cangeq checks for existing installations, keeps verified copies and prefers a non-system drive wherever installers support it.
 
 [Download stable](https://github.com/styayur/whinset/releases/latest) · [简体中文](README.zh-CN.md) · [Website](https://styayur.github.io/whinset/)
+
+## Check your source before reinstalling
+
+**cangeq is the development successor to Whinset.** Stable remains Whinset v2.6.0. Run this example from the development checkout only. Substitute your own project path and ref.
+
+```powershell
+.\cangeq.ps1 source-preflight -Project 'D:\work\example' -TargetVersion main -Json
+```
+
+The read-only check starts offline. Inspect local changes and gaps in the evidence. An offline result cannot establish that GitHub has everything needed to restore the project. Existing commands and settings remain supported. Generate and review a fresh deployment plan after upgrading.
+
+[Source preflight](docs/source-preflight.md) · [Rename, calendar versions and compatibility](docs/cangeq.md) · [Change history](CHANGELOG.md)
 
 ## Start on a new PC
 
@@ -25,7 +37,7 @@ Combine Basic, Development, AI and Engineering profiles, then adjust individual 
 
 ## Create folders on a non-system drive
 
-In Topology open **Settings → Workspace**. Pick a drive and a role, add a layout, edit paths or uncheck items. Preview before confirming. Only missing directories and their parents are created. No software selection is required. Resolve conflicts or changed volume identities before retrying. Whinset never moves files, redirects Windows folders or changes partitions. [Examples and CLI](docs/workspace.md)
+In Topology open **Settings → Workspace**. Pick a drive and a role, add a layout, edit paths or uncheck items. Preview before confirming. Only missing directories and their parents are created. No software selection is required. Resolve conflicts or changed volume identities before retrying. cangeq never moves files, redirects Windows folders or changes partitions. [Examples and CLI](docs/workspace.md)
 
 Software defaults to `D:\apps`, state to `D:\data\whinset` and caches to `D:\cache`. These are configurable examples. Software storage settings are separate from the directory blueprint. Optional archive media can stay offline.
 
@@ -33,7 +45,7 @@ Software defaults to `D:\apps`, state to `D:\data\whinset` and caches to `D:\cac
 
 ## Before deployment
 
-Third-party installers may change services, startup entries, the registry or PATH and may write to the system drive. There is no universal rollback. Whinset never automatically uninstalls software, deletes user files or forces restarts. Inspect personal paths and inventory before sharing logs or snapshots. Upgrade by extracting into a new folder and building a fresh plan. Keep the original version for recovery.
+Third-party installers may change services, startup entries, the registry or PATH and may write to the system drive. There is no universal rollback. cangeq never automatically uninstalls software, deletes user files or forces restarts. Inspect personal paths and inventory before sharing logs or snapshots. Upgrade by extracting into a new folder and building a fresh plan. Keep the original version for recovery.
 
 [GUI](docs/gui.md) · [CLI](docs/cli.md) · [Configuration](docs/configuration.md) · [Recovery](docs/recovery.md) · [Architecture](docs/script-boundaries.md) · [Agent automation](docs/agent-automation.md) · [Security model](docs/security-model.md) · [Validation](VALIDATION.md) · [History](CHANGELOG.md)
 

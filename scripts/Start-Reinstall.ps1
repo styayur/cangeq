@@ -249,7 +249,7 @@ function Show-ReinstallPlan {
     foreach ($warning in @($Plan.Warnings)) { Write-Host ('  提示：' + $warning) -ForegroundColor Yellow }
     Write-Host ''
     Write-Host '非 C 策略覆盖指定程序目录和受管理的运行时、缓存。Windows、WinGet 元数据、VC++ 等真实系统组件仍可能使用系统盘；已安装程序会复用，不会迁移。'
-    Write-Host '环境配置可能更新当前用户的环境变量和 PATH。需要管理员权限的操作由 Whinset 核心统一请求 UAC，向导不会自行提升。'
+    Write-Host '环境配置可能更新当前用户的环境变量和 PATH。需要管理员权限的操作由 cangeq 核心统一请求 UAC，向导不会自行提升。'
     Write-Host '请确认计划和软件/下载源的许可。安装不会自动回滚；已成功的项目在后续失败时仍会保留。'
 }
 
@@ -291,7 +291,7 @@ function Start-WhinsetReinstall {
         Show-ReinstallAppInstallerHelp
         return 5
     }
-    Write-Host 'Whinset 重装向导' -ForegroundColor Cyan
+    Write-Host 'cangeq 重装向导' -ForegroundColor Cyan
     Write-Host '先选择目录和软件，再查看计划。确认前不会安装软件、分区或迁移目录。输入 Q 可退出。'
     Write-Host ('设置文件：' + [IO.Path]::GetFullPath($ConfigurationPath))
     $catalog = @(Get-ReinstallPackageOptions -Path (Join-Path (Join-Path $repository 'config') 'packages.json'))
@@ -315,7 +315,7 @@ function Start-WhinsetReinstall {
     try { $plan = $json | ConvertFrom-Json -ErrorAction Stop }
     catch { throw "核心没有返回有效的计划 JSON：$($_.Exception.Message)" }
     if ($planExit -ne 0 -or ($plan.PSObject.Properties['Ok'] -and -not $plan.Ok)) {
-        $problem = 'Whinset 无法生成计划。'
+        $problem = 'cangeq 无法生成计划。'
         if ($plan.PSObject.Properties['Error']) { $problem = [string]$plan.Error }
         Show-ReinstallBlockers -Blockers @($problem)
         if ($planExit -ne 0) { return $planExit }
@@ -358,6 +358,6 @@ if ($MyInvocation.InvocationName -ne '.') {
     $reinstallExit = 2
     try { $reinstallExit = Start-WhinsetReinstall -RunMode $Mode -ConfigurationPath $SettingsPath }
     catch [OperationCanceledException] { Write-Host '已取消，未开始新的安装。'; $reinstallExit = 3 }
-    catch { [Console]::Error.WriteLine(('Whinset 向导：' + $_.Exception.Message)); $reinstallExit = 2 }
+    catch { [Console]::Error.WriteLine(('cangeq 向导：' + $_.Exception.Message)); $reinstallExit = 2 }
     exit ([int]$reinstallExit)
 }

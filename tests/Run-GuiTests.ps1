@@ -90,10 +90,12 @@ try {
         }
     }
 
-    Test 'GUI view drives whinset.ps1 through the CLI and never imports the module' {
+    Test 'GUI view drives cangeq.ps1 through the CLI and never imports the module' {
         $viewText = Get-Content -LiteralPath $viewPath -Raw -Encoding UTF8
         Assert ($viewText -notmatch 'Import-Module') 'View must not import Whinset.psm1 directly'
-        Assert ($viewText.Contains('whinset.ps1')) 'View should reference whinset.ps1 CLI entrypoint'
+        Assert ($viewText.Contains("Join-Path `$root 'cangeq.ps1'")) 'View should run the cangeq CLI'
+        Assert (Test-Path (Join-Path $root 'whinset.ps1')) 'Legacy CLI must remain available'
+        Assert ((Get-Content -LiteralPath $xamlPath -Raw -Encoding UTF8).Contains('Title="cangeq')) 'Missing cangeq window title'
         Assert ($viewText.Contains('$script:UiTimer.Start()')) 'The stale-review timer must actually start'
         Assert ($viewText.Contains('events.jsonl')) 'View should tail the events.jsonl realtime protocol'
         $modelText = Get-Content -LiteralPath $modelPath -Raw -Encoding UTF8

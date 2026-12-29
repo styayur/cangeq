@@ -124,7 +124,7 @@ function Invoke-WhinsetFoundationRedirectCheckedGet {
         $request.Timeout = 60000
         $request.ReadWriteTimeout = [Math]::Max(60000, [Math]::Min($TimeoutSeconds, 1200) * 1000)
         $request.KeepAlive = $false
-        $request.UserAgent = 'Whinset/3.1.0-beta.1'
+        $request.UserAgent = ('cangeq/' + $script:WhinsetVersion)
         $defaultProxy = [Net.WebRequest]::DefaultWebProxy
         if ($null -ne $defaultProxy) { $request.Proxy = $defaultProxy }
         $response = $null

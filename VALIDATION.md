@@ -1,3 +1,9 @@
+# cangeq · 2026.12.0-beta.1 开发候选
+
+[双引擎验证及未测清单](docs/acceptance/evidence/2026.12.0-beta.1/verification.md) · [验收矩阵](docs/acceptance/windows-v2026.12.0-beta.1.json) · [升级说明](docs/cangeq.md)
+
+本地验证涵盖源码预检、旧配置、终端兼容、WPF 离屏交互和打包。未签名，StableEligible=false，W1–W8 未执行。以下为 Whinset 历史记录。
+
 # Topology · v3.1.0-beta.1
 
 [双引擎、真实临时目录、WPF 与官网验证](docs/acceptance/evidence/3.1.0-beta.1/verification.md) · [验收矩阵](docs/acceptance/windows-v3.1.0-beta.1.json)

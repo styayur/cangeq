@@ -6,4 +6,5 @@ $script:WhinsetRoot = Split-Path $PSScriptRoot -Parent
 Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'Whinset') -Filter '*.ps1' -File | Sort-Object Name | ForEach-Object { . $_.FullName }
 Register-WhinsetCompleters
 Set-Alias -Name whinset -Value Invoke-Whinset -Scope Script
-Export-ModuleMember -Function Invoke-Whinset -Alias whinset
+Set-Alias -Name cangeq -Value Invoke-Whinset -Scope Script
+Export-ModuleMember -Function Invoke-Whinset -Alias whinset,cangeq

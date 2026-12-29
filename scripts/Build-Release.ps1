@@ -8,27 +8,32 @@
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-if ($Version -notmatch '^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$') { throw "Version must be a v-prefixed SemVer tag: $Version" }
 $root = Split-Path $PSScriptRoot -Parent
 . (Join-Path $root 'src/Configuration.ps1')
 . (Join-Path $root 'src/SetupNewPC.Core.ps1')
-. (Join-Path $root 'src/Whinset/00-Constants.ps1')
 . (Join-Path $root 'src/Whinset/01-Utilities.ps1')
 . (Join-Path $root 'scripts/Bootstrap.ps1')
-if ($Version -ne ('v' + $script:WhinsetVersion)) { throw 'The archive version must match the current source version; published release identities cannot be reused for modified files.' }
-if ($AssetSuffix -cnotmatch '^$|^[A-Za-z0-9.-]+$') { throw 'AssetSuffix may only be empty or letters, digits, dots and hyphens.' }
+Assert-CangeqSourceVersion -Root $root -Tag $Version
+$release = ConvertFrom-CangeqTag $Version
+$archiveName = Get-CangeqArchiveName -Tag $Version -AssetSuffix $AssetSuffix
 if ($LocalBundle -and ($WriteBootstrap -or $VerifyBootstrap)) { throw 'LocalBundle does not publish or change a remote bootstrap. Do not combine it with bootstrap options.' }
-if (-not $OutputDirectory) { $OutputDirectory = Join-Path ([IO.Path]::GetTempPath()) ('Whinset-release-' + [guid]::NewGuid().ToString('N')) }
+if (-not $OutputDirectory) { $OutputDirectory = Join-Path ([IO.Path]::GetTempPath()) ('cangeq-release-' + [guid]::NewGuid().ToString('N')) }
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
-$stage = Join-Path ([IO.Path]::GetTempPath()) ('Whinset-stage-' + [guid]::NewGuid().ToString('N'))
+$stagingRoot = Join-Path ([IO.Path]::GetTempPath()) ('cangeq-stage-' + [guid]::NewGuid().ToString('N'))
+$stage = Join-Path $stagingRoot 'payload'
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
 try {
-    foreach ($file in @('whinset.ps1','whinset.cmd','whinset.sh','whinset.nu','Run.bat','Start-Whinset.cmd','Prepare-Whinset.cmd','Open-DevShell.cmd','START-HERE.zh-CN.txt','README.md','README.zh-CN.md','CHANGELOG.md','VALIDATION.md','LICENSE','CONTRIBUTING.md','SECURITY.md','AGENTS.md','index.html','.nojekyll','Setupnewpc.ps1','SetupNewPC_Optimized.ps1','Install-Applications.WithConfirmation.ps1','Whinset-GUI.cmd')) {
+    foreach ($file in @('cangeq.ps1','cangeq.cmd','cangeq.sh','cangeq.nu','Start-cangeq.cmd','Prepare-cangeq.cmd','cangeq-GUI.cmd','whinset.ps1','whinset.cmd','whinset.sh','whinset.nu','Run.bat','Start-Whinset.cmd','Prepare-Whinset.cmd','Open-DevShell.cmd','START-HERE.zh-CN.txt','README.md','README.zh-CN.md','CHANGELOG.md','VALIDATION.md','LICENSE','CONTRIBUTING.md','SECURITY.md','AGENTS.md','index.html','.nojekyll','Setupnewpc.ps1','SetupNewPC_Optimized.ps1','Install-Applications.WithConfirmation.ps1','Whinset-GUI.cmd')) {
         $source = Join-Path $root $file
         if (Test-Path -LiteralPath $source) { Copy-Item -LiteralPath $source -Destination (Join-Path $stage $file) -Force }
     }
-    foreach ($directory in @('config','src','examples','tests','legacy','bootstrap','scripts','.github','ui')) {
+    # Local overrides can sit next to the shipped configuration.
+    $configStage = New-Item -ItemType Directory -Path (Join-Path $stage 'config')
+    foreach ($file in @('foundation.json','genesis.json','packages.json','reinstall.json','settings.schema.json','workspace-layout.json','workspace.schema.json')) {
+        Copy-Item -LiteralPath (Join-Path $root "config/$file") -Destination $configStage.FullName
+    }
+    foreach ($directory in @('src','examples','tests','legacy','bootstrap','scripts','.github','ui')) {
         $source = Join-Path $root $directory
         if (Test-Path -LiteralPath $source) { Copy-Item -LiteralPath $source -Destination (Join-Path $stage $directory) -Recurse -Force }
     }
@@ -36,7 +41,7 @@ try {
     # the repository instead of competing with the current startup instructions.
     $docsStage = Join-Path $stage 'docs'
     New-Item -ItemType Directory -Path $docsStage -Force | Out-Null
-    foreach ($name in @('README.zh-CN.md','GENESIS.zh-CN.md','FOUNDATION.zh-CN.md','CHANGES-light.md','cli.md','interface-contract.md','security-model.md','configuration.md','operations.md','package-resolution.md','recovery.md','shell-compatibility.md','script-boundaries.md','bootstrap.md','gui.md','workspace.md','install-reliability.md','agent-automation.md')) {
+    foreach ($name in @('source-preflight.md','cangeq.md','README.zh-CN.md','GENESIS.zh-CN.md','FOUNDATION.zh-CN.md','CHANGES-light.md','cli.md','interface-contract.md','security-model.md','configuration.md','operations.md','package-resolution.md','recovery.md','shell-compatibility.md','script-boundaries.md','bootstrap.md','gui.md','workspace.md','install-reliability.md','agent-automation.md')) {
         $source = Join-Path $root ('docs/' + $name)
         if (Test-Path -LiteralPath $source) { Copy-Item -LiteralPath $source -Destination (Join-Path $docsStage $name) -Force }
     }
@@ -61,14 +66,27 @@ try {
         [IO.File]::WriteAllText($file.FullName, $text, $encoding)
     }
 
-    $archiveName = "Whinset-$Version$AssetSuffix.zip"
-    $archivePath = Join-Path $OutputDirectory $archiveName
+    $metadata = [ordered]@{
+        Product = 'cangeq'
+        Version = $script:WhinsetVersion
+        Tag = $release.Tag
+        ModuleVersion = $release.Core.ToString()
+        Channel = $release.Channel
+        Prerelease = $release.Prerelease
+        Archive = $archiveName
+    }
+    Write-WhinsetTextFile -Path (Join-Path $stage 'cangeq-release.json') -Text (($metadata | ConvertTo-Json -Compress) + "`n")
+    $stagedArchive = Join-Path $stagingRoot $archiveName
     $python = Get-Command python.exe -ErrorAction SilentlyContinue
     if (-not $python) { $python = Get-Command python -ErrorAction SilentlyContinue }
     if (-not $python) { $python = Get-Command python3 -ErrorAction SilentlyContinue }
     if (-not $python) { throw 'Python is required to create the deterministic release archive.' }
-    & $python.Source (Join-Path $PSScriptRoot 'Pack-DeterministicZip.py') --source $stage --output $archivePath
+    & $python.Source (Join-Path $PSScriptRoot 'Pack-DeterministicZip.py') --source $stage --output $stagedArchive
     if ($LASTEXITCODE -ne 0) { throw "Deterministic ZIP creation failed with exit code $LASTEXITCODE." }
+    & $python.Source (Join-Path $root 'tests/Verify-CalVerBundle.py') $stagedArchive $Version
+    if ($LASTEXITCODE -ne 0) { throw 'CalVer archive validation failed.' }
+    $archivePath = Join-Path $OutputDirectory $archiveName
+    Copy-Item -LiteralPath $stagedArchive -Destination $archivePath
     $archiveHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
     $bootstrapPath = Join-Path $root 'beatwin.txt'
     if ($WriteBootstrap) {
@@ -83,11 +101,14 @@ try {
     }
     $integrity = [pscustomobject]@{ Ok=$false; Error='Local bundle: no unpublished remote release URL is used.' }
     if (-not $LocalBundle) { $integrity = Test-WhinsetBootstrapIntegrity -Path $bootstrapPath -ArchivePath $archivePath }
-    if ($VerifyBootstrap -and -not $integrity.Ok) { throw "Bootstrap verification failed: $($integrity.Error)" }
-    if ($integrity.Ok -and $integrity.Manifest.Version -ne $Version) { throw "beatwin.txt pins $($integrity.Manifest.Version), not $Version." }
+    if (($WriteBootstrap -or $VerifyBootstrap) -and -not $integrity.Ok) { throw "Bootstrap verification failed: $($integrity.Error)" }
+    if ($integrity.Ok -and ($integrity.Manifest.Version -cne $Version -or
+        $integrity.Manifest.AssetUrl -cne "https://github.com/styayur/whinset/releases/download/$Version/$archiveName")) {
+        throw 'beatwin.txt must pin the exact archive tag and filename.'
+    }
     $bootstrapHash = $null
     $bootstrapOutput = $null
-    if (-not $LocalBundle -and (Test-Path -LiteralPath $bootstrapPath)) {
+    if ($integrity.Ok) {
         $bootstrapOutput = Join-Path $OutputDirectory 'beatwin.txt'
         $text = [IO.File]::ReadAllText($bootstrapPath).Replace("`r`n","`n").Replace("`r","`n")
         Write-WhinsetTextFile -Path $bootstrapOutput -Text $text
@@ -100,7 +121,7 @@ try {
     $acceptanceSource = Join-Path $root "docs/acceptance/windows-$Version.json"
     if (Test-Path -LiteralPath $acceptanceSource) {
         $matrix = Read-WhinsetJsonFile -Path $acceptanceSource
-        if ($matrix.Release -ne $Version -or $matrix.StableEligible -notin @($true,$false)) { throw 'Acceptance matrix release policy is invalid.' }
+        if ($matrix.Release -cne $Version -or $matrix.StableEligible -isnot [bool] -or ($release.Prerelease -and $matrix.StableEligible)) { throw 'Acceptance matrix release policy is invalid.' }
         foreach ($entry in $matrix.Checks) {
             if ($entry.Status -notin @('PASS','FAIL','NOT RUN','BLOCKED','NOT APPLICABLE')) { throw "Invalid acceptance status: $($entry.Id)" }
             if ($entry.Status -eq 'PASS' -and -not $entry.Evidence) { throw "PASS requires evidence: $($entry.Id)" }
@@ -113,9 +134,9 @@ try {
     Write-WhinsetTextFile -Path $sumsPath -Text (($lines -join "`n") + "`n")
     return [pscustomobject][ordered]@{ Version=$Version; ArchivePath=$archivePath; ArchiveSha256=$archiveHash; BootstrapPath=$bootstrapOutput; BootstrapSha256=$bootstrapHash; SumsPath=$sumsPath; AcceptancePath=$acceptancePath; BootstrapIntegrity=$integrity }
 } finally {
-    if (Test-Path -LiteralPath $stage) {
-        $resolvedStage = [IO.Path]::GetFullPath($stage)
+    if (Test-Path -LiteralPath $stagingRoot) {
+        $resolvedStage = [IO.Path]::GetFullPath($stagingRoot)
         $systemTemp = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar,[IO.Path]::AltDirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
-        if ($resolvedStage.StartsWith($systemTemp, [StringComparison]::OrdinalIgnoreCase) -and (Split-Path $resolvedStage -Leaf) -like 'Whinset-stage-*') { Remove-Item -LiteralPath $resolvedStage -Recurse -Force -ErrorAction SilentlyContinue }
+        if ($resolvedStage.StartsWith($systemTemp, [StringComparison]::OrdinalIgnoreCase) -and (Split-Path $resolvedStage -Leaf) -like 'cangeq-stage-*') { Remove-Item -LiteralPath $resolvedStage -Recurse -Force -ErrorAction SilentlyContinue }
     }
 }

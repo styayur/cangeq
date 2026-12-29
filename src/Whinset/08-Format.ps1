@@ -1,7 +1,7 @@
 ﻿function Write-WhinsetPlanHuman {
     param([Parameter(Mandatory)]$Plan, [switch]$Detailed)
     Write-Output ''
-    Write-Output ("Whinset {0}  plan {1}" -f $Plan.WhinsetVersion, $Plan.PlanHash.Substring(0,12))
+    Write-Output ("cangeq {0}  plan {1}" -f $Plan.WhinsetVersion, $Plan.PlanHash.Substring(0,12))
     Write-Output ("Host: {0}  Windows build {1}  {2}" -f $Plan.Environment.ComputerName, $Plan.Environment.BuildNumber, $Plan.Environment.Architecture)
     Write-Output ("Profile: {0}  Groups: {1}" -f $Plan.Request.Profile, (@($Plan.Request.Groups) -join ', '))
     Write-Output ("Packages: {0} selected, {1} already present, {2} to change, {3} unknown" -f $Plan.Selection.SelectedCount, $Plan.Selection.AlreadyInstalledCount, $Plan.Selection.MissingCount, $Plan.Selection.UnknownCount)
@@ -71,8 +71,8 @@ function Write-WhinsetApplyHuman {
     Write-Output ("State: {0}" -f $Result.Paths.RunDirectory)
     Write-Output ("Log:   {0}" -f $Result.Paths.EventsPath)
     if ($Result.PSObject.Properties['Error'] -and $Result.Error) { Write-Output ("Error: {0}" -f $Result.Error) }
-    if ($Result.ExitCode -eq 3010) { Write-Output 'Restart Windows, then run: whinset recover -Retry' }
-    elseif ($Result.ExitCode -ne 0) { Write-Output 'Run whinset recover for recovery guidance.' }
+    if ($Result.ExitCode -eq 3010) { Write-Output 'Restart Windows, then run: cangeq recover -Retry' }
+    elseif ($Result.ExitCode -ne 0) { Write-Output 'Run cangeq recover for recovery guidance.' }
 }
 
 function Get-WhinsetStatusObject {
@@ -85,21 +85,30 @@ function Get-WhinsetStatusObject {
     if ($RunId) {
         $found = Find-WhinsetRunByRunId -StateRoot $StateRoot -RunId $RunId
         if (-not $found) { throw "No run found for RunId '$RunId' under $StateRoot" }
+        $latestDirectory = $found.Directory
         $selected = $found.State
     } else {
         $latestDirectory = Get-WhinsetLatestRunDirectory -StateRoot $StateRoot
         if ($latestDirectory) { $selected = Read-WhinsetRunState -Path (Join-Path $latestDirectory 'state.json') }
-        elseif ($runs.Count -gt 0) { $selected = Read-WhinsetRunState -Path (Join-Path $runs[0].RunDirectory 'state.json') }
+        elseif ($runs.Count -gt 0) {
+            $latestDirectory = $runs[0].RunDirectory
+            $selected = Read-WhinsetRunState -Path (Join-Path $latestDirectory 'state.json')
+        }
     }
     $recovery = $null
-    if ($selected) { $recovery = Get-WhinsetRecoveryPlan -State $selected }
+    if ($selected) {
+        $recovery = Get-WhinsetRecoveryPlan -State $selected
+        $current = Test-WhinsetCurrentRun -RunDirectory $latestDirectory -RunId $selected.RunId
+        $recovery | Add-Member -NotePropertyName ReadOnly -NotePropertyValue (!$current)
+        if (!$current) { $recovery.RetryCommand = '' }
+    }
     return [pscustomobject][ordered]@{ Ok=$true; StateRoot=$StateRoot; HasRun=($null -ne $selected); Latest=$selected; Recovery=$recovery; Runs=$runs; LegacyRuns=$legacy }
 }
 
 function Write-WhinsetStatusHuman {
     param([Parameter(Mandatory)]$Status)
-    Write-Output ("Whinset state: {0}" -f $Status.StateRoot)
-    if (-not $Status.HasRun) { Write-Output 'No Whinset runs found. Use whinset plan first.' }
+    Write-Output ("cangeq state: {0}" -f $Status.StateRoot)
+    if (-not $Status.HasRun) { Write-Output 'No cangeq runs found. Use cangeq plan first.' }
     else {
         $state = $Status.Latest
         Write-Output ("Run {0}  {1}  exit {2}  updated {3}" -f $state.RunId, $state.Status, $state.ExitCode, $state.UpdatedAt)
@@ -153,7 +162,7 @@ function Get-WhinsetDoctorReport {
 
 function Write-WhinsetDoctorHuman {
     param([Parameter(Mandatory)]$Report)
-    Write-Output ("Whinset doctor: {0}" -f $Report.Status)
+    Write-Output ("cangeq doctor: {0}" -f $Report.Status)
     $Report.Checks | Select-Object -Property @('Name','Status','Detail') | Format-Table -AutoSize | Out-String -Width 240 | Write-Output
 }
 
@@ -184,7 +193,7 @@ function Install-WhinsetCli {
         Assert-WhinsetStorageBindings -Storage $layout
         Initialize-WhinsetOwnedStorageDirectory -Path $layout.Cli -Storage $layout -Role 'Cli'
         $localRoot = $layout.Cli
-    } elseif ($env:WHINSET_INSTALL_ROOT) { $localRoot = [IO.Path]::GetFullPath($env:WHINSET_INSTALL_ROOT) }
+    } elseif ((Get-WhinsetOverride 'INSTALL_ROOT')) { $localRoot = [IO.Path]::GetFullPath((Get-WhinsetOverride 'INSTALL_ROOT')) }
     else { $localRoot = Join-Path $env:LOCALAPPDATA 'Whinset' }
     $current = Join-Path $localRoot 'current'
     $alreadyInstalled = ([IO.Path]::GetFullPath($sourceRoot) -ieq [IO.Path]::GetFullPath($current))
@@ -193,12 +202,12 @@ function Install-WhinsetCli {
         New-Item -ItemType Directory -Path $staging -Force | Out-Null
         $backup = ''
         try {
-            $files = @('whinset.ps1','whinset.cmd','whinset.sh','whinset.nu','Start-Whinset.cmd','Prepare-Whinset.cmd','Open-DevShell.cmd','START-HERE.zh-CN.txt','README.md','LICENSE','SECURITY.md')
+            $files = @('cangeq.ps1','cangeq.cmd','cangeq.sh','cangeq.nu','Start-cangeq.cmd','Prepare-cangeq.cmd','cangeq-GUI.cmd','Whinset-GUI.cmd','Run.bat','whinset.ps1','whinset.cmd','whinset.sh','whinset.nu','Start-Whinset.cmd','Prepare-Whinset.cmd','Open-DevShell.cmd','START-HERE.zh-CN.txt','README.md','LICENSE','SECURITY.md')
             foreach ($file in $files) {
                 $source = Join-Path $sourceRoot $file
                 if (Test-Path -LiteralPath $source) { Copy-Item -LiteralPath $source -Destination (Join-Path $staging $file) -Force }
             }
-            foreach ($directory in @('config','src','scripts','docs')) {
+            foreach ($directory in @('config','src','scripts','docs','ui')) {
                 $source = Join-Path $sourceRoot $directory
                 if (Test-Path -LiteralPath $source) { Copy-Item -LiteralPath $source -Destination (Join-Path $staging $directory) -Recurse -Force }
             }
@@ -227,12 +236,12 @@ function Install-WhinsetCli {
     $pathKind = if ($priorPathEntry.Kind -in @('String','ExpandString')) { $priorPathEntry.Kind } else { 'ExpandString' }
     $entries = @($priorPath -split ';' | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\') })
     $pathAdded = $false
-    if ($env:WHINSET_SKIP_PATH_UPDATE -ne '1' -and -not ($entries | Where-Object { $_ -ieq $current.TrimEnd('\') })) {
+    if ((Get-WhinsetOverride 'SKIP_PATH_UPDATE') -ne '1' -and -not ($entries | Where-Object { $_ -ieq $current.TrimEnd('\') })) {
         $entries += $current.TrimEnd('\')
         Set-WhinsetRawEnvironmentEntry -Scope User -Name Path -Value ($entries -join ';') -Kind $pathKind
         $pathAdded = $true
     }
-    return [pscustomobject][ordered]@{ Ok=$true; InstallRoot=$current; PathAdded=$pathAdded; PriorUserPath=$priorPath; RestartShell=$pathAdded; CommandHint=$(if ($pathAdded) { 'Open a new terminal, then run: whinset version' } else { 'Run: whinset version' }) }
+    return [pscustomobject][ordered]@{ Ok=$true; InstallRoot=$current; PathAdded=$pathAdded; PriorUserPath=$priorPath; RestartShell=$pathAdded; CommandHint=$(if ($pathAdded) { 'Open a new terminal, then run: cangeq version' } else { 'Run: cangeq version' }) }
 }
 
 function Complete-WhinsetPackageParameter {
@@ -248,7 +257,7 @@ function Complete-WhinsetPackageParameter {
 }
 
 function Register-WhinsetCompleters {
-    $commands = @('help','plan','apply','status','doctor','resolve','recover','install-cli','version','foundation','update')
+    $commands = $script:WhinsetAllowedCommands
     $profiles = @('Custom','Minimal','Developer','AI','Engineering','Full','Foundation')
     $groups = @('Core','Developer','AI','Engineering','Personal','Optional','Foundation')
     $stages = @('Auto','WindowsBase','Development')
@@ -256,7 +265,7 @@ function Register-WhinsetCompleters {
     $profileCompleter = { param($commandName,$parameterName,$wordToComplete,$commandAst,$fakeBoundParameters) foreach ($candidate in $profiles) { if (-not $wordToComplete -or $candidate -like "$wordToComplete*") { [System.Management.Automation.CompletionResult]::new($candidate,$candidate,[System.Management.Automation.CompletionResultType]::ParameterValue,$candidate) } } }.GetNewClosure()
     $groupCompleter = { param($commandName,$parameterName,$wordToComplete,$commandAst,$fakeBoundParameters) foreach ($candidate in $groups) { if (-not $wordToComplete -or $candidate -like "$wordToComplete*") { [System.Management.Automation.CompletionResult]::new($candidate,$candidate,[System.Management.Automation.CompletionResultType]::ParameterValue,$candidate) } } }.GetNewClosure()
     $stageCompleter = { param($commandName,$parameterName,$wordToComplete,$commandAst,$fakeBoundParameters) foreach ($candidate in $stages) { if (-not $wordToComplete -or $candidate -like "$wordToComplete*") { [System.Management.Automation.CompletionResult]::new($candidate,$candidate,[System.Management.Automation.CompletionResultType]::ParameterValue,$candidate) } } }.GetNewClosure()
-    foreach ($commandName in @('Invoke-Whinset','whinset')) {
+    foreach ($commandName in @('Invoke-Whinset','whinset','cangeq')) {
         Register-ArgumentCompleter -CommandName $commandName -ParameterName Command -ScriptBlock $commandCompleter -ErrorAction SilentlyContinue
         Register-ArgumentCompleter -CommandName $commandName -ParameterName Profile -ScriptBlock $profileCompleter -ErrorAction SilentlyContinue
         Register-ArgumentCompleter -CommandName $commandName -ParameterName Group -ScriptBlock $groupCompleter -ErrorAction SilentlyContinue

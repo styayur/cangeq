@@ -2,7 +2,7 @@
 
 ## Supported version
 
-Security fixes target the current `main` branch. Stable Latest is `v2.6.0`. New 3.x builds are unsigned prereleases. Historical assets remain immutable.
+Security fixes target the current `main` branch. Stable Latest is `v2.6.0`. Published 3.x builds are unsigned prereleases. The cangeq development candidate has no release approval. Historical assets remain immutable.
 
 ## Report privately
 
@@ -18,8 +18,9 @@ This project can install packages and, when explicitly requested, enable Windows
 
 ## Operating boundary
 
-- `plan` does not create Whinset state or request UAC. WinGet inventory is read-only; WinGet may refresh local source metadata.
-- `apply` requires `-AcceptAgreements`.
+- `plan` writes a session log but creates no installation run state and requests no UAC. WinGet inventory is read-only; WinGet may refresh local source metadata.
+- Ordinary `apply` starts execution and accepts agreements, including when the optional `-AcceptAgreements` flag is omitted. This is the existing behavior of both command names. Use `plan` or `apply -PlanOnly` for preview. Reviewed core `apply -ExpectedReviewHash` requires explicit `-AcceptAgreements` and a fresh match. The GUI passes both after confirmation.
+- `source-preflight` runs offline unless `-Online -Repository owner/name` is explicit. It skips installer initialization, elevation and session logs. Only `-OutputPath` requests a new report. Keep paths and project data private.
 - User-level operations stay in the current user process.
 - Elevated operations are allowlisted and reconstructed from the installed catalog by the elevated worker. The worker does not execute arbitrary plan-provided PowerShell.
 - UAC uses normal Windows elevation. There is no UAC bypass or encoded command path.

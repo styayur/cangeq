@@ -10,8 +10,8 @@ if ($PSBoundParameters.ContainsKey('Mode') -or $SettingsPath) {
 }
 try {
     if ([Environment]::OSVersion.Platform -ne 'Win32NT' -or -not [Environment]::Is64BitProcess) { throw '请使用 64 位 Windows 11。' }
-    Import-Module (Join-Path $root 'src\Whinset.psd1') -Force
-    Write-Host 'Whinset 2.2.0 — Foundation' -ForegroundColor Cyan
+    $module = Import-Module (Join-Path $root 'src\Whinset.psd1') -Force -PassThru
+    Write-Host ('cangeq ' + (& $module { Get-WhinsetVersionString }) + ' — Foundation') -ForegroundColor Cyan
     Write-Host '本地构建，尚未完成 Windows 实机验收。请先查看计划。'
     Write-Host '  1  L0 Foundation（通用：PowerShell 7、Clash Verge Rev、Bitwarden）'
     Write-Host '  2  L0 WHUT（通用 + WUTNet）'
@@ -59,6 +59,6 @@ try {
     if ((Read-Host '核对计划与厂商协议后输入 APPLY；其他内容取消') -cne 'APPLY') { exit 3 }
     Invoke-Whinset foundation apply @selection -AcceptAgreements | Out-Host
     $code=$global:LASTEXITCODE
-    Write-Host '配置与恢复说明：docs\FOUNDATION.zh-CN.md。没有自动重启或常驻 Whinset 服务。'
+    Write-Host '配置与恢复说明：docs\FOUNDATION.zh-CN.md。没有自动重启或常驻 cangeq 服务。'
     exit $code
 } catch { [Console]::Error.WriteLine(('Foundation: ' + $_.Exception.Message)); exit 2 }

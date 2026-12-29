@@ -1,6 +1,8 @@
-# Agent 与自动化集成指南（v3.0.0-beta.1）
+# cangeq 与自动化集成指南
 
-> 适用版本：`v3.0.0-beta.1`（Prerelease）。Whinset 面向脚本与编码 Agent 提供纯命令行接口：**不需要 MCP 服务器、不需要常驻守护进程、不监听网络端口**。Agent 只需调用 `whinset.ps1` 并解析 JSON / JSONL 即可。
+开发版首选 `cangeq.ps1`，兼容 `whinset.ps1`。`source-preflight` 不接入会话事件，见[只读预检](source-preflight.md)。普通 `apply` 会接受协议并执行。仅预览请用 `plan`，审阅后执行核心软件请同时传入 `-ExpectedReviewHash` 和 `-AcceptAgreements`。
+
+> 以下示例沿用 Whinset v3.0.0-beta.1 的接口与旧命令。cangeq 面向脚本与编码 Agent 提供纯命令行接口：**不需要 MCP 服务器、不需要常驻守护进程、不监听网络端口**。Agent 只需调用 `whinset.ps1` 并解析 JSON / JSONL 即可。
 
 核心原则：
 

@@ -2,7 +2,7 @@
 
 ## Scope
 
-Whinset preserves the legacy SetupNewPC entrypoints while the `whinset` module is the canonical v2 interface. Changes must not silently remove a previously supported package or bypass the documented privilege/recovery boundaries.
+cangeq preserves the legacy SetupNewPC entrypoints while the `whinset` module is the canonical v2 interface. Changes must not silently remove a previously supported package or bypass the documented privilege/recovery boundaries.
 
 ## Before changing package behavior
 
@@ -14,7 +14,7 @@ Whinset preserves the legacy SetupNewPC entrypoints while the `whinset` module i
 
 ## Validation
 
-Run all four suites:
+Run the suites below and the additional checks in `.github/workflows/test.yml` on both engines. See the [compatibility matrix](docs/cangeq.md).
 
 ```powershell
 pwsh -NoProfile -File .\tests\Run-Tests.ps1
@@ -26,7 +26,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Run-WhinsetTests
 Build and verify the release candidate:
 
 ```powershell
-pwsh -NoProfile -File .\scripts\Build-Release.ps1 -Version v2.0.0-rc.1 -OutputDirectory $env:TEMP\whinset-release -VerifyBootstrap
+pwsh -NoProfile -File .\scripts\Build-Release.ps1 -Version v2026.12.0-beta.1 -LocalBundle -AssetSuffix -windows -OutputDirectory $env:TEMP\cangeq-release
 ```
 
 Mocked tests do not certify real UAC, installers, Windows features or reboot continuation. Record real Windows 11 VM acceptance separately in `tests/VM-CHECKLIST.md`.

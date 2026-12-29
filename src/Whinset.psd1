@@ -1,9 +1,9 @@
 ﻿@{
     RootModule = 'Whinset.psm1'
-    ModuleVersion = '3.1.0'
+    ModuleVersion = '2026.12.0'
     GUID = '64b695de-31d1-4a74-9a31-56b0e4ceb97a'
     Author = 'styayur'
-    CompanyName = 'Whinset'
+    CompanyName = 'cangeq'
     Copyright = '(c) 2026 styayur. MIT License.'
     Description = 'Deterministic Windows 11 setup planning and privilege orchestration.'
     PowerShellVersion = '5.1'
@@ -11,7 +11,7 @@
     FunctionsToExport = @('Invoke-Whinset')
     CmdletsToExport = @()
     VariablesToExport = @()
-    AliasesToExport = @('whinset')
+    AliasesToExport = @('whinset','cangeq')
     PrivateData = @{
         PSData = @{
             Tags = @('Windows','Provisioning','WinGet','PowerShell','UAC')

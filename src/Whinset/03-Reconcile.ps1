@@ -32,7 +32,7 @@ function Read-WhinsetSavedSettingsSource {
 function Resolve-WhinsetDesktopSettings {
     param([string]$SettingsPath='')
     if ($SettingsPath) { return (Read-WhinsetGenesisSettings -Path $SettingsPath) }
-    if ($env:WHINSET_STORAGE_CONFIG) { return (Read-WhinsetSavedSettingsSource -Path ([string]$env:WHINSET_STORAGE_CONFIG)) }
+    if ((Get-WhinsetOverride 'STORAGE_CONFIG')) { return (Read-WhinsetSavedSettingsSource -Path ([string](Get-WhinsetOverride 'STORAGE_CONFIG'))) }
     $settings=Read-WhinsetGenesisSettings
     $layout=Get-WhinsetStorageLayout -Storage $settings.Storage
     $currentPath=$layout.State + '\settings.json'
@@ -125,8 +125,8 @@ function Save-WhinsetDesktopSettings {
 # the next plan or apply reads: WHINSET_STORAGE_CONFIG, else the state-root
 # settings.json. -SettingsPath only supplies the draft document to check.
 function Get-WhinsetStorageSettingsTarget {
-    if ($env:WHINSET_STORAGE_CONFIG) {
-        $pointer=[IO.Path]::GetFullPath([string]$env:WHINSET_STORAGE_CONFIG)
+    if ((Get-WhinsetOverride 'STORAGE_CONFIG')) {
+        $pointer=[IO.Path]::GetFullPath([string](Get-WhinsetOverride 'STORAGE_CONFIG'))
         $write=$pointer
         if ($pointer -match '(?i)(?:^|[\\/])storage\.json$') {
             $sibling=[IO.Path]::Combine([IO.Path]::GetDirectoryName($pointer),'settings.json')

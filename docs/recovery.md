@@ -1,5 +1,7 @@
 # 重试与日志
 
+开发版 `cangeq` 仅查看旧版记录。`recover -Json` 返回 `Recovery.ReadOnly=true` 时，请先用原版处理仍在运行的任务。重建并审阅新计划后再部署。[升级说明](cangeq.md)
+
 双击 `Run.bat` 后输入 **3** 打开日志目录。先看最近一次的 `session.log`；同目录 `result.json` 的 `Results` 包含软件和配置保存的逐项结果。菜单打不开时运行：
 
 ```powershell

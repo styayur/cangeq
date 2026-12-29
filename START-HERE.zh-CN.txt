@@ -1,11 +1,11 @@
-﻿Whinset 3.1.0-beta.1
+﻿cangeq 2026.12.0-beta.1（开发候选，未签名）
 
-1. 将完整 ZIP 解压到 D 盘的新目录，例如 D:\setup\whinset-3.1.0-beta.1。
-2. 双击 Run.bat。仅初始化目录时请直接打开 Whinset-GUI.cmd → 设置 → 工作空间，详见 docs/workspace.md。
+1. 将完整 ZIP 解压到 D 盘的新目录，例如 D:\setup\cangeq-2026.12.0-beta.1。
+2. 双击 Run.bat。仅初始化目录时请直接打开 cangeq-GUI.cmd → 设置 → 工作空间，详见 docs/workspace.md。
 3. 按回车安装 / 整理当前选择；输入 2 可自选软件；输入 3 可查看日志。
 4. 需要管理员权限时，按 Windows 的 UAC 提示授权。
-5. 预发布图形界面：双击 Whinset-GUI.cmd（普通权限运行，仅存在于包含 ui/ 的版本；详情见 docs/gui.md）。
+5. 预发布图形界面：双击 cangeq-GUI.cmd（普通权限运行，仅存在于包含 ui/ 的版本；详情见 docs/gui.md）。
 
-Whinset 会保留已安装的软件，补齐缺项，并在再次运行时重新检查。默认软件、开发环境和缓存优先使用 D 盘。E 盘只作为可断开的安装材料与备份位置。
+cangeq 会保留已安装的软件，补齐缺项，并在再次运行时重新检查。默认软件、开发环境和缓存优先使用 D 盘。可选归档介质可离线。源码预检见 docs/source-preflight.md。
 
-风险与存储边界见 README.md。遇到问题时，将 D:\data\whinset\logs 下本次运行的 session.log 和 result.json 一并提供。
+风险与存储边界见 README.md。分享日志前请先移除个人路径和敏感信息。

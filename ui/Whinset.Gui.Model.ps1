@@ -1,12 +1,15 @@
-﻿# Whinset GUI data model. Pure functions only: no WPF, no child processes.
+﻿# cangeq GUI data model. Pure functions only: no WPF, no child processes.
 # The view layer (Whinset.Gui.ps1) renders these results and drives CLI child processes.
 # GUI and CLI consume the same interface contract (docs/interface-contract.md).
 
+. (Join-Path $PSScriptRoot '..\src\Whinset\01-Utilities.ps1')
+
 function Get-WhinsetGuiSettingsPath {
-    if ($env:WHINSET_STORAGE_CONFIG) { return $env:WHINSET_STORAGE_CONFIG }
-    if ($env:WHINSET_STATE_ROOT) { return (Join-Path ([IO.Path]::GetFullPath($env:WHINSET_STATE_ROOT)) 'settings.json') }
-    if ($env:WHINSET_DATA_ROOT) {
-        $root = [IO.Path]::GetFullPath($env:WHINSET_DATA_ROOT)
+    Assert-WhinsetEnvironmentOverrides
+    if ((Get-WhinsetOverride 'STORAGE_CONFIG')) { return (Get-WhinsetOverride 'STORAGE_CONFIG') }
+    if ((Get-WhinsetOverride 'STATE_ROOT')) { return (Join-Path ([IO.Path]::GetFullPath((Get-WhinsetOverride 'STATE_ROOT'))) 'settings.json') }
+    if ((Get-WhinsetOverride 'DATA_ROOT')) {
+        $root = [IO.Path]::GetFullPath((Get-WhinsetOverride 'DATA_ROOT'))
         $candidate = Join-Path $root 'whinset\settings.json'
         if (Test-Path -LiteralPath $candidate) { return $candidate }
         return (Join-Path (Join-Path $root 'whinset') 'settings.json')
@@ -304,7 +307,7 @@ function Get-WhinsetGuiEventProgress {
             'package.failed' { if ($opId) { $stateByOp[$opId] = 'failed' } }
             'elevation.required' { $banner = '需要管理员权限或正在执行提权阶段：如弹出 UAC，请核对同账户后再允许。' }
             'elevation.denied' { $banner = 'UAC 提权被拒绝：已停止提权阶段（退出码 4），已完成的用户阶段结果保留。' }
-            'restart.required' { $banner = '需要重启系统：安装器请求重启。请重启后运行 whinset recover -Retry 继续。' }
+            'restart.required' { $banner = '需要重启系统：安装器请求重启。请重启后运行 cangeq recover -Retry 继续。' }
             'cancellation.requested' { $banner = '已请求协作式取消：当前安装器完成当前步骤后停止调度后续操作（不强杀安装器）。' }
             default { }
         }
@@ -336,7 +339,7 @@ function Get-WhinsetGuiContractSummary {
     $ok = ($ExitCode -eq 0)
     $banner = switch ($ExitCode) {
         0 { "运行完成 Run completed (exit 0, $Status)" }
-        3010 { "需要重启 Reboot required (exit 3010)：重启后请运行 whinset recover -Retry。" }
+        3010 { "需要重启 Reboot required (exit 3010)：重启后请运行 cangeq recover -Retry。" }
         3 { "已取消 Canceled (exit 3)：协作式取消已生效。" }
         4 { "提权被拒绝 Elevation denied (exit 4)：用户阶段已完成项保留。" }
         default { "运行结束但未全部成功 Run finished with issues (exit $ExitCode, $Status)" }
@@ -551,6 +554,7 @@ function Convert-WhinsetGuiRecoverReport {
         RunDirectory = [string](Get-WhinsetStorageValueSafe $document 'RunDirectory' '')
         RebootRequired = [bool](Get-WhinsetStorageValueSafe $recovery 'RebootRequired' $false)
         SameBoot = [bool](Get-WhinsetStorageValueSafe $recovery 'SameBoot' $false)
+        ReadOnly = [bool](Get-WhinsetStorageValueSafe $recovery 'ReadOnly' $false)
         RetryCommand = [string](Get-WhinsetStorageValueSafe $recovery 'RetryCommand' '')
         Pending = $pending
         HasRun = -not [string]::IsNullOrWhiteSpace([string](Get-WhinsetStorageValueSafe $document 'RunId' ''))
@@ -563,7 +567,7 @@ function Get-WhinsetGuiRecoveryGuidance {
     $value = [string]$Text
     if ([string]::IsNullOrWhiteSpace($value)) { return '' }
     if ($value -match '(?i)(schema|version|plan hash|no whinset run|not available|trusted|reconstruct)') {
-        return 'Saved run is incompatible with this Whinset version or its plan snapshot cannot be verified. Do not force a retry: regenerate a fresh plan (Select → Review) and apply it. 历史运行与本版本不兼容或计划快照无法校验时，请勿强制重试，应重新生成计划后执行。'
+        return 'Saved run is incompatible with this cangeq version or its plan snapshot cannot be verified. Do not force a retry: regenerate a fresh plan (Select → Review) and apply it. 历史运行与本版本不兼容或计划快照无法校验时，请勿强制重试，应重新生成计划后执行。'
     }
     return ''
 }

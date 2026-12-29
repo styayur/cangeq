@@ -214,7 +214,10 @@ function Invoke-CondaRuntimeFixture {
     }
 }
 
+# Fixtures running on two engines must not take the user's live deployment lock.
+$priorMutex = $env:WHINSET_MUTEX_NAME
 try {
+    $env:WHINSET_MUTEX_NAME = 'Local\Whinset-regression-' + [guid]::NewGuid().ToString('N')
     Test 'User installer timeout stops the run before UAC and is not retried by a later phase' {
         $fixture = New-ExecutionFixture -Name 'user-timeout' -Profile Minimal -ConfigureEnvironment $false -IncludeChatGpt
         $script:timeoutPackageId = $chatGptId
@@ -355,6 +358,7 @@ try {
         }
     }
 } finally {
+    $env:WHINSET_MUTEX_NAME = $priorMutex
     if ($EvidencePath) {
         Write-WhinsetJsonFileAtomically -Path $EvidencePath -Value ([ordered]@{
             SchemaVersion=1

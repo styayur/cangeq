@@ -108,13 +108,13 @@ try {
     & (Get-Module Whinset) {
         param($Context,$CacheOverrides)
         $schema = Get-WhinsetStorageValue $Context 'SchemaVersion' 1
-        if ([int]$schema -notin @(1,2)) { throw 'Unsupported managed uv context version. Re-run Whinset for uv.' }
+        if ([int]$schema -notin @(1,2)) { throw 'Unsupported managed uv context version. Re-run cangeq for uv.' }
         $storage = Get-WhinsetStorageValue $Context 'Storage'
         if ([int]$schema -eq 2) {
-            if ($null -eq $storage -or [string](Get-WhinsetStorageValue $Context 'StorageHash' '') -cne (Get-WhinsetHashText (Get-WhinsetCanonicalJson $storage))) { throw 'Managed uv storage context hash does not match. Re-run Whinset for uv.' }
+            if ($null -eq $storage -or [string](Get-WhinsetStorageValue $Context 'StorageHash' '') -cne (Get-WhinsetHashText (Get-WhinsetCanonicalJson $storage))) { throw 'Managed uv storage context hash does not match. Re-run cangeq for uv.' }
         } elseif ($null -ne $storage) { throw 'Legacy uv contexts cannot include an unversioned Storage override.' }
         $layout = Get-WhinsetStorageLayout -DataRoot ([string](Get-WhinsetStorageValue $Context 'DataRoot' '')) -Storage $storage
-        if (-not $layout.Enabled) { throw 'Managed uv context requires non-C storage. Re-run Whinset for uv.' }
+        if (-not $layout.Enabled) { throw 'Managed uv context requires non-C storage. Re-run cangeq for uv.' }
         $plan = [pscustomobject]@{ Request=[pscustomobject]@{ DataRoot=$layout.Root; Storage=(ConvertTo-WhinsetStorageRequest -Storage $layout); Packages=@('uv') } }
         Initialize-WhinsetStorageProcess -Plan $plan -PackageKey uv
         foreach ($cache in $CacheOverrides) {
@@ -126,7 +126,7 @@ try {
         # check uv's effective directory answers before any download command.
         if ($layout.Layout -eq 'SplitRoots') { Assert-WhinsetUvDirectories -Plan $plan -UvPath ([string]$Context.Executable) }
     } $context $cacheOverrides
-    if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) { throw "Managed $Tool executable is missing. Re-run Whinset for uv." }
+    if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) { throw "Managed $Tool executable is missing. Re-run cangeq for uv." }
     # Windows PowerShell 5.1's native & invocation can discard empty arguments
     # and embedded quotes. Use the existing CRT quoting helper on that host;
     # newer .NET hosts can pass a native argument array directly. Inherit the

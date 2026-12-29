@@ -27,6 +27,15 @@ jobs:
       - name: Whinset suite on Windows PowerShell 5.1
         shell: powershell
         run: ./tests/Run-WhinsetTests.ps1
+      - name: cangeq compatibility, CalVer and source preflight
+        shell: powershell
+        run: |
+          ./tests/Run-CangeqTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-CalVerTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-SourcePreflightTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Contract and event protocol on Windows PowerShell 5.1
         shell: powershell
         run: ./tests/Run-ContractTests.ps1
@@ -71,6 +80,15 @@ jobs:
       - name: Whinset suite on PowerShell 7
         shell: pwsh
         run: ./tests/Run-WhinsetTests.ps1
+      - name: cangeq compatibility, CalVer and source preflight
+        shell: pwsh
+        run: |
+          ./tests/Run-CangeqTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-CalVerTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/Run-SourcePreflightTests.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Contract and event protocol on PowerShell 7
         shell: pwsh
         run: ./tests/Run-ContractTests.ps1

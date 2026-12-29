@@ -531,10 +531,10 @@ function Invoke-WhinsetApplyPlanUnlocked {
         $state.Status = 'AwaitingReboot'
         $state.Detail = 'A restart is required. Restart Windows, then run whinset apply with the same options or whinset recover -Retry.'
         $exitCode = [int]$script:WhinsetExitCodes.RebootRequired
-        Write-WhinsetEvent -Name 'restart.required' -RunId $state.RunId -Phase 'Final' -Severity 'warning' -Message 'Restart Windows, then run whinset recover -Retry.'
+        Write-WhinsetEvent -Name 'restart.required' -RunId $state.RunId -Phase 'Final' -Severity 'warning' -Message 'Restart Windows, then run cangeq recover -Retry.'
     } elseif ($statuses -contains 'Failed' -or $statuses -contains 'Blocked') {
         $state.Status = 'CompletedWithFailures'
-        $state.Detail = 'One or more operations failed. Review operation errors and use whinset recover.'
+        $state.Detail = 'One or more operations failed. Review operation errors and use cangeq recover.'
         $exitCode = [int]$script:WhinsetExitCodes.OperationFailed
     } elseif ($statuses -contains 'Pending' -or $statuses -contains 'Running') {
         $state.Status = 'Incomplete'
@@ -561,7 +561,7 @@ function Invoke-WhinsetApplyPlan {
     foreach ($name in @('TMP','TEMP','XDG_RUNTIME_DIR','FNM_MULTISHELL_PATH')) { $temporaryEnvironment[$name] = [Environment]::GetEnvironmentVariable($name,'Process') }
     try {
         try { $owned = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $owned = $true }
-        if (-not $owned) { throw 'Another Whinset apply is already running. Wait for it to finish before retrying.' }
+        if (-not $owned) { throw 'Another Whinset or cangeq apply is already running. Wait for it to finish before retrying.' }
         return (Invoke-WhinsetApplyPlanUnlocked -Plan $Plan -StateRoot $StateRoot -AcceptAgreements:$AcceptAgreements -FreshRun:$FreshRun)
     } finally {
         if ($owned) { try { $mutex.ReleaseMutex() } catch { } }

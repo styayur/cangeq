@@ -34,25 +34,25 @@ function Find-WhinsetValidationGitBash {
     return ''
 }
 function Run-Shell($Shell, [string[]]$Arguments) {
-    $core = Join-Path $copy 'whinset.ps1'
+    $core = Join-Path $copy "$launcher.ps1"
     switch ($Shell.Kind) {
         'powershell' { return (Invoke-ExternalCommand $Shell.Path (@('-NoLogo','-NoProfile','-ExecutionPolicy','Bypass','-File',$core) + $Arguments)) }
         'cmd' {
-            $command = '@echo off' + "`r`nchcp 65001 >nul`r`ncall " + (ConvertTo-NativeArgument (Join-Path $copy 'whinset.cmd')) + ' ' + (($Arguments | ForEach-Object { ConvertTo-NativeArgument $_ }) -join ' ') + "`r`nexit /b %errorlevel%`r`n"
+            $command = '@echo off' + "`r`nchcp 65001 >nul`r`ncall " + (ConvertTo-NativeArgument (Join-Path $copy "$launcher.cmd")) + ' ' + (($Arguments | ForEach-Object { ConvertTo-NativeArgument $_ }) -join ' ') + "`r`nexit /b %errorlevel%`r`n"
             $path = Join-Path $testRoot 'invoke.cmd'
             [IO.File]::WriteAllText($path,$command,$utf8)
             return (Invoke-ExternalCommand $Shell.Path @('/d','/c',$path))
         }
         'bash' {
-            $command = 'bash ' + (Quote-Bash ((Join-Path $copy 'whinset.sh').Replace('\','/'))) + ' ' + (($Arguments | ForEach-Object { Quote-Bash $_ }) -join ' ')
+            $command = 'bash ' + (Quote-Bash ((Join-Path $copy "$launcher.sh").Replace('\','/'))) + ' ' + (($Arguments | ForEach-Object { Quote-Bash $_ }) -join ' ')
             return (Invoke-ExternalCommand $Shell.Path @('--noprofile','--norc','-c',$command))
         }
-        'nu' { return (Invoke-ExternalCommand $Shell.Path (@('--no-config-file',(Join-Path $copy 'whinset.nu')) + $Arguments)) }
+        'nu' { return (Invoke-ExternalCommand $Shell.Path (@('--no-config-file',(Join-Path $copy "$launcher.nu")) + $Arguments)) }
     }
 }
 try {
     New-Item -ItemType Directory $copy -Force | Out-Null
-    foreach ($name in @('src','scripts','config','whinset.ps1','whinset.cmd','whinset.sh','whinset.nu')) { Copy-Item (Join-Path $root $name) $copy -Recurse }
+    foreach ($name in @('src','scripts','config','cangeq.ps1','cangeq.cmd','cangeq.sh','cangeq.nu','whinset.ps1','whinset.cmd','whinset.sh','whinset.nu')) { Copy-Item (Join-Path $root $name) $copy -Recurse }
     $shells = @(
         [pscustomobject]@{ Name='PowerShell 5.1'; Kind='powershell'; Path=(Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'); Required=$true },
         [pscustomobject]@{ Name='PowerShell 7'; Kind='powershell'; Path=(Get-Command pwsh.exe).Source; Required=$true },
@@ -68,39 +68,41 @@ try {
             $results.Add([pscustomobject]@{ Shell=$shell.Name; Test='availability'; Status=$status; Detail='Executable unavailable' })
             continue
         }
-        foreach ($case in @('json-unicode-path','quoted-argument','stderr-and-exit','offline-plan')) {
-            try {
-                switch ($case) {
-                    'json-unicode-path' {
-                        $r = Run-Shell $shell @('version','-Json')
-                        Assert ($r.ExitCode -eq 0 -and -not $r.Error) "Exit $($r.ExitCode): $($r.Error) $($r.Output)"
-                        $json = $r.Output | ConvertFrom-Json
-                        Assert ($json.RepositoryRoot -eq $copy) 'Unicode/spaced repository path changed'
+        foreach ($launcher in @('whinset','cangeq')) {
+            foreach ($case in @('json-unicode-path','quoted-argument','stderr-and-exit','offline-plan')) {
+                try {
+                    switch ($case) {
+                        'json-unicode-path' {
+                            $r = Run-Shell $shell @('version','-Json')
+                            Assert ($r.ExitCode -eq 0 -and -not $r.Error) "Exit $($r.ExitCode): $($r.Error) $($r.Output)"
+                            $json = $r.Output | ConvertFrom-Json
+                            Assert ($json.RepositoryRoot -eq $copy) 'Unicode/spaced repository path changed'
+                        }
+                        'quoted-argument' {
+                            $query = 'spaces ' + [char]0x96ea + ' "quoted" C:\tail\'
+                            $r = Run-Shell $shell @('resolve',$query,'-Json')
+                            Assert ($r.ExitCode -eq 2 -and -not $r.Error) "Exit $($r.ExitCode): $($r.Error) $($r.Output)"
+                            Assert (($r.Output | ConvertFrom-Json).Query -ceq $query) "Argument changed: $($r.Output)"
+                        }
+                        'stderr-and-exit' {
+                            $r = Run-Shell $shell @('plan','-Profile','DoesNotExist','-Offline')
+                            Assert ($r.ExitCode -eq 2) "Expected exit 2, got $($r.ExitCode)"
+                            # Human runs print the session log location on stdout; everything else stays on stderr.
+                            $notice=@(($r.Output -split '\r?\n') | Where-Object { $_ -and $_ -notlike '*session.log*' })
+                            Assert (-not $notice -and $r.Error -like '*whinset:*') "Expected stderr only: $($r.Output) $($r.Error)"
+                        }
+                        'offline-plan' {
+                            $r = Run-Shell $shell @('plan','-Profile','Minimal','-Offline','-Json')
+                            Assert ($r.ExitCode -eq 0 -and -not $r.Error) "Exit $($r.ExitCode): $($r.Error) $($r.Output)"
+                            Assert (($r.Output | ConvertFrom-Json).SchemaVersion -eq 3) 'Invalid plan JSON'
+                        }
                     }
-                    'quoted-argument' {
-                        $query = 'spaces ' + [char]0x96ea + ' "quoted" C:\tail\'
-                        $r = Run-Shell $shell @('resolve',$query,'-Json')
-                        Assert ($r.ExitCode -eq 2 -and -not $r.Error) "Exit $($r.ExitCode): $($r.Error) $($r.Output)"
-                        Assert (($r.Output | ConvertFrom-Json).Query -ceq $query) "Argument changed: $($r.Output)"
-                    }
-                    'stderr-and-exit' {
-                        $r = Run-Shell $shell @('plan','-Profile','DoesNotExist','-Offline')
-                        Assert ($r.ExitCode -eq 2) "Expected exit 2, got $($r.ExitCode)"
-                        # Human runs print the session log location on stdout; everything else stays on stderr.
-                        $notice=@(($r.Output -split '\r?\n') | Where-Object { $_ -and $_ -notlike '*session.log*' })
-                        Assert (-not $notice -and $r.Error -like '*whinset:*') "Expected stderr only: $($r.Output) $($r.Error)"
-                    }
-                    'offline-plan' {
-                        $r = Run-Shell $shell @('plan','-Profile','Minimal','-Offline','-Json')
-                        Assert ($r.ExitCode -eq 0 -and -not $r.Error) "Exit $($r.ExitCode): $($r.Error) $($r.Output)"
-                        Assert (($r.Output | ConvertFrom-Json).SchemaVersion -eq 3) 'Invalid plan JSON'
-                    }
+                    $results.Add([pscustomobject]@{ Shell=$shell.Name; Test=$case; Launcher=$launcher; Status='PASS'; Detail='' })
+                    Write-Output "PASS $($shell.Name) $launcher : $case"
+                } catch {
+                    $results.Add([pscustomobject]@{ Shell=$shell.Name; Test=$case; Launcher=$launcher; Status='FAIL'; Detail=[string]$_ })
+                    Write-Output "FAIL $($shell.Name) $launcher : $case : $_"
                 }
-                $results.Add([pscustomobject]@{ Shell=$shell.Name; Test=$case; Status='PASS'; Detail='' })
-                Write-Output "PASS $($shell.Name): $case"
-            } catch {
-                $results.Add([pscustomobject]@{ Shell=$shell.Name; Test=$case; Status='FAIL'; Detail=[string]$_ })
-                Write-Output "FAIL $($shell.Name): $case : $_"
             }
         }
     }

@@ -1,5 +1,5 @@
 # ============================================================================
-# Whinset __WHINSET_VERSION__ - copy-and-paste bootstrap
+# __WHINSET_BRAND__ __WHINSET_VERSION__ - copy-and-paste bootstrap
 # ============================================================================
 # BEFORE DOWNLOAD - what this can change:
 # - Installs the packages selected by the profile using exact WinGet Source:Id
@@ -23,7 +23,7 @@ $WhinsetArchiveSha256 = '__WHINSET_SHA256__'
 $WhinsetAssetUrl = '__WHINSET_URL__'
 
 # Default is safe: download, verify and show a plan. After reviewing it, change
-# this value to 'apply' and paste the block again to execute the same request.
+# this value to 'apply' and paste the block again to accept the agreements and run that profile.
 $WhinsetMode = 'plan'
 $WhinsetProfile = 'Developer'
 $WhinsetPackages = @()
@@ -33,12 +33,12 @@ $WhinsetEnableWsl = $false
 $WhinsetEnableDocker = $false
 
 $ErrorActionPreference = 'Stop'
-if ([Environment]::OSVersion.Platform -ne 'Win32NT') { throw 'Whinset requires Windows.' }
-if ($PSVersionTable.PSVersion -lt [version]'5.1') { throw 'Whinset requires PowerShell 5.1 or later.' }
+if ([Environment]::OSVersion.Platform -ne 'Win32NT') { throw '__WHINSET_BRAND__ requires Windows.' }
+if ($PSVersionTable.PSVersion -lt [version]'5.1') { throw '__WHINSET_BRAND__ requires PowerShell 5.1 or later.' }
 if ($WhinsetMode -notin @('plan','apply')) { throw "WhinsetMode must be 'plan' or 'apply'." }
 
 Write-Host ''
-Write-Host "Whinset $WhinsetVersion" -ForegroundColor Cyan
+Write-Host "__WHINSET_BRAND__ $WhinsetVersion" -ForegroundColor Cyan
 Write-Host 'Administrator operations are disclosed above. UAC is used normally; no security bypass is attempted.'
 Write-Host "Pinned asset: $WhinsetAssetUrl"
 Write-Host "Expected SHA-256: $WhinsetArchiveSha256"
@@ -60,9 +60,16 @@ try {
     Write-Host 'SHA-256 verified.' -ForegroundColor Green
     Expand-Archive -LiteralPath $archivePath -DestinationPath $extractPath -Force
     Get-ChildItem -LiteralPath $extractPath -File -Recurse | Unblock-File
-    $entry = Join-Path $extractPath 'whinset.ps1'
-    if (-not (Test-Path -LiteralPath $entry)) { throw 'The verified archive does not contain whinset.ps1.' }
+    $entry = Join-Path $extractPath '__WHINSET_ENTRY__.ps1'
+    if (-not (Test-Path -LiteralPath $entry)) { throw 'The verified archive does not contain __WHINSET_ENTRY__.ps1.' }
 
+    if ('__WHINSET_ENTRY__' -eq 'cangeq') {
+        $release = Get-Content -LiteralPath (Join-Path $extractPath 'cangeq-release.json') -Encoding UTF8 -Raw | ConvertFrom-Json
+        if ($release.Product -cne 'cangeq' -or $release.Tag -cne $WhinsetVersion -or
+            $release.Version -cne $WhinsetVersion.Substring(1) -or $release.Archive -cne ([uri]$WhinsetAssetUrl).Segments[-1]) {
+            throw 'The archive identity does not match the pinned cangeq release.'
+        }
+    }
     $packageArgs = @()
     if ($WhinsetPackages.Count -gt 0) { $packageArgs = @($WhinsetPackages) }
 
@@ -82,11 +89,16 @@ try {
         if (@($plan.Blockers).Count -gt 0) { throw ('Plan blockers: ' + (@($plan.Blockers) -join ' ')) }
         Write-Host ("Plan {0}: {1} operations; UAC prompts expected: {2}" -f $plan.PlanHash.Substring(0,12), $plan.Operations.Count, $plan.Summary.UacPromptsExpected)
         Write-Host 'Executing the accepted plan. Windows may request administrator authorization once.' -ForegroundColor Yellow
-        & $entry apply -Profile $WhinsetProfile -Package $packageArgs -IncludePersonal:$WhinsetIncludePersonal -ConfigureEnvironment:$WhinsetConfigureEnvironment -EnableWsl:$WhinsetEnableWsl -EnableDocker:$WhinsetEnableDocker -AcceptAgreements
+        $review = @{}
+        if ('__WHINSET_ENTRY__' -eq 'cangeq') {
+            if ($plan.ReviewHash -cnotmatch '\A[0-9a-f]{64}\z') { throw 'Missing review hash. Apply was not started.' }
+            $review.ExpectedReviewHash = $plan.ReviewHash
+        }
+        & $entry apply -Profile $WhinsetProfile -Package $packageArgs -IncludePersonal:$WhinsetIncludePersonal -ConfigureEnvironment:$WhinsetConfigureEnvironment -EnableWsl:$WhinsetEnableWsl -EnableDocker:$WhinsetEnableDocker -AcceptAgreements @review
         $resultCode = $LASTEXITCODE
         Write-Host ''
-        Write-Host "Whinset exit code: $resultCode" -ForegroundColor $(if ($resultCode -eq 0) { 'Green' } elseif ($resultCode -eq 3010) { 'Yellow' } else { 'Red' })
-        if ($resultCode -eq 3010) { Write-Host 'Restart Windows, then run the same apply block again or: whinset recover -Retry' -ForegroundColor Yellow }
+        Write-Host "__WHINSET_BRAND__ exit code: $resultCode" -ForegroundColor $(if ($resultCode -eq 0) { 'Green' } elseif ($resultCode -eq 3010) { 'Yellow' } else { 'Red' })
+        if ($resultCode -eq 3010) { Write-Host 'Restart Windows, then run the same apply block again or: __WHINSET_ENTRY__ recover -Retry' -ForegroundColor Yellow }
         Write-Host "State and logs: $env:LOCALAPPDATA\Whinset\v2"
     }
 } finally {

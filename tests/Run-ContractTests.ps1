@@ -52,6 +52,7 @@ function New-FakeRun([string]$StateRoot, [string]$RunId, [string]$Status = 'Runn
         RebootRequired = $false; Operations = @(); Summary = [ordered]@{ Pending = 0; Running = 0; Succeeded = 0; AlreadyInstalled = 0; Skipped = 0; Warning = 0; Failed = 0; AwaitingReboot = 0; Blocked = 0 }
         Paths = [ordered]@{ RunDirectory = $paths.RunDirectory; Plan = $paths.PlanPath; Events = $paths.EventsPath; Report = $paths.ReportPath }
     }
+    Write-WhinsetJsonFileAtomically -Path $paths.PlanPath -Value @{ RunId=$RunId; WhinsetVersion=$script:WhinsetVersion }
     Write-WhinsetJsonFileAtomically -Path $paths.StatePath -Value $state
     Set-WhinsetLatestRun -Paths $paths -RunId $RunId -PlanHash 'contracttest' -Status $Status
     return $paths
@@ -182,6 +183,15 @@ try {
         $marker = Read-WhinsetJsonFile -Path $first.CancellationPath
         Assert ($marker.RunId -eq 'canceltest0001') 'marker records the run id'
         Assert-Throws { Request-WhinsetCancellation -StateRoot $stateRoot -RunId 'missing99999' } '*No run found*'
+    }
+    Test 'Historical plans remain visible but cannot receive a cancel marker or retry suggestion' {
+        $stateRoot = Join-Path $testRoot 'state-root-history'
+        $paths = New-FakeRun -StateRoot $stateRoot -RunId 'historical001'
+        Write-WhinsetJsonFileAtomically -Path $paths.PlanPath -Value @{ RunId='historical001'; WhinsetVersion='3.1.0-beta.1' }
+        $info = Get-WhinsetStatusObject -StateRoot $stateRoot -RunId 'historical001'
+        Assert ($info.HasRun -and $info.Recovery.ReadOnly -and !$info.Recovery.RetryCommand) 'read only'
+        Assert-Throws { Request-WhinsetCancellation -StateRoot $stateRoot } '*read-only*'
+        Assert (-not (Test-WhinsetCancellationRequested -RunDirectory $paths.RunDirectory)) 'old state preserved'
     }
     Test 'Cancellation targets the latest run when no RunId is given' {
         $stateRoot = Join-Path $testRoot 'state-root-latest'

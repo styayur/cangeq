@@ -1,20 +1,20 @@
 ﻿function Get-WhinsetDefaultStateRoot {
-    if ($env:WHINSET_STORAGE_CONFIG) {
-        try { $saved = Read-WhinsetSavedSettingsSource -Path $env:WHINSET_STORAGE_CONFIG }
+    if ((Get-WhinsetOverride 'STORAGE_CONFIG')) {
+        try { $saved = Read-WhinsetSavedSettingsSource -Path (Get-WhinsetOverride 'STORAGE_CONFIG') }
         catch { throw ('The managed settings could not be read; no system-drive fallback is allowed. ' + $_.Exception.Message) }
         $storage = Get-WhinsetStorageLayout -Storage $saved.Storage
         if (-not $storage.Enabled) { throw 'The managed storage configuration is disabled.' }
         return $storage.State
     }
-    if ($env:WHINSET_STATE_ROOT) { return [IO.Path]::GetFullPath($env:WHINSET_STATE_ROOT) }
-    if ($env:WHINSET_DATA_ROOT) { return (Get-WhinsetStorageLayout -DataRoot $env:WHINSET_DATA_ROOT).State }
+    if ((Get-WhinsetOverride 'STATE_ROOT')) { return [IO.Path]::GetFullPath((Get-WhinsetOverride 'STATE_ROOT')) }
+    if ((Get-WhinsetOverride 'DATA_ROOT')) { return (Get-WhinsetStorageLayout -DataRoot (Get-WhinsetOverride 'DATA_ROOT')).State }
     $base = $env:LOCALAPPDATA
     if (-not $base) { $base = Join-Path $env:USERPROFILE 'AppData\Local' }
     return (Join-Path $base 'Whinset\v2')
 }
 
 function Get-WhinsetLegacyStateRoot {
-    if ($env:WHINSET_LEGACY_STATE_ROOT) { return [IO.Path]::GetFullPath($env:WHINSET_LEGACY_STATE_ROOT) }
+    if ((Get-WhinsetOverride 'LEGACY_STATE_ROOT')) { return [IO.Path]::GetFullPath((Get-WhinsetOverride 'LEGACY_STATE_ROOT')) }
     $base = $env:LOCALAPPDATA
     if (-not $base) { $base = Join-Path $env:USERPROFILE 'AppData\Local' }
     return (Join-Path $base 'SetupNewPC\v2')
@@ -266,11 +266,21 @@ function Get-WhinsetLegacyRunInventory {
                 BootId = $legacy.BootId
                 UpdatedAt = $legacy.UpdatedAt
                 ConfigurationHash = $legacy.ConfigurationHash
-                Compatibility = 'read-only; rerun whinset plan/apply to reconcile installed packages'
+                Compatibility = 'read-only; rerun cangeq plan/apply to reconcile installed packages'
             }
         } catch { }
     }
     return @($runs | Sort-Object UpdatedAt -Descending)
+}
+
+# Read only the plan adjacent to the selected state. Never follow a path supplied
+# inside historical JSON. This check does not replace full trust checks on retry.
+function Test-WhinsetCurrentRun {
+    param([Parameter(Mandatory)][string]$RunDirectory, [Parameter(Mandatory)][string]$RunId)
+    try {
+        $plan = Read-WhinsetJsonFile -Path (Join-Path $RunDirectory 'plan.json')
+        return ($plan.WhinsetVersion -ceq $script:WhinsetVersion -and $plan.RunId -ceq $RunId)
+    } catch { return $false }
 }
 
 function Get-WhinsetRecoveryPlan {

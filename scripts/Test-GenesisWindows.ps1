@@ -158,7 +158,7 @@ function Invoke-GenesisValidationProcess {
     $start.WorkingDirectory=$script:repository
     if ($start.PSObject.Properties['ArgumentList']) { foreach ($argument in $Arguments) { $start.ArgumentList.Add([string]$argument) } }
     else { $start.Arguments=(@($Arguments | ForEach-Object { ConvertTo-GenesisValidationArgument $_ }) -join ' ') }
-    foreach ($name in @($start.EnvironmentVariables.Keys)) { if ([string]$name -like 'WHINSET_*') { $start.EnvironmentVariables.Remove([string]$name) } }
+    foreach ($name in @($start.EnvironmentVariables.Keys)) { if ([string]$name -match '^(WHINSET|CANGEQ)_') { $start.EnvironmentVariables.Remove([string]$name) } }
     # These overrides exist only in the child environment. The caller's process,
     # User/Machine environment, PATH and saved Whinset configuration are untouched.
     $start.EnvironmentVariables['TMP']=$TemporaryDirectory

@@ -118,7 +118,7 @@ function Start-WorkspaceRequest([string]$Action,[string]$File='') {
         if ($Action -eq 'apply') {
             if (!$script:WorkspaceHash -or $json -cne $script:WorkspaceSignature) { Reset-WorkspaceReview; return }
             $question=Get-Label 'Create the reviewed directories and any missing parents? Existing files stay in place.' '确认创建已审阅的目录和缺少的父目录？现有文件保持原位。'
-            if ([Windows.MessageBox]::Show($window,$question,'Whinset','YesNo','Question','No') -ne 'Yes') { return }
+            if ([Windows.MessageBox]::Show($window,$question,'cangeq','YesNo','Question','No') -ne 'Yes') { return }
             if (!$script:WorkspaceHash -or $json -cne (Get-WorkspaceDraft)) { Reset-WorkspaceReview; return }
             $cli+=@('-ExpectedReviewHash',$script:WorkspaceHash,'-ConfirmCreate')
         }

@@ -1,8 +1,8 @@
-# Whinset GUI · Habitation / Topology
+# cangeq GUI
 
 Topology 新增 **设置 → 工作空间**。[目录蓝图与快照 / Workspace guide](workspace.md)。软件选择与目录预览各自确认。
 
-Windows 11 上将完整 ZIP 解压到独立文件夹，以普通用户双击 `Whinset-GUI.cmd`。默认跟随 Windows 界面语言，右上角可切换本次会话语言。按 Tab 移动焦点、空格勾选、Ctrl+Tab 切换标签。点 i 查看说明。
+Windows 11 上将完整 ZIP 解压到独立文件夹，以普通用户双击 `cangeq-GUI.cmd`（旧入口 `Whinset-GUI.cmd` 仍可用）。默认跟随 Windows 界面语言，右上角可切换本次会话语言。按 Tab 移动焦点、空格勾选、Ctrl+Tab 切换标签。点 i 查看说明。
 
 1. **选择**。默认六项保持不变。基础、开发、AI、工程预设按目录 Profile 的组叠加。自定义从空白开始，我的环境恢复最后一次“保存为我的环境”保存的选择。搜索和筛选不会清空勾选或重新检测。技术详情显示来源、标识与分组。
 2. **审阅**。进入即后台生成计划，核对安装位置、复用、权限、阻断与警告。选择或生效设置变化后必须重新审阅。存储草稿先保存或放弃。

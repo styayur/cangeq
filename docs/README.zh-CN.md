@@ -1,4 +1,6 @@
-# Whinset 文档入口
+# cangeq 文档入口
+
+[只读源码恢复预检](source-preflight.md) · [Whinset 升级兼容矩阵](cangeq.md)
 
 完整解压到 D 盘后双击 `Run.bat`。回车安装 / 整理当前选择，`2` 自选，`3` 查看日志。旧 `Start-Whinset.cmd` 继续兼容。
 

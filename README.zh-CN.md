@@ -1,8 +1,20 @@
-﻿# Whinset
+﻿# cangeq
 
-新装或重装 Windows 11 后，用 Whinset 找回熟悉的软件、开发环境和工作目录。它先检测已有软件，保留能复用的安装。支持自定义位置的软件优先使用非系统盘。
+新装或重装 Windows 11 后，用 cangeq 找回熟悉的软件、开发环境和工作目录。它先检测已有软件，保留能复用的安装。支持自定义位置的软件优先使用非系统盘。
 
 [稳定版下载](https://github.com/styayur/whinset/releases/latest) · [English](README.md) · [官网](https://styayur.github.io/whinset/)
+
+## 重装前核对源码
+
+**开发中的 cangeq** 延续 Whinset。稳定版仍为 Whinset v2.6.0。以下命令仅适用于本开发版，在源码根目录运行，将路径和引用替换为自己的目标。
+
+```powershell
+.\cangeq.ps1 source-preflight -Project 'D:\work\example' -TargetVersion main -Json
+```
+
+默认离线，只读检查目标工作树。查看报告里的未提交文件和证据缺口。离线结果无法证明 GitHub 上的内容足够恢复。旧命令和设置仍可用。升级后请重新生成并审阅部署计划。
+
+[预检指南](docs/source-preflight.md) · [更名、日历版本与兼容性](docs/cangeq.md) · [开发版变更](CHANGELOG.md)
 
 ## 从新电脑开始
 
@@ -31,7 +43,7 @@ Topology 中打开 **设置 → 工作空间**。选择磁盘和用途，添加�
 
 ## 风险与边界
 
-第三方安装器可能改动服务、启动项、注册表和 PATH，也可能写入系统盘。没有通用自动回滚。Whinset 不自动卸载软件、清除用户文件或强制重启。分享日志或快照前请检查个人路径与软件清单。升级请保留旧目录，解压到新目录，重新审阅计划。旧版运行需要恢复时使用原版本。
+第三方安装器可能改动服务、启动项、注册表和 PATH，也可能写入系统盘。没有通用自动回滚。cangeq 不自动卸载软件、清除用户文件或强制重启。分享日志或快照前请检查个人路径与软件清单。升级请保留旧目录，解压到新目录，重新审阅计划。旧版运行需要恢复时使用原版本。
 
 [图形界面](docs/gui.md) · [命令行](docs/cli.md) · [配置](docs/configuration.md) · [诊断与恢复](docs/recovery.md) · [架构](docs/script-boundaries.md) · [Agent](docs/agent-automation.md) · [安全模型](docs/security-model.md) · [验证](VALIDATION.md) · [变更记录](CHANGELOG.md)
 

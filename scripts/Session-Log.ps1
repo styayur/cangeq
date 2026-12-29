@@ -79,7 +79,7 @@ function Start-WhinsetSessionLog {
             foreach ($flag in @('SystemSetupInProgress','OOBEInProgress')) { if ($setup -and $setup.PSObject.Properties[$flag] -and [int]$setup.$flag -ne 0) { $preDesktop=$true } }
         } catch { }
     }
-    $candidates=@($PreferredRoot,$env:WHINSET_SESSION_LOG_ROOT)
+    $candidates=@($PreferredRoot,(Get-WhinsetOverride 'SESSION_LOG_ROOT'))
     if ($preDesktop) {
         if ($SourceRoot) { $candidates+=Join-Path $SourceRoot 'logs' }
         $candidates+='D:\Whinset-Prepare\logs'
