@@ -945,12 +945,13 @@ function Add-WhinsetUserPathEntry {
     $priorEntry = Get-WhinsetRawEnvironmentEntry -Scope User -Name Path
     $prior = [string]$priorEntry.Value
     $kind = if ($priorEntry.Kind -in @('String','ExpandString')) { $priorEntry.Kind } else { 'ExpandString' }
-    $entries = @($prior -split ';' | Where-Object { $_ } | ForEach-Object { $_.Trim().TrimEnd('\') })
+    $entries = @($prior -split ';' | Where-Object { $_ })
     $normalized = $PathEntry.Trim().TrimEnd('\')
     if ($Prepend) {
-        $entries = @($normalized) + @($entries | Where-Object { $_ -ine $normalized })
-        Set-WhinsetRawEnvironmentEntry -Scope User -Name Path -Value ($entries -join ';') -Kind $kind
-    } elseif (-not ($entries | Where-Object { $_ -ieq $normalized })) { $entries += $normalized; Set-WhinsetRawEnvironmentEntry -Scope User -Name Path -Value ($entries -join ';') -Kind $kind }
+        $entries = @($normalized) + @($entries | Where-Object { $_.Trim().TrimEnd('\') -ine $normalized })
+    } elseif (-not ($entries | Where-Object { $_.Trim().TrimEnd('\') -ieq $normalized })) { $entries += $normalized }
+    $next=$entries -join ';'
+    if ($next -cne $prior) { Set-WhinsetRawEnvironmentEntry -Scope User -Name Path -Value $next -Kind $kind }
     Update-WhinsetSessionPath
     Send-WhinsetEnvironmentChangeBroadcast
     return $prior

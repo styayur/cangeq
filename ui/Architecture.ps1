@@ -197,12 +197,33 @@ function Show-ArchitectureDetail($data) {
         if ($state.Pins[$data.Key] -and $state.Pins[$data.Key].VolumeId -eq $v.VolumeId) {$c.Pin.SelectedIndex=$c.Pin.Items.Count-1}
     }
 }
+function Update-ArchitectureIntent {
+    $state.Hash='';$state.Install=$null
+    $keys=@(Get-SelectedKeys)
+    $enabled=[bool]$c.Configure.IsChecked
+    $node='fnm' -in $keys
+    $python='uv' -in $keys
+    Set-Visible $c.Versions ($enabled -and ($node -or $python))
+    $c.NodeVersion.IsEnabled=$c.PnpmVersion.IsEnabled=$node -and !$previewOnly
+    $c.PythonVersion.IsEnabled=$python -and !$previewOnly
+    $hint=@()
+    if (!$state.Profile.PSObject.Properties['Configure']) { $hint+=L '旧方案，请确认初始化选择。|Legacy profile. Review setup.' }
+    if ($enabled) {
+        if ($node) { $hint+=L 'fnm → Node（auto 复用或下载 LTS）+ npm。pnpm 填精确版本，留空跳过。|fnm → Node (auto reuses or downloads LTS) + npm. Exact pnpm version or leave blank to skip.' }
+        if ($python) { $hint+=L 'uv → Python 3。|uv → Python 3.' }
+        $hint+=L '按项目版本填写。可能下载并更新用户 PATH。|Match project pins. May download and update user PATH.'
+    } elseif ($node -or $python) {
+        $hint+=L '仅安装工具及存储保护。需要 Node、npm、pnpm 或 Python 时请勾选初始化。|Tools and storage guards only. Select runtime setup for Node, npm, pnpm or Python.'
+    }
+    $c.RuntimeHint.Text=$hint -join ' '
+}
 function Update-ArchitectureTree([string]$FocusKey='') {
     if (!$state.Profile) {return}
     $state.Install=$null;$state.Hash='';$state.Updating=$true
     $c.Tree.Items.Clear()
     $profile=$state.Profile
     $selected=@(Get-SelectedKeys)
+    Update-ArchitectureIntent
     $roots=Get-RootMap
     $parents=@{};$nodes=@{};$override=@{};$versions=@{}
     foreach ($kv in $profile.Locations){$k,$v=$kv.Split('=');$override[$k]=$v}
@@ -242,7 +263,7 @@ function Update-ArchitectureTree([string]$FocusKey='') {
         $role=$app.Deployment.LocationRole
         $editable=$role -eq 'Apps'
         $rel=if($override[$id]){$override[$id]}else{$app.Deployment.Subdirectory}
-        $label=if($id -in 'OpenJDK21','SysinternalsSuite'){L '受管副本|Managed copy'}elseif($editable){L '请求位置|Request'}elseif($id -eq 'Rustup'){L '工具管理|Managed'}else{L '厂商决定|Vendor'}
+        $label=if($id -in 'OpenJDK21','SysinternalsSuite'){L '受管副本|Managed copy'}elseif($override[$id]){L '单项请求|Override'}elseif($editable){L '继承请求|Inherited request'}elseif($id -eq 'Rustup'){L '工具管理|Managed'}else{L '厂商决定|Vendor'}
         $dest=if($editable){$roots.Apps+'\'+$rel}elseif($id -eq 'Rustup'){$roots.Apps+'\tools\cargo'}else{L '可能写入系统盘|May use the system drive'}
         $detail="$($app.Source):$($app.Id)  ·  $label  ·  $($app.Privilege)"
         if ($versions[$id]) { $detail+=" · "+(L '旧版|Previous')+" $($versions[$id]) → $($app.VersionPolicy)" }
@@ -286,8 +307,10 @@ function Set-ArchitectureProfile($profile) {
     foreach ($tier in 'Now','Development','Later') {
         $c[$tier].IsChecked=if ($profile.PSObject.Properties['Groups']) { $tier -cin $profile.Groups } else { $tier -ne 'Later' }
     }
-    $c.Configure.IsChecked=$false
-    $c.Strict.IsChecked=$false
+    $prefs=Get-CangeqPreferences $profile
+    $c.Configure.IsChecked=$prefs.Configure
+    $c.Strict.IsChecked=$prefs.StrictLocation
+    foreach ($id in 'NodeVersion','PnpmVersion','PythonVersion') { $c[$id].Text=$prefs[$id] }
     $state.Profile=$profile;$state.Pins=@{};$state.History.Clear();$c.Volume.SelectedIndex=-1;$state.Volumes=@();$c.Volume.ItemsSource=$null
     $c.Search.Clear()
     $state.Page=1
@@ -301,7 +324,11 @@ function Set-ArchitectureProfile($profile) {
 function Get-ArchitectureExport {
     $copy=ConvertFrom-StewardJson (ConvertTo-Json $state.Profile -Depth 8 -Compress)
     $active=@(foreach ($tier in 'Now','Development','Later') { if ($c[$tier].IsChecked) { $tier } })
-    $copy|Add-Member NoteProperty Groups $active -Force
+    foreach ($id in 'Groups','Configure','StrictLocation','NodeVersion','PnpmVersion','PythonVersion') { $copy.PSObject.Properties.Remove($id) }
+    $copy|Add-Member NoteProperty Groups $active
+    $copy|Add-Member NoteProperty Configure ([bool]$c.Configure.IsChecked)
+    $copy|Add-Member NoteProperty StrictLocation ([bool]$c.Strict.IsChecked)
+    foreach ($id in 'NodeVersion','PnpmVersion','PythonVersion') { $copy|Add-Member NoteProperty $id $c[$id].Text.Trim() }
     $copy.Created=[datetimeoffset]::UtcNow.ToUnixTimeSeconds()
     New-CangeqEnvelope $copy
 }
@@ -384,6 +411,9 @@ function Start-ArchitectureJob([string]$Job) {
     $state.Events=[Collections.Concurrent.ConcurrentQueue[string]]::new()
     $request=@{Job=$Job;Progress=$state.Events;Hash='';Profile=$state.Profile;Volume=$c.Volume.SelectedItem;Pins=$state.Pins
         Selected=@(Get-SelectedKeys);Configure=[bool]$c.Configure.IsChecked;Strict=[bool]$c.Strict.IsChecked;Confirmed=$false}
+    if ($Job -in 'Folders','Create','Software','Apply') {
+        $request.Profile=ConvertFrom-StewardJson (Get-ArchitectureExport).Payload
+    }
     if ($Job -eq 'Create') {
         if (!$state.Hash -or $state.View -ne 'Folders') { throw 'Review folders again.' }
         $request.Job='Folders';$request.Hash=$state.Hash
@@ -448,9 +478,10 @@ function Complete-ArchitectureJob {
                 $blocked=$r.Blockers.Count -or @($r.Items|Where-Object Paused).Count -or @($r.Items|Where-Object Mode -eq Conflict).Count
                 $state.Install=if(!$blocked){$r}
                 $lines=@(L '请核对来源、权限、协议和配置。只在已确认的新机继续。|Review sources, privileges, terms and settings. Continue on a confirmed new PC only.')
+                $lines+=@(L '工具安装、运行环境配置、普通终端验证分别计证。安装后新开普通 PowerShell 7，运行 scripts\Test-DeveloperTerminal.ps1。|Check installation, runtime setup and terminal separately. Run scripts\Test-DeveloperTerminal.ps1 in a fresh standard PowerShell 7.')
                 $lines+=@($r.Blockers)+@($r.Warnings)
                 $lines+=@("SHA-256   $($r.Hash)")
-                $lines+=@(foreach ($i in $r.Items) {"$($i.Key)  ·  $($i.Privilege)  ·  $($i.Mode)  ·  $($i.Action)  $($i.Desired)    $($i.Evidence) $($i.Observed)"})
+                $lines+=@(foreach ($i in $r.Items) {"$($i.Key)  ·  $($i.Privilege)  ·  $($i.Mode)  ·  $($i.Action)  $($i.Desired)    $($i.Evidence) $($i.Observed)  $($i.PauseReason)"})
                 $lines+=@(foreach ($i in $r.Steps) {"$($i.Id)  ·  $($i.Action)  ·  $($i.Privilege)  $($i.Description)"})
                 $lines+=@(foreach ($v in $r.Variables) {"$($v.Status)   $($v.Key)   →   $($v.Desired)"})
                 $c.Log.Text=$lines -join $nl
@@ -459,6 +490,7 @@ function Complete-ArchitectureJob {
             }
             Apply {
                 $lines=@("$($r.Status)  ·  $($r.ExitCode)  $($r.Error)","$($r.RunId)   $($r.LogPath)")
+                $lines+=@(L '工具安装见 package。环境配置见 config。普通终端未核验，请在新开的普通 PowerShell 7 运行 scripts\Test-DeveloperTerminal.ps1。|Tools: package. Runtime setup: config. Terminal unverified. Open a fresh standard PowerShell 7 and run scripts\Test-DeveloperTerminal.ps1.')
                 $lines+=@(foreach ($item in $r.Contract.Items) {
                     "$($item.Id)  ·  $($item.State)  ·  $($item.FailureReason)"
                     if ($item.Kind -eq 'package') {
@@ -539,6 +571,9 @@ $c.Search.Add_TextChanged({Invoke-ArchitectureAction { Update-ArchitectureTree }
 $c.Volume.Add_SelectionChanged({ Invoke-ArchitectureAction {Update-ArchitectureTree $state.Item.Key} })
 $c.Expand.Add_Click({foreach($item in $c.Tree.Items){$item.IsExpanded=!$item.IsExpanded}})
 foreach ($id in 'Now','Development','Later','Configure','Strict') { $c[$id].Add_Click({Invoke-ArchitectureAction { Update-ArchitectureTree $state.Item.Key }}) }
+foreach ($id in 'NodeVersion','PnpmVersion','PythonVersion') {
+    $c[$id].Add_TextChanged({ if ($state.Profile) { Update-ArchitectureIntent } })
+}
 foreach ($id in 'Change','Add','Toggle') { $c[$id].Add_Click({param($sender,$eventArgs) Invoke-ArchitectureAction { Edit-ArchitectureDraft $sender.Name }}) }
 $c.Undo.Add_Click({Invoke-ArchitectureAction {
     if ($state.History.Count) {

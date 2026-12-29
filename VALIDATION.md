@@ -2,6 +2,8 @@
 
 [按提交的验收记录](docs/acceptance/evidence/2026.12.0-beta.3/verification.md) · [矩阵](docs/acceptance/windows-v2026.12.0-beta.3.json) · [待验证实机项目](https://github.com/styayur/cangeq/issues/44)
 
+2026-12-29 UTC，维护者仅批准此实验性 Beta 在 A2=BLOCKED 时公开预发布。缺少可丢弃的 Windows 11 客户端，真实 GUI 安装、失败重试和新普通终端仍待验收。W1–W8 为 NOT RUN。[问题 #44](https://github.com/styayur/cangeq/issues/44) 保持开放。未获 Authenticode 签名。StableEligible=false，稳定 Latest 仍为 v2.6.0。
+
 Windows Server 运行器验证了跨机目录恢复与独立软件组件的真实安装。完整客户端部署仍受 Windows 11 桌面检查约束。WPF 离屏图不能证明显示器缩放行为。以下为历史版本记录。
 
 # cangeq v2026.12.0-beta.2 — Stewardship

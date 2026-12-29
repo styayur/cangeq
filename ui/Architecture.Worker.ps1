@@ -10,6 +10,8 @@ if ($Request.Job -eq 'Volumes') {
     return & $engine { Get-WhinsetWorkspaceDrives | Where-Object { !$_.Removable -and $_.FileSystem -eq 'NTFS' } }
 }
 Test-CangeqProfile $Request.Profile
+if ($Request.Profile.PSObject.Properties['Configure'] -and
+    ($Request.Configure -ne $Request.Profile.Configure -or $Request.Strict -ne $Request.Profile.StrictLocation)) { throw 'Runtime or location choices changed. Review again.' }
 if ($Request.Selected | Where-Object { $_ -notin ($Request.Profile.Now+$Request.Profile.Development+$Request.Profile.Later) }) { throw 'Review the updated package selection.' }
 if ($Request.Job -eq 'Apply' -and ($env:CANGEQ_ACCESS_BINDINGS -or !$Request.Confirmed -or $Request.Hash -cnotmatch '\A[0-9a-f]{64}\z')) {
     throw 'Missing new-machine consent or review hash.'

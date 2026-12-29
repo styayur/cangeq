@@ -584,6 +584,8 @@ function Invoke-WhinsetApply {
         [AllowNull()]$Storage = $null,
         [switch]$AllowSystemInstall,
         [ValidatePattern('^3\.[0-9]+(?:\.[0-9]+)?$')][string]$PythonVersion = '3.15',
+        [ValidatePattern('\A(?:auto|[1-9][0-9]{1,2}(?:\.[0-9]{1,3}\.[0-9]{1,4})?)?\z')][string]$NodeVersion = '',
+        [ValidatePattern('\A(?:[1-9][0-9]{0,2}\.[0-9]{1,3}\.[0-9]{1,4})?\z')][string]$PnpmVersion = '',
         [switch]$SkipCondaInit,
         [switch]$EnableWsl,
         [switch]$EnableDocker,
@@ -598,7 +600,7 @@ function Invoke-WhinsetApply {
     )
     if (-not $CatalogPath) { $CatalogPath = Join-Path (Get-WhinsetRepositoryRoot) 'config\packages.json' }
     $sessionId = if ($FreshRun) { [guid]::NewGuid().ToString('N') } else { '' }
-    $plan = New-WhinsetPlan -CatalogPath $CatalogPath -Profile $Profile -Package $Package -Exclude $Exclude -Group $Group -IncludePersonal:$IncludePersonal -SkipStoreApps:$SkipStoreApps -Stage $Stage -ConfigureEnvironment:$ConfigureEnvironment -DataRoot $DataRoot -Storage $Storage -AllowSystemInstall:$AllowSystemInstall -PythonVersion $PythonVersion -SkipCondaInit:$SkipCondaInit -EnableWsl:$EnableWsl -EnableDocker:$EnableDocker -DockerSmokeTest:$DockerSmokeTest -ApplicationsOnly:$ApplicationsOnly -MaxAttempts $MaxAttempts -InstallTimeoutSeconds $InstallTimeoutSeconds -AcceptAgreements -SessionId $sessionId
+    $plan = New-WhinsetPlan -CatalogPath $CatalogPath -Profile $Profile -Package $Package -Exclude $Exclude -Group $Group -IncludePersonal:$IncludePersonal -SkipStoreApps:$SkipStoreApps -Stage $Stage -ConfigureEnvironment:$ConfigureEnvironment -DataRoot $DataRoot -Storage $Storage -AllowSystemInstall:$AllowSystemInstall -PythonVersion $PythonVersion -NodeVersion $NodeVersion -PnpmVersion $PnpmVersion -SkipCondaInit:$SkipCondaInit -EnableWsl:$EnableWsl -EnableDocker:$EnableDocker -DockerSmokeTest:$DockerSmokeTest -ApplicationsOnly:$ApplicationsOnly -MaxAttempts $MaxAttempts -InstallTimeoutSeconds $InstallTimeoutSeconds -AcceptAgreements -SessionId $sessionId
     if ($ExpectedReviewHash -and ($plan.Blockers.Count -or (Get-WhinsetReviewHash $plan) -cne $ExpectedReviewHash)) {
         throw 'ReviewChanged: Generate and review a fresh plan before deployment.'
     }

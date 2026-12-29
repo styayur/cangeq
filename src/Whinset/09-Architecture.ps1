@@ -29,10 +29,16 @@ function New-CangeqLayout {
     if ($directories.Count) { Test-WhinsetBlueprint $blueprint }
     $baseline=Read-WhinsetGenesisSettings -Path (Join-Path (Get-WhinsetRepositoryRoot) 'config/genesis.json')
     $settings=$null
+    $runtime=@{}
+    if ($Configure -and 'fnm' -in $Selected) {
+        $runtime.NodeVersion=Get-WhinsetStorageValue $Profile NodeVersion 'auto'
+        $runtime.PnpmVersion=Get-WhinsetStorageValue $Profile PnpmVersion ''
+    }
     if ($Selected.Count) {
         $baseline.Storage=$request
         $baseline.Selection.Packages=@($Selected)
         $baseline.Selection.ConfigureEnvironment=$Configure.IsPresent
+        if ($Configure -and 'uv' -in $Selected) { $baseline.Selection.PythonVersion=Get-WhinsetStorageValue $Profile PythonVersion '3.15' }
         $settings=ConvertTo-WhinsetGenesisSettings $baseline
     }
     $catalog=Read-WhinsetCatalog -Path (Join-Path (Get-WhinsetRepositoryRoot) 'config/packages.json')
@@ -49,7 +55,20 @@ function New-CangeqLayout {
         $current=[Environment]::GetEnvironmentVariable($n,'User')
         [pscustomobject]@{Key=$n;Status=$(if($current -eq $variables[$n]){'Same'}elseif($current){'Change'}else{'New'});Desired=$variables[$n];PreviousHash=Get-WhinsetHashText (Get-WhinsetCanonicalJson @($n,$current))}
     })
-    [pscustomobject]@{Settings=$settings;Blueprint=$blueprint;Protected=$protected;Apps=$items;Roots=$roots;Environment=$diff;Mounts=$mounts}
+    $pathSteps=@()
+    if ('uv' -in $Selected) {
+        $pathSteps+="prepend $($roots.Tools)\uv-launcher"
+        if ($Configure) { $pathSteps+="prepend $($roots.Tools)\python-bin, append $($roots.Tools)\uv-bin" }
+    }
+    if ($runtime.Count) {
+        $pathSteps+="prepend $($roots.Runtime)\Node (resolved version only)"
+        if ($runtime.PnpmVersion) { $pathSteps+="prepend $($roots.Tools)\pnpm\$($runtime.PnpmVersion)" }
+    }
+    if ($pathSteps.Count) {
+        $prior=@(foreach ($scope in 'Machine','User') { Get-WhinsetRawEnvironmentEntry -Scope $scope -Name Path })
+        $diff+=[pscustomobject]@{Key='User PATH';Status='Review';Desired=$pathSteps -join ' / ';PreviousHash=Get-WhinsetHashText (Get-WhinsetCanonicalJson $prior)}
+    }
+    [pscustomobject]@{Runtime=$runtime;Settings=$settings;Blueprint=$blueprint;Protected=$protected;Apps=$items;Roots=$roots;Environment=$diff;Mounts=$mounts}
 }
 
 function Get-CangeqDirectoryReview {
@@ -60,7 +79,7 @@ function Get-CangeqDirectoryReview {
         if ($live.VolumeId -cne $disk.VolumeId -or $live.FreeGB -le 0) { throw 'Volume changed or insufficient space. Review the layout again.' }
         [pscustomobject]@{Drive=$live.Drive;VolumeId=$live.VolumeId;FreeGB=$live.FreeGB;Download=$null;Unpack=$null;Install=$null;Cache=$null;Peak=$null}
     })
-    $identity=[ordered]@{Workspace=$plan.ReviewHash;Volumes=$capacity;Settings=$Layout.Settings;Environment=$Layout.Environment}
+    $identity=[ordered]@{Workspace=$plan.ReviewHash;Volumes=$capacity;Settings=$Layout.Settings;Environment=$Layout.Environment;Runtime=$Layout.Runtime}
     $digest=Get-WhinsetHashText (Get-WhinsetCanonicalJson $identity)
     if ($ExpectedHash) {
         if ($env:CANGEQ_ACCESS_BINDINGS) { throw 'Inspection session only.' }
@@ -69,6 +88,38 @@ function Get-CangeqDirectoryReview {
         $plan.Blocked=@($plan.Items|Where-Object Blocked).Count -gt 0
     }
     [pscustomobject]@{Hash=$digest;Blocked=$plan.Blocked;Items=$plan.Items;Capacity=$capacity;Apps=$Layout.Apps}
+}
+
+function Get-CangeqMachineConflicts($Layout,[string]$MachinePath) {
+    $commands=@()
+    if ($Layout.Runtime.Count) {
+        $commands+=@('node','npm')
+        if ($Layout.Runtime.PnpmVersion) { $commands+='pnpm' }
+    }
+    if ($Layout.Settings.Selection.ConfigureEnvironment -and 'uv' -in $Layout.Settings.Selection.Packages) { $commands+='python' }
+    if (!$commands.Count) { return }
+    foreach ($folder in $MachinePath.Split(';')) {
+        $dir=$folder.Trim().Trim('"').TrimEnd('\')
+        if (!$dir -or !(Test-WhinsetDiscoveryPath $dir)) { continue }
+        foreach ($name in $commands) {
+            foreach ($ext in 'exe','cmd','bat','ps1') {
+                $path="$dir\$name.$ext"
+                if ([IO.File]::Exists($path)) {
+                    "系统 PATH 优先 / Machine PATH takes precedence: $path. 关闭初始化或先处理冲突 / Disable setup or resolve the conflict first."
+                    break
+                }
+            }
+        }
+    }
+}
+
+function Get-CangeqLocationPause($Mode,$Operation,[bool]$Strict) {
+    if (!$Strict -or $Operation.Action -ne 'install' -or ($Mode -eq 'ManagedCopy' -and $Operation.InstallLocation)) { return '' }
+    switch ($Mode) {
+        Vendor {'厂商控制位置 / Vendor controls the destination'}
+        ToolManaged {'工具管理位置 / Manager controls the destination'}
+        default {'安装器可能忽略位置 / Installer may ignore the request'}
+    }
 }
 
 function Get-CangeqInstallationReview {
@@ -80,14 +131,17 @@ function Get-CangeqInstallationReview {
     $Layout.Settings.Storage=ConvertTo-WhinsetStorageRequest $storage
     $selection=$Layout.Settings.Selection
     $argsPlan=@{Profile='Custom';Storage=$Layout.Settings.Storage;Package=$selection.Packages;ConfigureEnvironment=$selection.ConfigureEnvironment;SkipCondaInit=$selection.SkipCondaInit;PythonVersion=$selection.PythonVersion}
+    foreach ($pair in $Layout.Runtime.GetEnumerator()) { $argsPlan[$pair.Key]=$pair.Value }
     $plan=New-WhinsetPlan -CatalogPath (Join-Path (Get-WhinsetRepositoryRoot) 'config/packages.json') @argsPlan
     $rows=@(foreach ($op in $plan.Operations) {
         if ($op.Kind -eq 'package') {
             $mode=if ($op.Action -eq 'none') {'Reuse'} elseif ($op.Action -in 'fail-review','fail-conflict') {'Conflict'} elseif ($op.PackageKey -in 'OpenJDK21','SysinternalsSuite') {'ManagedCopy'} elseif ($op.PackageKey -eq 'Rustup') {'ToolManaged'} elseif (!$op.InstallLocation) {'Vendor'} else {'Request'}
             $actual=Get-WhinsetStorageValue $op.Observation 'Path' ''
             $origin=Get-WhinsetStorageValue $op.Observation 'Origin' 'Unknown'
-            [pscustomobject]@{Key=$op.PackageKey;Action=$op.Action;Mode=$mode;Privilege=$op.Privilege;Desired=$op.InstallLocation;Observed=$actual;Evidence=$origin;Paused=($StrictLocation -and $op.Action -eq 'install')}
+            $pause=Get-CangeqLocationPause $mode $op $StrictLocation.IsPresent
+            [pscustomobject]@{Key=$op.PackageKey;Action=$op.Action;Mode=$mode;Privilege=$op.Privilege;Desired=$op.InstallLocation;Observed=$actual;Evidence=$origin;Paused=[bool]$pause;PauseReason=$pause}
         }
     })
-    [pscustomobject]@{Hash=Get-WhinsetReviewHash $plan;Args=$argsPlan;Items=$rows;Blockers=@($plan.Blockers);Warnings=@($plan.Warnings);Steps=@($plan.Operations|Select-Object Id,Action,Privilege,Description)}
+    $conflicts=@(Get-CangeqMachineConflicts $Layout ([Environment]::GetEnvironmentVariable('Path','Machine')))
+    [pscustomobject]@{Hash=Get-WhinsetReviewHash $plan;Args=$argsPlan;Items=$rows;Blockers=@($plan.Blockers)+$conflicts;Warnings=@($plan.Warnings);Steps=@($plan.Operations|Select-Object Id,Action,Privilege,Description)}
 }

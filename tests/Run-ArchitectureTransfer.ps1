@@ -36,11 +36,23 @@ try {
         $c.Relative.Text='Editors\Notepad3'
         Invoke-TestClick $c.Change
         Write-StewardJson $profileFile (New-CangeqEnvelope $state.Profile)
+        $c.Configure.IsChecked=$true
+        $c.NodeVersion.Text='24'
+        $c.PnpmVersion.Text='12.31.0'
+        Write-StewardJson (Join-Path $Transfer 'preferences.json') (Get-ArchitectureExport)
         Write-Output 'Synthetic selection exported without old device bindings.'
     } else {
         $version=Get-CimInstance Win32_OperatingSystem -Property Caption,ProductType
         Write-Output "Runner OS $($version.Caption) · $($PSVersionTable.PSVersion)"
+        $c.FilePath.Text=Join-Path $Transfer 'preferences.json'
         Invoke-TestClick $c.Restore
+        if (!$c.Configure.IsChecked -or $c.PnpmVersion.Text -ne '12.31.0' -or $state.Hash -or $c.Volume.SelectedItem) {throw 'Preference transfer failed.'}
+        Show-ArchitecturePage 0
+        $c.FilePath.Text=$profileFile
+        Write-Output "New-format WPF import events=$script:presses"
+        $script:presses=0
+        Invoke-TestClick $c.Restore
+        if ($c.Configure.IsChecked) {throw 'Old profile inherited runtime setup.'}
         if ($state.View -ne 'Edit' -or $c.Volume.SelectedItem -or $state.Profile.Now.Count -ne 1) { throw 'Unexpected imported state.' }
         Invoke-TestClick $c.Refresh
         if (!$state.Volumes.Count) { throw "No fixed data volume on this runner. $($c.Status.Text)" }

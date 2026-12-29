@@ -1,7 +1,8 @@
 {
   "Release": "v2026.12.0-beta.3",
   "StableEligible": false,
-  "PolicyNote": "Unsigned Architecture candidate. Whinset v2.6.0 remains Latest. See issue 44. No erasure approval.",
+  "PolicyNote": "2026-12-29 UTC. Decision B applies only to v2026.12.0-beta.3. Publish as unsigned prerelease with Latest=false. No disposable Windows 11 client for A2. GUI installation, retry and fresh terminal remain blocked. Test status unchanged. See issue 44. No erasure approval.",
+  "ReleaseDecision": {"Version":"v2026.12.0-beta.3","Draft":false,"Prerelease":true,"Latest":false,"StableLatest":"v2.6.0"},
   "Checks": [
     {
       "Id": "P1",

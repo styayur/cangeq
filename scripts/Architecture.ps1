@@ -49,6 +49,15 @@ function New-CangeqProfile($Inventory,[string[]]$Templates=@('Essential','Develo
     }
 }
 
+function Get-CangeqPreferences($Profile) {
+    # Pre-Architecture and early Architecture exports have no runtime intent.
+    $values=[ordered]@{Configure=$false;StrictLocation=$false;NodeVersion='auto';PnpmVersion='';PythonVersion='3.15'}
+    foreach ($key in @($values.Keys)) {
+        if ($Profile.PSObject.Properties[$key]) { $values[$key]=$Profile.$key }
+    }
+    $values
+}
+
 function Test-CangeqProfile($Value) {
     $fields='Format','Created','Now','Development','Later','Versions','Roots','Folders','Locations','Manual'
     if ($Value -and $Value.PSObject.Properties['Groups']) {
@@ -56,6 +65,13 @@ function Test-CangeqProfile($Value) {
         if ($Value.Groups -isnot [array] -or $Value.Groups.Count -gt 3 -or
             @($Value.Groups|Where-Object { $_ -isnot [string] -or $_ -cnotin 'Now','Development','Later' }).Count -or
             @($Value.Groups|Sort-Object -Unique).Count -ne $Value.Groups.Count) { throw 'Invalid active groups.' }
+    }
+    if ($Value -and $Value.PSObject.Properties['Configure']) {
+        $fields+=@('Configure','StrictLocation','NodeVersion','PnpmVersion','PythonVersion')
+        if ($Value.Configure -isnot [bool] -or $Value.StrictLocation -isnot [bool] -or
+            $Value.NodeVersion -isnot [string] -or $Value.NodeVersion -cnotmatch '\A(auto|[1-9][0-9]{1,2}(\.[0-9]{1,3}\.[0-9]{1,4})?)\z' -or
+            $Value.PnpmVersion -isnot [string] -or $Value.PnpmVersion -cnotmatch '\A([1-9][0-9]{0,2}\.[0-9]{1,3}\.[0-9]{1,4})?\z' -or
+            $Value.PythonVersion -isnot [string] -or $Value.PythonVersion -cnotmatch '\A3\.[0-9]{1,2}(\.[0-9]{1,4})?\z') { throw 'Check runtime preferences. Use auto or a Node major/exact version, optional exact pnpm and a Python 3 version.' }
     }
     if ($Value -isnot [pscustomobject] -or ($Value.PSObject.Properties.Name -join ',') -cne ($fields -join ',') -or
         $Value.Format -isnot [string] -or $Value.Format -cne 'cangeq.workstation/1' -or
@@ -153,6 +169,9 @@ function Update-CangeqProfile($Previous,$Inventory) {
     }
     foreach ($name in 'Now','Development','Later','Roots','Folders','Locations','Manual') { $next.$name=@($Previous.$name) }
     if ($Previous.PSObject.Properties['Groups']) { $next|Add-Member NoteProperty Groups @($Previous.Groups) }
+    if ($Previous.PSObject.Properties['Configure']) {
+        foreach ($p in (Get-CangeqPreferences $Previous).GetEnumerator()) { $next|Add-Member NoteProperty $p.Key $p.Value }
+    }
     $next.Later+=@($next.Versions|ForEach-Object {$_.Split('=')[0]}|Where-Object {$_ -notin @($Previous.Versions|ForEach-Object {$_.Split('=')[0]}) -and $_ -notin ($next.Now+$next.Development+$next.Later)})
     [pscustomobject]@{ Profile=$next; Changes=$changes }
 }
@@ -169,10 +188,12 @@ function Invoke-CangeqWorkstation($Options) {
         else { $update=Update-CangeqProfile $profile $inv; $profile=$update.Profile; $changes=$update.Changes }
     } elseif ($action -ne 'preview') { throw 'Choose capture, refresh or preview.' }
     $envelope=New-CangeqEnvelope $profile
+    $preferences=Get-CangeqPreferences $profile
     $total=$profile.Now.Count+$profile.Development.Count+$profile.Later.Count
     [pscustomobject]@{
         Schema='cangeq.preview/1'; Profile=$profile; Changes=$changes; Sha256=$envelope.Sha256; EraseAuthorized=$false
-        Summary="离线审阅 / Offline review · $total packages · $($profile.Folders.Count) folders · SHA-256 $($envelope.Sha256)"
+        Preferences=$preferences
+        Summary="离线审阅 / Offline review · $total packages · $($profile.Folders.Count) folders · Configure=$($preferences.Configure) · Node=$($preferences.NodeVersion) · pnpm=$($preferences.PnpmVersion) · Python=$($preferences.PythonVersion) · SHA-256 $($envelope.Sha256)"
         Rows=@(foreach ($tier in 'Now','Development','Later','Folders','Manual') { foreach ($v in $profile.$tier) { [pscustomobject]@{Group=$tier;Item=$v} } })
         OutputEnvelope=$envelope
     }

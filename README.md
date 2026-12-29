@@ -6,9 +6,11 @@ Check which source files still need a backup before reinstalling Windows 11. On 
 
 [Website](https://styayur.github.io/cangeq/) · [简体中文](README.zh-CN.md) · [Migration guide](docs/cangeq.md) · [Release notes](docs/releases/v2026.12.0-beta.2.md) · [Change history](CHANGELOG.md)
 
-## Architecture · v2026.12.0-beta.3 in development
+## Architecture · v2026.12.0-beta.3
 
-In the unsigned development build, start `cangeq-GUI.cmd -Capture` on the old PC. Save your reviewed choices and keep their SHA-256 separately. On the new Windows 11 desktop, open `cangeq-GUI.cmd -Restore`, import the profile, confirm the work volume and review folders. Software installation and environment changes need their own review. The profile leaves personal files, unpublished source, WSL data and account recovery to your independent backups.
+On 2026-12-29 UTC the maintainer approved an experimental prerelease for this Beta alone with A2=BLOCKED. A disposable Windows 11 client was unavailable. Real GUI installation, retry and a fresh standard-user terminal still need testing. W1–W8 remain NOT RUN. [Issue #44](https://github.com/styayur/cangeq/issues/44) stays open. No Authenticode signature. StableEligible=false. Stable Latest stays at v2.6.0.
+
+Start `cangeq-GUI.cmd -Capture` on the old PC. Save your reviewed choices and keep their SHA-256 separately. On the new Windows 11 desktop, open `cangeq-GUI.cmd -Restore`, import the profile, confirm the work volume and review folders. Software installation and environment changes need their own review. Select runtime setup for managed Node.js, npm verification, optional pnpm 12 and uv-managed Python. Check commands in a new standard PowerShell 7. The profile leaves personal files, unpublished source, WSL data and account recovery to your independent backups.
 
 [Desktop workflow](docs/gui.md) · [Reinstall checklist](docs/day-of.md) · [Architecture notes](docs/releases/v2026.12.0-beta.3.md) · [Evidence](VALIDATION.md)
 
