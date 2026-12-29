@@ -37,6 +37,13 @@ $module=Import-Module "$repo\src\Whinset.psd1" -PassThru
         if ($current -match 'fnm_multishells') { throw 'Temporary fnm link persisted.' }
         $prior=$current
     }
+    $proof="$root\Tools\pnpm\12.31.0\pnpm.sha256"
+    $original=[IO.File]::ReadAllText($proof)
+    try {
+        [IO.File]::WriteAllText($proof,'incorrect')
+        $blocked=Invoke-WhinsetFnmOperation $plan
+        if ($blocked.Status -ne 'Failed' -or $blocked.Error -notmatch 'executable changed') { throw 'Changed pnpm accepted.' }
+    } finally { [IO.File]::WriteAllText($proof,$original) }
 } $repo $root
 $pwsh=(Get-Command pwsh.exe).Source
 # Keep normal precedence in the first probe. Hosted runners have machine-wide

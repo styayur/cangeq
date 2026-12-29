@@ -356,7 +356,10 @@ function Initialize-WhinsetNodeCommands {
         $prefix="$($layout.Tools)\pnpm\$pin"
         $binary="$prefix\pnpm.exe"
         Initialize-WhinsetOwnedStorageDirectory $prefix $layout Tools
-        [void](Assert-WhinsetStoragePath $binary)
+        $digest="$prefix\pnpm.sha256"
+        $entries=@(Get-ChildItem -LiteralPath $prefix -Force)
+        if ($entries.Count -and ($entries.Count -ne 2 -or $entries.Name -cnotcontains 'pnpm.exe' -or $entries.Name -cnotcontains 'pnpm.sha256' -or
+            @($entries|Where-Object { $_.PSIsContainer -or ($_.Attributes -band 0x541400) }).Count)) { throw 'Unexpected files or links in pnpm command directory. Review the directory before retrying.' }
         $receipt.PnpmStatus='Existing'
         if (![IO.File]::Exists($binary)) {
             $stage="$($layout.Temp)\pnpm-$([guid]::NewGuid().ToString('N'))"
@@ -370,9 +373,15 @@ function Initialize-WhinsetNodeCommands {
             $verified=Resolve-WhinsetRuntimePath $files[0].FullName $stage Leaf
             $probe=Invoke-WhinsetExternalCommand $verified @('--version') 30 $stage
             if (!$probe.Success -or $probe.Output.Trim() -cne $pin) { throw 'Package executable did not report the reviewed pnpm version.' }
+            $hash=(Get-FileHash -LiteralPath $verified -Algorithm SHA256).Hash
             [IO.File]::Copy($verified,$binary,$false)
+            $stream=[IO.File]::Open($digest,'CreateNew','Write','None')
+            try { $bytes=[Text.Encoding]::ASCII.GetBytes($hash); $stream.Write($bytes,0,$bytes.Length) } finally { $stream.Dispose() }
             $receipt.PnpmStatus='Installed'
         }
+        [void](Resolve-WhinsetRuntimePath $binary $prefix Leaf)
+        [void](Resolve-WhinsetRuntimePath $digest $prefix Leaf)
+        if ((Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash -cne [IO.File]::ReadAllText($digest)) { throw 'pnpm executable changed. Inspect before retrying.' }
         $check=Invoke-WhinsetExternalCommand $binary @('--version') 30 $prefix
         if (!$check.Success -or $check.Output.Trim() -cne $pin) { throw 'pnpm version mismatch. Existing files preserved. Inspect the destination before retrying.' }
         $receipt.Pnpm=$pin

@@ -10,16 +10,17 @@ $ErrorActionPreference='Stop'
 if ($env:CANGEQ_ACCESS_BINDINGS -or $env:CANGEQ_PREVIEW_ONLY) { throw 'Inspection session only.' }
 $admin=([Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 $stored=@(foreach ($scope in 'Machine','User') {
-    foreach ($dir in [Environment]::GetEnvironmentVariable('Path',$scope).Split(';')) { if ($dir) { $dir.Trim().Trim('"').TrimEnd('\') } }
+    foreach ($dir in ([string][Environment]::GetEnvironmentVariable('Path',$scope)).Split(';')) { if ($dir) { $dir.Trim().Trim('"').TrimEnd('\') } }
 })
 foreach ($tool in $Tools) {
     $all=@(Get-Command $tool -All -ErrorAction SilentlyContinue)
     $found=$all|Select-Object -First 1
+    $resolved=if ($found) { $found.Source } else { '' }
     $version='';$status='Missing'
     if ($found) {
         $status='Inspect override'
         if ($found.CommandType -in 'Application','ExternalScript') {
-            $directory=[IO.Path]::GetDirectoryName($found.Path)
+            $directory=[IO.Path]::GetDirectoryName(${resolved})
             $status=if ($directory -notin $stored) { 'Session only' } else { 'Review path' }
             if ($CheckVersions -and $status -eq 'Review path') {
                 $argument=if ($tool -eq 'dotnet') {'--list-sdks'} else {'--version'}
