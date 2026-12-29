@@ -35,6 +35,11 @@ nav a:hover{text-decoration:underline}
 button{cursor:pointer;color:var(--accent);background:transparent;border:1px solid #bacdc4;border-radius:6px;font:inherit;padding:6px 12px}
 button:hover,summary:hover{background:var(--tint)}
 #locale{font-size:14px;min-width:84px}
+.copy-command{margin:6px 4px 6px 6px;min-height:44px;font-size:14px}
+.copy-result{font-size:14px;color:var(--muted)}
+#recovery-steps{margin-top:18px}
+#recovery-steps li{margin:7px 0}
+#recovery-steps ol{padding-left:1.4em}
 section{padding:50px 0;border-bottom:1px solid var(--line)}
 h1,h2,h3,p{margin:0}
 h1,h2,h3{line-height:1.2;font-weight:600;text-wrap:balance}
@@ -173,7 +178,24 @@ cangeq</a>
 </div>
 <div><img src="docs/assets/architecture.png" alt="cangeq WPF · 目录规划合成示例 / Synthetic folder planning example" width="1220" height="840">
 <small lang="zh-CN">新版桌面界面，合成数据离屏渲染。安装位置可能偏离请求，须安装后复核。</small>
-<small lang="en">Actual WPF view with synthetic data, rendered offscreen. Confirm the real destination after installation.</small></div>
+<small lang="en">Actual WPF view with synthetic data, rendered offscreen. Confirm the real destination after installation.</small>
+<details id="recovery-steps">
+<summary><span lang="zh-CN">从旧机到新机的四步预览</span><span lang="en">Four steps from the old PC to the new one</span></summary>
+<ol lang="zh-CN">
+<li>在开发包里采集或刷新。导出选择，独立保存摘要，另行备份并读回重要资料。</li>
+<li>在新电脑导入方案。核对卷身份、可用空间和日常、开发、按需组合。</li>
+<li>确认缺失目录。再核对来源、权限和设置。软件安装单独授权。</li>
+<li>检查位置偏离。用新开的普通终端验证 Git、Python、Node 和所需项目。</li>
+</ol>
+<ol lang="en">
+<li>Capture or refresh in the development build. Export choices, store the digest separately and test independent backups.</li>
+<li>On the new PC, import the profile. Review the drive identity, free space and daily, development or optional choices.</li>
+<li>Confirm missing folders. Review sources, privileges and settings before authorizing installation separately.</li>
+<li>Check the actual locations. Test Git, Python, Node and selected projects in a new standard terminal.</li>
+</ol>
+<small lang="zh-CN">开发包未签名，Windows 11 完整图形界面部署仍待实测。下方旧版不支持此方案。</small>
+<small lang="en">Unsigned development build. Full Windows 11 GUI deployment still needs testing. Earlier releases cannot open this profile.</small>
+</details></div>
 </section>
 <section id="downloads">
 <h2 lang="zh-CN">下载 Windows 版本</h2><h2 lang="en">Downloads for Windows</h2>
@@ -221,13 +243,13 @@ cangeq</a>
 <div>
 <h3 lang="zh-CN">用 Stewardship Beta 准备交接</h3><h3 lang="en">Prepare with Stewardship Beta</h3>
 <ol lang="zh-CN">
-<li>仅适用于 Stewardship。完整解压后，在该目录打开 PowerShell，运行 <code>.\cangeq.ps1 inspect storage</code> 核对卷身份。</li>
-<li>运行 <code>.\cangeq-GUI.cmd -Steward</code>。先保存环境快照，选择健康目录，再复核待发增量。</li>
+<li>仅适用于 Stewardship。完整解压后，在该目录打开 PowerShell，运行 <code class="command">.\cangeq.ps1 inspect storage</code> 核对卷身份。</li>
+<li>运行 <code class="command">.\cangeq-GUI.cmd -Steward</code>。先保存环境快照，选择健康目录，再复核待发增量。</li>
 <li>从“重装交接”导出私有清单。先验证独立备份，再按<a href="https://github.com/styayur/cangeq/blob/main/docs/stewardship.md">离线手册</a>逐项核对。</li>
 </ol>
 <ol lang="en">
-<li>Stewardship only. Extract into a new folder. Open PowerShell there and run <code>.\cangeq.ps1 inspect storage</code> to check volume identities.</li>
-<li>Run <code>.\cangeq-GUI.cmd -Steward</code>. Save a snapshot, choose a healthy folder and review pending changes.</li>
+<li>Stewardship only. Extract into a new folder. Open PowerShell there and run <code class="command">.\cangeq.ps1 inspect storage</code> to check volume identities.</li>
+<li>Run <code class="command">.\cangeq-GUI.cmd -Steward</code>. Save a snapshot, choose a healthy folder and review pending changes.</li>
 <li>Export a private handoff under Reinstallation. Verify independent backups and follow the <a href="https://github.com/styayur/cangeq/blob/main/docs/stewardship.md">offline guide</a>.</li>
 </ol>
 </div>
@@ -250,7 +272,7 @@ cangeq</a>
 <summary><span lang="zh-CN">在 Beta 中预览软件选择</span><span lang="en">Preview software in the beta</span></summary>
 <p><span lang="zh-CN">以轻量编辑器为例，预览安装来源与身份。</span><span lang="en">Review the source and identity of a text editor.</span></p>
 <p data-package="Notepad3" data-id="Rizonesoft.Notepad3" data-source="winget">Notepad3 · <code>Rizonesoft.Notepad3</code> · winget</p>
-<code>.\cangeq.ps1 plan -Package Notepad3 -Offline -Json</code>
+<code class="command">.\cangeq.ps1 plan -Package Notepad3 -Offline -Json</code>
 <p lang="zh-CN">此预览会写会话日志。确认部署前须联网重新核验。</p>
 <p lang="en">This preview writes a session log. Check again online before confirming deployment.</p>
 </details>
@@ -283,6 +305,42 @@ cangeq</a>
 </footer>
 <script>
 const locale = document.getElementById('locale');
+// Only copy the exact static command next to the button. Never read the clipboard.
+for (const code of document.querySelectorAll('code.command')) {
+  const command = code.textContent;
+  const copy = document.createElement('button');
+  const message = document.createElement('span');
+  copy.type = 'button';
+  copy.className = 'copy-command';
+  message.className = 'copy-result';
+  message.setAttribute('role','status');
+  function label() {
+    copy.textContent = document.documentElement.lang === 'zh-CN' ? '复制命令' : 'Copy command';
+    copy.setAttribute('aria-label',copy.textContent+' '+command);
+    message.textContent = '';
+    copy.dataset.state = '';
+  }
+  copy.addEventListener('click', async () => {
+    const zh = document.documentElement.lang === 'zh-CN';
+    try {
+      if (code.textContent !== command) throw Error('Changed text');
+      await navigator.clipboard.writeText(command);
+      message.textContent = zh ? '已复制' : 'Copied';
+      copy.dataset.state = 'copied';
+    } catch {
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      message.textContent = zh ? '请手动复制所选命令' : 'Copy the selected command manually';
+      copy.dataset.state = 'manual';
+    }
+  });
+  code.after(copy,message);
+  new MutationObserver(label).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  label();
+}
 const url = new URL(location.href);
 const choice = url.searchParams.get('lang');
 function language(zh) {

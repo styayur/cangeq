@@ -31,3 +31,17 @@ These are commit-specific results. Consult [PR 56](https://github.com/styayur/ca
 - **A6** · [Large Git batch](https://github.com/styayur/cangeq/actions/runs/52549852987/job/162589040914) inspected 96 synthetic targets, 94 groups including unavailable input, covering two batches and a linked worktree across volumes. Setup and inspection took 67,484 ms. Branch, stash, squash, LFS pointer, gitlink and missing input tests used local Git. Rate limiting and HTTP responses were simulated.
 
 The initial transfer uncovered control visibility and absent review hash handling. Both were fixed and [retested](https://github.com/styayur/cangeq/actions/runs/52547344263). W1–W8 remain NOT RUN under their original conditions. No Authenticode signing. StableEligible remains false.
+
+## Main branch verification · 71160c8
+
+[PR 56](https://github.com/styayur/cangeq/pull/56) merged the tested f2ba7c1 tree unchanged. [Main regression](https://github.com/styayur/cangeq/actions/runs/52551788337), [CodeQL](https://github.com/styayur/cangeq/actions/runs/52551785354), [Pages deployment](https://github.com/styayur/cangeq/actions/runs/52551784447) and [disposable integration](https://github.com/styayur/cangeq/actions/runs/52551974897) passed. Each engine passed 64 Architecture assertions. The transfer now introduces a real directory change between preview and creation, rejects stale authorization, then successfully retries. The normal path through software review took 26,893 ms on this runner. Full client installation remains blocked at A2.
+
+The [hosted capacity rerun](https://github.com/styayur/cangeq/actions/runs/52551974897/job/162596413045) counted the expected real files and logical bytes. The same machine class and one directory per fixture were used.
+
+| Files | Scan ms | Files/s | Peak bytes | Entries at cancel | Return ms |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 144 | 69,444.4 | 296,468,480 | 579 | 4 |
+| 100,000 | 1,400 | 71,428.6 | 316,035,072 | 962 | 2 |
+| 1,000,000 | 15,890 | 62,932.7 | 332,845,056 | 442 | 1 |
+
+The [live browser](https://github.com/styayur/cangeq/actions/runs/52551974897/job/162596413097) reported 51 checks and zero console errors. Separate anonymous HTTP checks confirmed all 24 external destinations, the WPF image and the three historical ZIP checksums. Independent Windows PowerShell 5.1 and PowerShell 7 builds of 71160c8 from a clean clone matched the three `LocalBundle` files. No public Architecture binary or tag is claimed.
