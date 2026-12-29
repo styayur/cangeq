@@ -268,7 +268,7 @@ function New-WhinsetDiscoveryRecovery {
 }
 
 function Get-WhinsetDriverArchiveIndex {
-    param([string]$Path='D:\driver',[ValidateRange(1,4096)][int]$MaxFiles=512)
+    param([Parameter(Mandatory)][string]$Path,[ValidateRange(1,4096)][int]$MaxFiles=512)
     $result=[ordered]@{Path=$Path;Status='Unknown';Files=@();Errors=@();Note='Read-only archive index. EXE installers do not prove WinPE has a loadable network/INF driver. No installer was started or deleted.'}
     if (-not (Test-WhinsetDiscoveryPath $Path)) { $result.Errors+='Driver archive path is unavailable, invalid or redirected.';return [pscustomobject]$result }
     if (-not (Test-Path -LiteralPath $Path -PathType Container)) { $result.Status='Missing';return [pscustomobject]$result }
@@ -295,7 +295,7 @@ function Get-WhinsetDriverArchiveIndex {
 }
 
 function Get-WhinsetUserFolderMap {
-    param([string]$ExpectedRoot='D:\user')
+    param([Parameter(Mandatory)][string]$ExpectedRoot)
     $result=[ordered]@{Status='Unknown';ExpectedRoot=$ExpectedRoot;Folders=@();Errors=@()}
     if ([Environment]::OSVersion.Platform -ne 'Win32NT') { $result.Errors+='Native current-user shell-folder registry is unavailable.';return [pscustomobject]$result }
     try {

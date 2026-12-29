@@ -300,7 +300,8 @@ function Set-ArchitectureBusy([bool]$busy) {
 function Start-ArchitectureJob([string]$Job) {
     if ($state.Busy) {return}
     if ($Job -in 'Folders','Create','Software' -and !$c.Volume.SelectedItem) {throw (L '先刷新卷并核对目标盘。|Detect and select a volume first.')}
-    $request=@{Job=$Job;Profile=$state.Profile;Volume=$c.Volume.SelectedItem;Pins=$state.Pins
+    $state.Error=''
+    $request=@{Job=$Job;Hash='';Profile=$state.Profile;Volume=$c.Volume.SelectedItem;Pins=$state.Pins
         Selected=@(Get-SelectedKeys);Configure=[bool]$c.Configure.IsChecked;Strict=[bool]$c.Strict.IsChecked;Confirmed=$false}
     if ($Job -eq 'Create') {
         if (!$state.Hash -or $state.View -ne 'Folders') { throw 'Review folders again.' }
@@ -368,7 +369,15 @@ function Complete-ArchitectureJob {
             }
             Apply {
                 $lines=@("$($r.Status)  ·  $($r.ExitCode)  $($r.Error)","$($r.RunId)   $($r.LogPath)")
-                $lines+=@(foreach ($item in $r.Contract.Items) { "$($item.Id)  ·  $($item.State)  ·  $($item.Location)  $($item.Detail)" })
+                $lines+=@(foreach ($item in $r.Contract.Items) {
+                    "$($item.Id)  ·  $($item.State)  ·  $($item.FailureReason)"
+                    if ($item.Kind -eq 'package') {
+                        $detail=@($r.State.Operations|Where-Object Id -eq $item.Id)[0]
+                        $readback=$detail.RecoveryData
+                        $path=if ($readback.ActualPath){$readback.ActualPath}else{L '位置未验证|Location unknown'}
+                        (L '目标|Desired')+"  $($item.Location)   "+(L '回读|Observed')+"  $path  ·  $($readback.Discovery.Origin) $($readback.DirectoryCompliance)"
+                    }
+                })
                 $c.Log.Text=$lines -join $nl
                 Set-ArchitectureView Result
                 $c.Status.Text=L '重新核对可只补缺失项。若需重启请本人先重启。用新普通终端验证工作流。|Review again to retry missing items. Restart manually if required. Test workflows in a new standard terminal.'

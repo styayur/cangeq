@@ -80,6 +80,9 @@ function Invoke-Whinset {
     $commandKey = [string]$Command
     if ([string]::IsNullOrWhiteSpace($commandKey)) { $commandKey = 'help' }
     $commandKey = $commandKey.ToLowerInvariant()
+    if ($env:CANGEQ_ACCESS_BINDINGS -and $commandKey -notin 'help','workstation','snapshot','inspect','capacity','diff','reconcile','handoff') {
+        throw 'Restricted inventory session.'
+    }
     if ($Command -in @('inspect','capacity','projects','tasks','snapshot','diff','reconcile','handoff','workstation') -or ($Command -eq 'help' -and $Topic -in @('inspect','capacity','projects','tasks','snapshot','diff','reconcile','handoff','workstation'))) {
         . (Join-Path (Get-WhinsetRepositoryRoot) 'scripts\Steward.ps1')
         Invoke-StewardCli ([hashtable]$PSBoundParameters)

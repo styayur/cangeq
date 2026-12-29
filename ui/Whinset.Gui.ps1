@@ -1,5 +1,6 @@
 ﻿#requires -Version 5.1
 param([switch]$Steward)
+if ($env:CANGEQ_ACCESS_BINDINGS -and !$Steward) { throw 'Restricted inventory session.' }
 # cangeq GUI (WPF view). Stewardship runs in its own unprivileged worker runspace.
 # - data shaping lives in ui/Whinset.Gui.Model.ps1 (pure, testable functions);
 # - all product behavior runs as CLI child processes (cangeq.ps1 plan/apply/cancel/doctor/storage/recover);

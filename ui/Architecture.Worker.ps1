@@ -23,7 +23,7 @@ $engine=Import-Module (Join-Path $repo 'src/Whinset.psd1') -PassThru
 & $engine {
     param($r)
     $layout=New-CangeqLayout $r.Profile $r.Volume $r.Pins $r.Selected -Configure:$r.Configure
-    if ($r.Job -eq 'Folders') { return Get-CangeqDirectoryReview $layout $r.Hash }
+    if ($r.Job -eq 'Folders') { return Get-CangeqDirectoryReview $layout $r['Hash'] }
     if ($r.Job -ne 'Software') { throw 'Unexpected job.' }
     $directoryCheck=Get-CangeqDirectoryReview $layout
     if ($directoryCheck.Blocked) { throw 'Directory conflict. Resolve it before deployment.' }

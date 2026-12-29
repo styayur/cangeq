@@ -26,7 +26,7 @@ function Find-StewardProject([string]$Root,$Gaps) {
             foreach ($item in $dir.EnumerateFileSystemInfos()) {
                 if (++$count -gt 50000) { $Gaps.Add('DiscoveryLimit'); return }
                 if ($item.Name -eq '.git') { $marker = $true; break }
-                if ($item.Attributes -band 0x441400) { $Gaps.Add('LinkOrOfflineSkipped'); continue }
+                if ($item.Attributes -band 0x541400) { $Gaps.Add('LinkOrOfflineSkipped'); continue }
                 if ($item -is [IO.DirectoryInfo]) { $children.Add($item) }
             }
             if ($marker) {
@@ -49,7 +49,7 @@ function Read-StewardGitMarker([string]$File) {
 
 function Get-StewardGitContext([string]$Root, $Authorized, $Evidence) {
     $gitDir = "$Root\.git"
-    if ([IO.File]::GetAttributes($gitDir) -band 0x441400) { throw 'LinkOrOffline' }
+    if ([IO.File]::GetAttributes($gitDir) -band 0x541400) { throw 'LinkOrOffline' }
     $common = $Root
     if ([IO.File]::Exists($gitDir)) {
         # Follow only the normal, reciprocal Git layout with BOTH checkouts
@@ -69,7 +69,7 @@ function Get-StewardGitContext([string]$Root, $Authorized, $Evidence) {
         while ($queue.Count) {
             foreach ($f in [IO.DirectoryInfo]::new($queue.Pop()).EnumerateFileSystemInfos()) {
                 if (++$n -gt 50000) { throw 'ScopeLimit' }
-                if ($f.Attributes -band 0x441400) { throw 'LinkOrOffline' }
+                if ($f.Attributes -band 0x541400) { throw 'LinkOrOffline' }
                 if ($f.Name -eq '.git' -and $f.FullName -ne "$Root\.git") { throw 'NestedRepository' }
                 if ($f -is [IO.DirectoryInfo]) { $queue.Push($f.FullName) }
             }

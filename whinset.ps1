@@ -129,6 +129,9 @@ param(
 $ErrorActionPreference = 'Stop'
 # A stable pipe encoding is part of the -Json contract, including PowerShell 5.1.
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding($false)
+if ($env:CANGEQ_ACCESS_BINDINGS -and $Command -notin 'help','workstation','snapshot','inspect','capacity','diff','reconcile','handoff') {
+    throw 'Restricted inventory session. Launch setup separately only on the new computer.'
+}
 $cliArguments=@{}
 foreach ($name in $PSBoundParameters.Keys) { $cliArguments[$name]=$PSBoundParameters[$name] }
 if ($Command -in @('inspect','capacity','projects','tasks','snapshot','diff','reconcile','handoff','workstation') -or ($Command -eq 'help' -and $Topic -in @('inspect','capacity','projects','tasks','snapshot','diff','reconcile','handoff','workstation'))) {
