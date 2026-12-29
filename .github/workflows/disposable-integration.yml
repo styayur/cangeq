@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - 'src/**'
+      - 'ui/Architecture*'
+      - 'scripts/Architecture*'
+      - 'tests/Run-Architecture*'
       - 'config/packages.json'
       - 'tests/Run-DisposablePackageTest.ps1'
       - '.github/workflows/disposable-integration.yml'
@@ -13,6 +16,47 @@ permissions:
   contents: read
 
 jobs:
+  export-profile:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build the archive and export a synthetic WPF profile
+        shell: pwsh
+        run: |
+          . ./src/Whinset/00-Constants.ps1
+          $out = "$env:RUNNER_TEMP/transfer"
+          $build = ./scripts/Build-Release.ps1 -Version "v$script:WhinsetVersion" -LocalBundle -AssetSuffix '-windows' -OutputDirectory $out
+          ./tests/Run-ArchitectureTransfer.ps1 -Mode Export -Transfer $out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: synthetic-transfer
+          path: |
+            ${{ runner.temp }}/transfer/*-windows.zip
+            ${{ runner.temp }}/transfer/example.json
+            ${{ runner.temp }}/transfer/SHA256SUMS.txt
+          if-no-files-found: error
+
+  import-profile:
+    needs: export-profile
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: synthetic-transfer
+          path: transfer
+      - name: Restore the portable layout on a different machine without a checkout
+        shell: powershell
+        run: |
+          $file = Get-Item ./transfer/*-windows.zip
+          $hash = (Get-FileHash $file.FullName).Hash.ToLowerInvariant()
+          if ((Get-Content ./transfer/SHA256SUMS.txt) -cnotcontains "$hash  $($file.Name)") { throw 'Hash mismatch' }
+          Expand-Archive $file.FullName ./portable
+          ./portable/tests/Run-ArchitectureTransfer.ps1 -Mode Import -Transfer (Resolve-Path ./transfer).Path
+
   capacity:
     if: github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
