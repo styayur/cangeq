@@ -1,0 +1,40 @@
+name: Published page check
+on:
+  push:
+    branches: [verify/page-24-25d21e151]
+permissions: {}
+jobs:
+  browser:
+    if: github.repository_id == '1378504882' && github.actor_id == '324560549' && github.event.created
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - run: |
+          pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python - <<'PYCODE'
+          from playwright.sync_api import sync_playwright,expect
+          import hashlib
+          url='https://styayur.github.io/cangeq/'
+          sha='25d21e151bf18e1a5ef1e88e2a3120bcc0097b5f'
+          with sync_playwright() as pw:
+           b=pw.chromium.launch()
+           for width in [1280,375]:
+            p=b.new_page(viewport=dict(width=width,height=840),locale='zh-CN')
+            r=p.goto(url+'?lang=zh-CN' if 'cangeq'!='AnamaAura' else url)
+            assert r.ok and hashlib.sha256(r.body()).hexdigest()=='17507c59667f9edcc2239834c9e2fddb40d9c50f08b54cc8848d18fbd100c473'
+            p.locator('#locale').press('Enter')
+            expect(p.locator('html')).to_have_attribute('lang','en')
+            expect(p.locator('h1[lang=en]')).to_be_visible()
+            b=p.locator('[aria-controls=example]').nth(1)
+            old=p.locator('#example').inner_text()
+            b.press('Enter')
+            expect(b).to_have_attribute('aria-pressed','true')
+            assert old!=p.locator('#example').inner_text()
+            p.locator('#locale').click()
+            expect(p.locator('html')).to_have_attribute('lang','zh-CN')
+            assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
+            print(width,sha,'PASS')
+            p.close()
+           b.close()
+          PYCODE
