@@ -1,6 +1,6 @@
 # 工作空间蓝图 · Workspace Blueprint
 
-Architecture 开发包把 Essential、Developer、Academic、Creator 和自定义相对目录合并到现有蓝图。固定卷的选择仅在当前设备有效。目录预览会复核当前盘、可用空间和受保护路径。创建操作只补缺少项，已有文件和成功项保留。软件、缓存与环境配置另行授权。详见[工作站界面](gui.md)。
+Architecture Beta 3把 Essential、Developer、Academic、Creator 和自定义相对目录合并到现有蓝图。固定卷的选择仅在当前设备有效。目录预览会复核当前盘、可用空间和受保护路径。创建操作只补缺少项，已有文件和成功项保留。软件、缓存与环境配置另行授权。详见[工作站界面](gui.md)。
 
 cangeq Genesis · Windows 11 · PowerShell 5.1 / 7
 
@@ -8,7 +8,7 @@ cangeq Genesis · Windows 11 · PowerShell 5.1 / 7
 
 ## 图形界面
 
-1. 打开 `cangeq-GUI.cmd`，进入设置 → 工作空间。没有默认选择的磁盘。插入介质后点刷新，刷新不会改写已有绑定。
+1. 在 Genesis 或 Stewardship 中双击 `cangeq-GUI.cmd`。在 Architecture Beta 3 解压目录打开普通 PowerShell，运行 `.\cangeq-GUI.cmd -Classic`。进入设置 → 工作空间。没有默认选择的磁盘。插入介质后点刷新，刷新不会改写已有绑定。
 2. 选择磁盘和用途，添加布局。可以多次添加，工作与个人资料可以同盘。可选归档、备份和资源库可在另一块盘上。
 3. 双击路径编辑，或用 F2。取消勾选会排除该项，移出草稿不删除磁盘上的任何内容。更换盘符请删除对应草稿行并在目标盘上重新添加、核对，不会自动重新绑定。
 4. 点预览，查看目录树。已存在直接复用，待创建包括缺少的父目录。不可用的可选盘会跳过。文件冲突、重解析点、保护路径、失效绑定和必需盘离线都会阻断确认。取消相关项或修正后再预览。
@@ -64,7 +64,7 @@ $p.Items | Format-Table Role, Path, Status, Blocked
 
 ## English
 
-Open **Settings → Workspace**. Select a non-system drive and role, add a layout, edit paths and exclusions, preview the tree and confirm. An optional archive, library or backup can use removable media and may stay offline. Missing volume identity, protected paths, files or junctions block affected work. Review again after any change. Existing folders are reused. No elevation, file migration, deletion, redirection or automatic rollback occurs.
+For the classic blueprint editor in Architecture Beta 3, run `.\cangeq-GUI.cmd -Classic` from PowerShell in the extracted folder. Open **Settings → Workspace**. Select a non-system drive and role, add a layout, edit paths and exclusions, preview the tree and confirm. An optional archive, library or backup can use removable media and may stay offline. Missing volume identity, protected paths, files or junctions block affected work. Review again after any change. Existing folders are reused. No elevation, file migration, deletion, redirection or automatic rollback occurs.
 
 Run the PowerShell examples above in order, replacing F with an inspected drive. Generate the binding with export. Import reads data only. Apply requires both confirmation and the latest ReviewHash. Output JSON files must be new. Exit 0 means success, 1 indicates a partial execution failure and 2 indicates blocked input or review. A snapshot contains observed software, supported runtime metadata, configured storage and optional blueprint paths. Unconfirmed values stay empty. Keep inventories and paths private. A snapshot cannot restore personal data or reproduce application state.
 

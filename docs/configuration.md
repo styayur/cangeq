@@ -1,6 +1,6 @@
 # 配置
 
-Architecture 开发包继续使用 SchemaVersion 1。可选 `Storage.Policy.PackageDirectories` 是目录中支持 Apps 位置请求的软件键与相对目录组成的字符串数组，例如 `["Notepad3=Editors\\Notepad3"]`。拒绝绝对路径、路径穿越、保留名和重叠。Rustup 保留工具管理逻辑。`ArtifactSources` 默认空数组，旧路径不能触发主动扫描。
+Architecture Beta 3继续使用 SchemaVersion 1。可选 `Storage.Policy.PackageDirectories` 是目录中支持 Apps 位置请求的软件键与相对目录组成的字符串数组，例如 `["Notepad3=Editors\\Notepad3"]`。拒绝绝对路径、路径穿越、保留名和重叠。Rustup 保留工具管理逻辑。`ArtifactSources` 默认空数组，旧路径不能触发主动扫描。
 
 `cangeq.portable/1` 是有大小限制的选择快照。`cangeq.workstation/1` 只带相对偏好。现机重新建立设置、绑定和计划。指定方案可用进程变量 `CANGEQ_PROFILE_PATH` 配合 `-Restore`。独立摘要可用 `CANGEQ_PROFILE_DIGEST`。`CANGEQ_PREVIEW_ONLY=1` 仅在明确指定方案的恢复入口中提供无扫描、无写入的浏览模式。
 
@@ -36,9 +36,9 @@ cangeq 同时识别 `CANGEQ_*` 与旧 `WHINSET_*` 用户配置项。同一项的
 
 - 随包提供 `config/settings.schema.json`（JSON Schema Draft 2020-12，`additionalProperties: false`）。顶层只允许四个键：`SchemaVersion`（常量 1）、`Storage`、`Selection`（前三个必填）、可选 `ArtifactSources`。
 - `Selection` 必须完整包含 `Packages`（非空、去重，键名匹配 `^[A-Za-z0-9][A-Za-z0-9._+-]*$`）、`PythonVersion`（如 `3.13` 或 `3.15.1`）、`ConfigureEnvironment`（布尔）与 `SkipCondaInit`（布尔）；多写自定义键会被拒绝。
-- PowerShell 7 可用 `Test-Json -Schema (Get-Content -Raw .\config\settings.schema.json)` 校验结构；Windows PowerShell 5.1 无 `Test-Json`，直接由运行时校验器（`ConvertTo-WhinsetGenesisSettings`）或 `plan -SettingsPath <文件> -Json` 校验。
+- 在解压目录使用 PowerShell 7.4 或更高版本，可用 `Get-Content -Raw .\config\genesis.json | Test-Json -Schema (Get-Content -Raw .\config\settings.schema.json)` 校验示例结构。检查自己的设置时，把 `genesis.json` 的路径换成实际文件。Windows PowerShell 5.1 无 `Test-Json`，直接由运行时校验器（`ConvertTo-WhinsetGenesisSettings`）或 `plan -SettingsPath <文件> -Json` 校验。
 - Schema 只约束 JSON 结构；路径不能落在 C 盘/盘根/UNC、`..` 或 ADS、保留设备名、尾随点/空格或首尾空白，10 个角色目录嵌套与 `ProtectedPaths` 分离，`Bindings` 卷身份与当前磁盘匹配等规则仍由运行时强制。**Schema 通过不代表运行时一定通过。**
-- GUI 导出软件预设只包含 `SchemaVersion` 和 `Packages`，导入仅改变勾选。`-SettingsPath` 需要完整配置，请从设置页导出，核对目标机器卷身份后运行 `.\cangeq.ps1 plan -SettingsPath .\settings.json -Json` 审阅。
+- 经典部署界面导出的软件预设只包含 `SchemaVersion` 和 `Packages`，导入仅改变勾选。`-SettingsPath` 需要完整配置，请从设置页导出，核对目标机器卷身份后运行 `.\cangeq.ps1 plan -SettingsPath .\settings.json -Json` 审阅。
 
 ## 目录与旧接口
 

@@ -2,7 +2,7 @@
 
 旧版 `whinset` 命令与设置继续可用。参见[兼容矩阵](cangeq.md)。在解压目录或源码目录运行 `.\cangeq.ps1 help source-preflight` 查看[只读源码恢复预检](source-preflight.md)。该命令默认离线，跳过常规会话日志与安装初始化。
 
-## Architecture 开发包
+## Architecture Beta 3
 
 打开普通 PowerShell，进入解压目录。将 `$p` 设为已经核实、本人独占的现有本地目录。每次导出使用新文件名。以下命令均不安装软件。
 
@@ -51,9 +51,11 @@ CLI 是命令行接口。以下命令在解压目录的 PowerShell 中运行；�
 
 ## 帮助主题、JSON Schema 与自动化（3.0.0-beta.1 补充）
 
-`cangeq.ps1 help` 或 `cangeq.ps1 help <主题>` 支持的主题完整列表：
+在解压目录执行 `.\cangeq.ps1 help`。主帮助页列出的主题可用 `.\cangeq.ps1 help <主题>` 查看：
 
 `source-preflight`、`plan`、`apply`、`status`、`doctor`、`resolve`、`recover`、`storage`、`workspace`、`install-cli`、`version`、`foundation`、`update`、`genesis`、`migration`、`security`、`cancel`、`contract`、`events`、`exit-codes`、`automation`。
+
+`workstation`、`inspect`、`capacity`、`projects`、`tasks`、`snapshot`、`diff`、`reconcile` 和 `handoff` 共用一份帮助，运行 `.\cangeq.ps1 help workstation` 即可查看。
 
 任意命令也支持 `-Help`（别名 `-?`）。传入未知帮助主题（例如 `help nonexistent-topic`）会作为无效输入退出并返回退出码 **2**。
 

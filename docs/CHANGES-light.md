@@ -17,7 +17,7 @@
 - WinGet 未就绪时自动请求 App Installer 注册并复查；仍不可用时显示官方商店链接。
 - 保留 2.4.3 的 fnm/uv 正常版本链接修复，以及原用户配置和正常同账户 UAC。
 
-本版说明见 [当前版本](releases/v2.5.1.md)，验证见 [VALIDATION](../VALIDATION.md)，使用方法与风险集中在 [README](../README.md)。以下为历史版本变化。
+本版说明见 [v2.5.0](releases/v2.5.0.md)，验证见 [VALIDATION](../VALIDATION.md)，使用方法与风险集中在 [README](../README.md)。以下为历史版本变化。
 
 # 2.4.3 变化：兼容运行时版本链接
 
@@ -49,4 +49,4 @@ fnm 的默认版本和 uv 的 Python 次版本目录使用目录链接。2.4.2 �
 - Windows PowerShell 5.1 日志以带编码标记的 UTF-8 文件开始；错误详情在首次捕获时保留，经过状态文件、提权进程和向导传递。
 - 安装器成功退出后检查未完成，不会在同一次执行中反复启动安装器；独立任务继续。
 
-以上为 2.4.1 的历史变化。当前使用说明及风险披露见 [README](../README.md)，本版记录见 [当前版本](releases/v2.5.1.md)，验证见 [VALIDATION.md](../VALIDATION.md)。
+以上为 2.4.1 的历史变化。当前使用说明及风险披露见 [README](../README.md)，本版记录见 [v2.4.1](releases/v2.4.1.md)，验证见 [VALIDATION.md](../VALIDATION.md)。

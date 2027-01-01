@@ -19,7 +19,7 @@
 | `Privilege` | `user` or `elevated` |
 | `Dependencies` | Stable package Keys |
 | `Conflicts` | Stable package Keys that cannot be selected together |
-| `ExpectedState` | `installed` or `absent` (rc.1 executes only `installed`) |
+| `ExpectedState` | `installed` or `absent` in the schema. The planner accepts only `installed` for packages. |
 | `Reboot` | `never`, `possible` or `required` |
 | `Recovery` | Manual/external strategy and instructions |
 
@@ -57,4 +57,4 @@ Display-name similarity never causes an automatic installation.
 
 ## Custom catalogs
 
-In v2.0.0-rc.1, custom catalogs are accepted by `plan` but blocked for `whinset apply`. The elevated worker reconstructs plans only from the installed built-in catalog so a plan cannot introduce arbitrary elevated package operations at execution time. Use the legacy entrypoint for reviewed custom-manifest workflows until catalog trust pinning is implemented.
+Use `plan -ConfigPath` to inspect a custom catalog. The resulting plan includes a blocker. Both `cangeq apply` and `whinset apply` require the built-in catalog. The elevated worker reconstructs plans only from the installed built-in catalog so a plan cannot introduce arbitrary elevated package operations at execution time. See [configuration](configuration.md) for the distinction between package definitions and workstation settings.

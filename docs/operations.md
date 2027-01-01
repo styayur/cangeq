@@ -6,12 +6,14 @@
 
 ## 从哪里看
 
-默认状态目录为 `D:\data\whinset`。每次启动先建立 `logs\<时间-编号>`：
+默认状态目录为 `D:\data\whinset`。常规安装入口启动时先建立 `logs\<时间-编号>`：
 
 | 文件 | 内容 |
 | --- | --- |
 | `session.log` | 控制台进度、错误和调用详情，排查时先看它 |
 | `result.json` | 本次最终状态、退出码和统一 `Results` |
+
+源码预检、工作站方案和观察交接命令跳过常规会话日志。工作空间命令仅在明确确认创建并执行时建立会话日志。
 
 进入普通软件安装后，详细记录位于 `runs\<计划摘要>`：`plan.json` 保存本次任务，`state.json` 保存执行状态，`operations.jsonl` 按行记录事件，`report.json` 汇总核心安装报告。涉及管理员操作时另有提权请求和结果文件。实际路径以窗口或 `status` 输出为准。
 
@@ -44,7 +46,6 @@
 ```powershell
 .\cangeq.ps1 status
 .\cangeq.ps1 recover
-.\cangeq.ps1 recover -Retry
 ```
 
-`recover` 供查看和接续同版本任务，显式旧 `-DataRoot` 调用也保留兼容执行方式。普通使用直接重新打开本版入口即可。风险及验证范围见 [README](../README.md#风险与适用边界) 与 [VALIDATION](../VALIDATION.md)。
+上面两条命令只查询。确定需要重试后，按[恢复指南](recovery.md)指定已审阅的运行编号并加 `-Retry`。`recover` 供查看和接续同版本任务，显式旧 `-DataRoot` 调用也保留兼容执行方式。普通使用直接重新打开本版入口即可。风险及验证范围见 [README](../README.md#风险与适用边界) 与 [VALIDATION](../VALIDATION.md)。

@@ -43,7 +43,7 @@ Windows Server 运行器验证了跨机目录恢复与独立软件组件的真�
 - 存储编辑安全：GUI 草稿与 `plan`/`apply` 使用同源路径形状与实时 `MSFT_Volume` 卷身份校验；不存在卷直接拒绝，**绝不静默回退 C 盘**；`Save` 需确认对话框，仅替换生效文件 `Storage` 段（`Selection`/`ArtifactSources` 从生效文件重读，陈旧草稿无法覆盖已保存选择），原子写入保留 `.bak`；旧 `LegacyDataRoot` 布局只读展示；保存后当前计划自动作废。
 - 恢复页门控：`Re-detect` 严格只读（`recover -Json`，不传 `-Retry`）；`Retry safe recovery` 仅在存在可恢复运行且无进行中任务时启用，弹确认后经与 `apply` 相同的后台运行 + 事件流通道执行；跨版本计划不兼容给出重新 `plan` 指引，不自动迁移或降级重放。
 - 审阅-执行绑定不变：计划作废或勾选变化即禁用 `Start`；Blockers 禁止进入执行；无契约结果时拒绝导出。
-- 提权链不变：UAC nonce 32 位小写十六进制、`-30 < age <= 600` 秒窗口、原子消费标记；Worker 按 `-ManifestSha256` 校验冻结快照清单。beta.2 补充：`apply` 在 UAC 被拒绝/提权通道失败时无条件向 `events.jsonl` 追加 `elevation.denied` / `elevation.failed`。
+- 提权链不变：UAC nonce 32 位小写十六进制、`-30 <= age <= 600` 秒窗口、原子消费标记；Worker 按 `-ManifestSha256` 校验冻结快照清单。beta.2 补充：`apply` 在 UAC 被拒绝/提权通道失败时无条件向运行目录的 `operations.jsonl` 追加 `elevation.denied` / `elevation.failed`。
 - 脱敏收口：旧引擎新增 `Protect-SetupNewPCLogText`，`Invoke-Winget` 回显前脱敏，`Stop-Transcript` 后对 transcript 文件执行 UTF-8/UTF-16 识别的原地脱敏重写（重写失败仅告警不中断；重写期间的残留窗口见 `docs/security-model.md` 边界说明）。
 - 可靠性整改：官方下载逐跳手动跟随重定向（每跳 HTTPS 且在批准主机白名单、≤10 跳）；`Content-Range` 边界核对不符即删 `.partial` 与边车；成功路径清理 `.meta.json` 残留；PATH/环境变量按注册表原始值往返（保留 `%VAR%` 与 `REG_EXPAND_SZ`，超 32767 字符拒绝）；卷身份缓存命中时重读实时卷 ID 防热插拔换盘误判。
 - 引导脚本 URL 钉住：`Get-WhinsetBootstrapManifest` 仅接受精确基址加可选安全后缀；`-AssetSuffix '-windows'` 生成的 `beatwin.txt` 指向 `Whinset-v3.0.0-beta.2-windows.zip`。
