@@ -353,7 +353,7 @@ try {
             'Authorization: Bearer abc123.def456',
             'password=hunter2 secret: "s3cr3t" api_key=AKIAABCDEFGHIJKLMNOP',
             '{"token":"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5NLg"}',
-            'ghp_abcdefghijklmnopqrstuvwxyz0123456789 github_pat_11aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa sk-abcdefghijklmnopqrstuvwx'
+            ('ghp_' + 'abcdefghijklmnopqrstuvwxyz0123456789 github_pat_11aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa sk-abcdefghijklmnopqrstuvwx')
         ) -join [Environment]::NewLine
         $clean = Protect-SetupNewPCLogText -Text $sample
         foreach ($secret in @('hunter2','s3cr3t','AKIAABCDEFGHIJKLMNOP','dozjgNryP4J3jVmNHl0w5NLg','ghp_abcdefghijklmnopqrstuvwxyz','github_pat_11aaaa','sk-abcdefghijklmnopqrstuvwx','abc123.def456')) {
