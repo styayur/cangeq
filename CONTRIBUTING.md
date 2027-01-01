@@ -23,10 +23,15 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Run-Tests.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Run-WhinsetTests.ps1
 ```
 
-Build and verify the release candidate:
+Build a local bundle from the version in your checkout. Run these commands from the repository root with Python 3 available:
 
 ```powershell
-pwsh -NoProfile -File .\scripts\Build-Release.ps1 -Version v2026.12.0-beta.2 -LocalBundle -AssetSuffix '-windows' -OutputDirectory $env:TEMP\cangeq-release
+. .\src\Whinset\00-Constants.ps1
+$tag = 'v' + $script:WhinsetVersion
+$out = Join-Path $env:TEMP ('cangeq-' + [guid]::NewGuid().ToString('N'))
+$bundle = .\scripts\Build-Release.ps1 -Version $tag -LocalBundle -AssetSuffix '-windows' -OutputDirectory $out
+Get-FileHash -LiteralPath $bundle.ArchivePath -Algorithm SHA256
+Get-Content -LiteralPath $bundle.SumsPath
 ```
 
 [Build and release rules](docs/bootstrap.md) cover UTC calendar versions, checksums and release assets. Mocked tests do not certify real UAC, installers, Windows features or reboot continuation. Record real Windows 11 VM acceptance separately in `tests/VM-CHECKLIST.md`.
