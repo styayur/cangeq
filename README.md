@@ -10,7 +10,7 @@ Check which source files still need a backup before reinstalling Windows 11. On 
 
 On 2026-12-29 UTC the maintainer approved an experimental prerelease for this Beta alone with A2=BLOCKED. A disposable Windows 11 client was unavailable. Real GUI installation, retry and a fresh standard-user terminal still need testing. W1–W8 remain NOT RUN. [Issue #44](https://github.com/styayur/cangeq/issues/44) stays open. No Authenticode signature. StableEligible=false. Stable Latest stays at v2.6.0.
 
-Start `cangeq-GUI.cmd -Capture` on the old PC. Save your reviewed choices and keep their SHA-256 separately. On the new Windows 11 desktop, open `cangeq-GUI.cmd -Restore`, import the profile, confirm the work volume and review folders. Software installation and environment changes need their own review. Select runtime setup for managed Node.js, npm verification, optional pnpm 12 and uv-managed Python. Check commands in a new standard PowerShell 7. The profile leaves personal files, unpublished source, WSL data and account recovery to your independent backups.
+On the old PC, open a standard PowerShell in the extracted Beta 3 folder and run `.\cangeq-GUI.cmd -Capture`. Save your reviewed choices and keep their SHA-256 separately. On the new Windows 11 desktop, use the same release and run `.\cangeq-GUI.cmd -Restore`, import the profile, confirm the work volume and review folders. Software installation and environment changes need their own review. Select runtime setup for managed Node.js, npm verification, optional pnpm 12 and uv-managed Python. Check commands in a new standard PowerShell 7. The profile leaves personal files, unpublished source, WSL data and account recovery to your independent backups.
 
 [Desktop workflow](docs/gui.md) · [Reinstall checklist](docs/day-of.md) · [Architecture notes](docs/releases/v2026.12.0-beta.3.md) · [Evidence](VALIDATION.md)
 
@@ -44,14 +44,14 @@ In the extracted Genesis folder, open PowerShell and replace the example project
 
 1. Finish Windows setup. For software deployment, prepare Windows PowerShell 5.1, WinGet 1.8 or later, internet access and a persistent non-system NTFS volume. Back up important files.
 2. In `Run.bat`, press **2** to choose software, **3** for logs or **Q** to quit. Pressing Enter starts deployment of the current selection. For a preview in Genesis, run `.\cangeq.ps1 plan -Json`.
-3. In Genesis you can also open `cangeq-GUI.cmd` as a standard user. Combine profiles, adjust individual packages and review locations, permissions and warnings. Importing a software preset changes only the selection. Confirm deployment and agreements when ready.
+3. In Genesis, start `cangeq-GUI.cmd` as a standard user. To open this same deployment interface in Architecture Beta 3, run `.\cangeq-GUI.cmd -Classic`. Combine profiles, adjust individual packages and review locations, permissions and warnings. Importing a software preset changes only the selection. Confirm deployment and agreements when ready.
 4. Approve machine-level work through UAC with the same account. Check actual verification results and local logs after installation.
 
 <a id="软件在哪里数据在哪里"></a>
 
 ## Set up folders and storage
 
-Open **Settings → Workspace** in Genesis. Pick a drive and role, edit the layout, preview it and confirm. This creates only missing directories and parents. Resolve conflicts or changed volume identities before retrying. Existing files stay in place. Optional archive media can stay offline. [Workspace examples](docs/workspace.md)
+Open **Settings → Workspace** in Genesis or in Beta 3’s classic deployment interface. Pick a drive and role, edit the layout, preview it and confirm. This creates only missing directories and parents. Resolve conflicts or changed volume identities before retrying. Existing files stay in place. Optional archive media can stay offline. [Workspace examples](docs/workspace.md)
 
 Software defaults to `D:\apps`, state to `D:\data\whinset` and caches to `D:\cache`. Software storage and folder layouts are configured separately. Both `whinset` and `cangeq` use the same settings and execution engine. Generate and review a fresh plan after upgrading. Old run records remain available for inspection.
 

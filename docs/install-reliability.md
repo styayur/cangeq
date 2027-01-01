@@ -42,13 +42,13 @@
 | 3 边车 `.meta.json` 残留 | 两条成功路径（正常完成与保留部分文件完成）均删除边车元数据 | `06-Runner.ps1` | 代码审阅；下载目录清理行为由既有套件回归覆盖 |
 | 7 PATH 写入展开 `%VAR%` 且不查长度 | 新增 `Get-WhinsetRawEnvironmentEntry` / `Set-WhinsetRawEnvironmentEntry`：以 `DoNotExpandEnvironmentNames` 读取原始值、保留 `REG_SZ`/`REG_EXPAND_SZ` 类型回写、超过 32767 字符直接拒绝且不改注册表；应用于用户 PATH 追加、JAVA_HOME 双作用域合并与 `install-cli` PATH 写入（旧引擎 `SetupNewPC.Core.ps1` 同步镜像） | `01-Utilities.ps1`、`06-Runner.ps1`、`08-Format.ps1`、`src/SetupNewPC.Core.ps1` | `Run-BetaReliabilityTests.ps1` 新增用例：`%USERPROFILE%` 原样回读、值类型保留、超长拒绝（HKCU 自清理，不触碰 PATH） |
 | 8 卷身份进程内缓存热插拔滞后 | `Assert-WhinsetStoragePath` 命中缓存盘符时重读实时 `Get-Volume` 唯一 ID；身份变化则刷新缓存重验，仍不符即抛错（不回退 C 盘、不做盘符替换） | `03-Storage.ps1` | 代码路径审阅；真实热插拔换卷验收为 `NOT RUN`（需要物理拔插磁盘，不在日常宿主机执行） |
-| 9 `elevation.denied` 仅在配置事件汇时记录 | 提权拒绝时无条件向运行目录 `events.jsonl` 追加 `elevation.denied`（含原因与待执行提权操作数）；提权通道本身失败追加 `elevation.failed` | `07-Apply.ps1` | 代码审阅 + 契约事件既有断言；真实 UAC 拒绝点击仍为 `NOT RUN` |
+| 9 `elevation.denied` 仅在配置事件汇时记录 | 提权拒绝时无条件向运行目录 `operations.jsonl` 追加 `elevation.denied`（含原因与待执行提权操作数）；提权通道本身失败追加 `elevation.failed` | `07-Apply.ps1` | 代码审阅 + 契约事件既有断言；真实 UAC 拒绝点击仍为 `NOT RUN` |
 | 原始 transcript 边界（安全模型披露项） | 旧引擎新增 `Protect-SetupNewPCLogText`（与 `Protect-WhinsetLogText` 同规则集）：`Invoke-Winget` 回显前脱敏；`Stop-Transcript` 后对 transcript 文件做 UTF-8/UTF-16 识别的原地脱敏重写（失败仅告警不中断） | `src/SetupNewPC.Core.ps1`、`SetupNewPC_Optimized.ps1` | `Run-BetaReliabilityTests.ps1` 新增用例：Authorization/Bearer/JWT/GitHub PAT/AKIA/sk- 样式全部命中 `[REDACTED]`，良性文本逐字不变 |
 
-## 诚实披露的剩余限制
+## 剩余限制
 
-1. 官方下载重定向链逐跳校验与 `Content-Range` 边界核对为代码级整改，未编写需要真实/模拟重定向服务器的自动化网络测试（不为测试在生产代码开白名单注入缝）；最终文件仍由仓库钉住的 SHA-256（或固定材料摘要）兜底。
-2. 断点续传响应的字节级一致性以 `Content-Range` 核对 + 整文件 SHA-256 双重把关；`Invoke-OfficialDownload` 本身仍没有独立进程级断网单测，重试逻辑通过注入模拟异常驱动。
+1. 官方下载重定向链逐跳校验与 `Content-Range` 边界核对为代码级整改，未编写需要真实/模拟重定向服务器的自动化网络测试（不为测试在生产代码开白名单注入缝）；校验方式随材料而异。固定材料核对已知摘要，滚动归档与 JDK 见第 4 项。
+2. 断点续传检查 `Content-Range`，有可信文件摘要时再核对整文件 SHA-256；`Invoke-OfficialDownload` 本身仍没有独立进程级断网单测，重试逻辑通过注入模拟异常驱动。
 3. 卷身份热插拔重验（beta.2 新增）未在真实拔盘场景验证，标记 `NOT RUN`；`runDirectory` 继承父目录 ACL，不声明本机多用户隔离。
 4. Sysinternals 套件使用官方滚动归档 URL，仓库不钉死该压缩包整体 SHA-256（依赖 HTTPS 来源、逐跳白名单与解压后逐二进制 Authenticode 微软签名主题校验）；JDK 的 SHA 文件与安装包同源同 TLS。
 5. Miniforge 安装后即使传入 `-SkipCondaInit` 仍会执行一次 `conda config --set auto_activate_base false`（用于防止 base 环境自动激活污染用户配置）；`fnm` 的 Node LTS 标签为浮动 LTS，且不写入 PowerShell profile hook（通过 `Open-DevShell` 提供环境）。

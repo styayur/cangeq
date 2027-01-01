@@ -4,7 +4,7 @@
 
 ## [2026.12.0-beta.3](docs/releases/v2026.12.0-beta.3.md) — Architecture
 
-- 保存开发初始化与版本偏好，复核普通终端。此 Beta 单独获准在 A2 受阻时预发布。
+- 可保存开发环境初始化选项和版本偏好。应用后，请另开普通终端核对实际版本。此 Beta 单独获准在 A2 受阻时预发布。
 
 - 默认 WPF 首页支持采集、刷新和导入工作站方案。支持目录模板、位置覆盖、撤销、按卷固定和分开确认目录与软件。旧入口保留。
 - 交接明确区分人工声明、观测和独立回读。项目清单支持分批审阅，网络预算共享。旧 ArtifactSources 保留读取，默认值为空。
@@ -56,7 +56,7 @@
 - 断点续传 `Content-Range` 边界核对：`end == start + 响应体长度 - 1` 且 `total > end`，不符即删除 `.partial` 与边车元数据并失败；两条下载成功路径均清理 `.meta.json` 边车残留。
 - PATH 与环境变量写入改为注册表原始值往返（`DoNotExpandEnvironmentNames`）：保留 `%VAR%` 可展开字面量与 `REG_SZ`/`REG_EXPAND_SZ` 类型，超过 32767 字符直接拒绝且不改注册表；应用于用户 PATH 追加、JAVA_HOME 双作用域合并、`install-cli` 与旧引擎 `SetupNewPC.Core.ps1`。
 - 卷身份热插拔防护：`Assert-WhinsetStoragePath` 命中进程内缓存盘符时重读实时 `Get-Volume` 唯一 ID，身份变化即刷新重验、仍不符则报错，不回退 C 盘不做盘符替换。
-- 提权拒绝事件补全：`apply` 在 UAC 被拒绝时无条件向运行目录 `events.jsonl` 追加 `elevation.denied`（含原因与提权操作数），提权通道失败追加 `elevation.failed`。
+- 提权拒绝事件补全：`apply` 在 UAC 被拒绝时向运行目录的 `operations.jsonl` 追加 `elevation.denied`（含原因与提权操作数），提权通道失败追加 `elevation.failed`。
 - 原始 transcript 脱敏边界收口：旧引擎新增 `Protect-SetupNewPCLogText`（与 Whinset 侧同规则集），`Invoke-Winget` 回显前脱敏，`Stop-Transcript` 后对 transcript 文件执行 UTF-8/UTF-16 识别的原地脱敏重写。
 
 ### 测试与文档
@@ -79,7 +79,7 @@
 ### 安装可靠性与安全修复
 
 - 12 领域审计修复：WinGet 启动异常按 `min(10, attempt*3)` 秒退避重试（刷新源后不再重复刷新）、OpenJDK Machine/User 两作用域 PATH 合并去重、Go 版本探测失败判 `Failed`、Microsoft 签名者 CN/O 锚定匹配、winget 版本行首锚定解析、PATH 更新后发送 `WM_SETTINGCHANGE` 广播、数据根路径拒绝首尾空白组件。
-- 提权 Worker 在 `Import-Module` 前校验 `-ManifestSha256` 与冻结快照 `engine-manifest.json`（逐文件哈希、无多余文件、无重解析点、防路径遍历）；nonce 32 位十六进制与 `-30 < age <= 600` 秒时间窗、原子消费标记防重放。
+- 提权 Worker 在 `Import-Module` 前校验 `-ManifestSha256` 与冻结快照 `engine-manifest.json`（逐文件哈希、无多余文件、无重解析点、防路径遍历）；nonce 32 位十六进制与 `-30 <= age <= 600` 秒时间窗、原子消费标记防重放。
 - 日志/事件/结果字段凭据脱敏（统一替换字面量 `[REDACTED]`），覆盖 `events.jsonl`、`operations.jsonl`、`Detail`/`Error` 与错误详情区块，并诚实披露未挂钩的 `Start-Transcript` 原始主机输出边界。
 - 引导脚本支持资产后缀：`New-WhinsetBootstrapFile` 与 `Build-Release.ps1` 正确生成并验证指向 `Whinset-v3.0.0-beta.1-windows.zip` 的 `beatwin.txt`；`Get-WhinsetBootstrapManifest` 在钉住版本基址的前提下严格校验可选后缀（拒绝查询串、错误域名、尾部多余连字符等）。
 - 实机联调修复：仅 `Kind=package` 的操作回填包状态，避免 `config-fnm`/`config-uv` 将 `fnm`/`uv` 的 Installed 状态覆盖为 Unknown；Result 页无契约结果时改为非阻断拒绝提示（替代不弹出的模态框），计划表“计划操作”列加宽。
@@ -110,7 +110,7 @@
 
 ### 新增
 
-- **统一执行契约**：`apply -Json` 新增 `Contract` 对象（`ContractVersion 1`）。逐项结果收敛为十种契约状态（`Verified`、`Reused`、`InstalledUnverified`、`InstallFailed`、`Skipped`、`Blocked`、`AwaitingRestart`、`Cancelled`、`Pending`、`Running`），并携带阶段、实际位置、失败原因与重启要求；安装器成功不再等同验证通过。
+- **统一执行契约**：`apply -Json` 新增 `Contract` 对象（`ContractVersion 1`）。逐项结果收敛为十种契约状态（`Verified`、`Reused`、`InstalledUnverified`、`InstallFailed`、`Skipped`、`Blocked`、`AwaitingRestart`、`Cancelled`、`Pending`、`Running`），并携带阶段、计划位置、失败原因与重启要求。`Location` 来源于计划，不能单凭此字段认定实际安装路径；安装器成功不再等同验证通过。
 - **版本化 JSONL 实时事件协议**（`EventProtocolVersion 1`）：任意命令支持 `-EventsPath <目录>\events.jsonl`，追加 13 种事件（`session.started`、`environment.checked`、`plan.generated`、`package.detected/started/progress/completed/failed`、`elevation.required/denied`、`restart.required`、`cancellation.requested`、`session.completed`）；无可信百分比时输出不确定进度，不输出编造百分比。
 - **协作式取消**：`whinset cancel [-RunId <id>] [-StateDirectory <path>]` 写入运行目录 `cancellation.json` 标记；运行在调度下一个操作前检查标记，停止调度并以退出码 3 结束；已运行的安装器进程保持到自然结束，不强制结束；重复请求幂等。
 - **`whinset contract`**：查询契约版本、全部命令、事件名、逐项状态与退出码（`-Json` 可供脚本与 Agent 消费）。
@@ -269,22 +269,24 @@
 
 - 形成 workstation provisioning system（工作站部署系统）。
 
-[未发布]: https://github.com/styayur/whinset/compare/v3.0.0-beta.2...HEAD
-[3.0.0-beta.1]: https://github.com/styayur/whinset/releases/tag/v3.0.0-beta.1
-[3.0.0-alpha.1]: https://github.com/styayur/whinset/releases/tag/v3.0.0-alpha.1
-[2.6.0]: https://github.com/styayur/whinset/releases/tag/v2.6.0
-[2.5.3]: https://github.com/styayur/whinset/releases/tag/v2.5.3
-[2.5.2]: https://github.com/styayur/whinset/releases/tag/v2.5.2
-[2.5.1]: https://github.com/styayur/whinset/releases/tag/v2.5.1
-[2.5.0]: https://github.com/styayur/whinset/releases/tag/v2.5.0
-[2.4.3]: https://github.com/styayur/whinset/releases/tag/v2.4.3
-[2.4.2]: https://github.com/styayur/whinset/releases/tag/v2.4.2
-[2.4.1]: https://github.com/styayur/whinset/releases/tag/v2.4.1
-[2.4.0]: https://github.com/styayur/whinset/releases/tag/v2.4.0
-[2.3.0]: https://github.com/styayur/whinset/releases/tag/v2.3.0
-[2.2.0]: https://github.com/styayur/whinset/releases/tag/v2.2.0
-[2.1.0-reinstall.1]: https://github.com/styayur/whinset/releases/tag/v2.1.0-reinstall.1
-[2.0.0-rc.2]: https://github.com/styayur/whinset/releases/tag/v2.0.0-rc.2
-[2.0.0-rc.1]: https://github.com/styayur/whinset/releases/tag/v2.0.0-rc.1
-[1.1.0]: https://github.com/styayur/whinset/releases/tag/v1.1.0
-[1.0.0]: https://github.com/styayur/whinset/releases/tag/v1.0.0
+[3.1.0-beta.1]: https://github.com/styayur/cangeq/releases/tag/v3.1.0-beta.1
+[3.0.0-rc.1]: https://github.com/styayur/cangeq/releases/tag/v3.0.0-rc.1
+[3.0.0-beta.2]: https://github.com/styayur/cangeq/releases/tag/v3.0.0-beta.2
+[3.0.0-beta.1]: https://github.com/styayur/cangeq/releases/tag/v3.0.0-beta.1
+[3.0.0-alpha.1]: https://github.com/styayur/cangeq/releases/tag/v3.0.0-alpha.1
+[2.6.0]: https://github.com/styayur/cangeq/releases/tag/v2.6.0
+[2.5.3]: https://github.com/styayur/cangeq/releases/tag/v2.5.3
+[2.5.2]: https://github.com/styayur/cangeq/releases/tag/v2.5.2
+[2.5.1]: https://github.com/styayur/cangeq/releases/tag/v2.5.1
+[2.5.0]: https://github.com/styayur/cangeq/releases/tag/v2.5.0
+[2.4.3]: https://github.com/styayur/cangeq/releases/tag/v2.4.3
+[2.4.2]: https://github.com/styayur/cangeq/releases/tag/v2.4.2
+[2.4.1]: https://github.com/styayur/cangeq/releases/tag/v2.4.1
+[2.4.0]: https://github.com/styayur/cangeq/releases/tag/v2.4.0
+[2.3.0]: https://github.com/styayur/cangeq/releases/tag/v2.3.0
+[2.2.0]: https://github.com/styayur/cangeq/releases/tag/v2.2.0
+[2.1.0-reinstall.1]: https://github.com/styayur/cangeq/releases/tag/v2.1.0-reinstall.1
+[2.0.0-rc.2]: docs/releases/v2.0.0-rc.2.md
+[2.0.0-rc.1]: https://github.com/styayur/cangeq/releases/tag/v2.0.0-rc.1
+[1.1.0]: https://github.com/styayur/cangeq/releases/tag/v1.1.0
+[1.0.0]: https://github.com/styayur/cangeq/releases/tag/v1.0.0

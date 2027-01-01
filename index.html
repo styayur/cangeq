@@ -238,23 +238,23 @@ cangeq</a>
 <ol lang="zh-CN">
 <li>完整解压 <code>Whinset-v2.6.0.zip</code> 到保留目录，双击 <code>Run.bat</code>。</li>
 <li>按 <code>2</code> 选择软件，核对后按回车开始。需要提权时使用同一账户批准 UAC。</li>
-<li>按 <code>3</code> 查看日志，确认软件确实可用。按 <code>Q</code> 退出。</li>
+<li>安装结束后重新打开 <code>Run.bat</code>，按 <code>3</code> 查看日志，确认软件确实可用。主菜单按 <code>Q</code> 退出。</li>
 </ol>
 <ol lang="en">
 <li>Extract all of <code>Whinset-v2.6.0.zip</code> into a folder you will keep. Open <code>Run.bat</code>.</li>
 <li>Press <code>2</code> to select software. Review, then press Enter to start. Use the same account for UAC if prompted.</li>
-<li>Press <code>3</code> to view logs. Check the installed tools work. Press <code>Q</code> to quit.</li>
+<li>After installation, reopen <code>Run.bat</code> and press <code>3</code> to view logs. Check that the tools work. To quit from the main menu, press <code>Q</code>.</li>
 </ol>
 </div>
 <div>
 <h3 lang="zh-CN">用 Stewardship Beta 准备交接</h3><h3 lang="en">Prepare with Stewardship Beta</h3>
 <ol lang="zh-CN">
-<li>仅适用于 Stewardship。完整解压后，在该目录打开 PowerShell，运行 <code class="command">.\cangeq.ps1 inspect storage</code> 核对卷身份。</li>
+<li>以下以 Stewardship Beta 2 为例。此版检查会跳过 E 盘，Beta 3 不再默认跳过。请先断开不宜访问的设备。完整解压后，在该目录打开 PowerShell，运行 <code class="command">.\cangeq.ps1 inspect storage</code> 核对卷身份。</li>
 <li>运行 <code class="command">.\cangeq-GUI.cmd -Steward</code>。先保存环境快照，选择健康目录，再复核待发增量。</li>
 <li>从“重装交接”导出私有清单。先验证独立备份，再按<a href="https://github.com/styayur/cangeq/blob/main/docs/stewardship.md">离线手册</a>逐项核对。</li>
 </ol>
 <ol lang="en">
-<li>Stewardship only. Extract into a new folder. Open PowerShell there and run <code class="command">.\cangeq.ps1 inspect storage</code> to check volume identities.</li>
+<li>These steps use Stewardship Beta 2, which skips drive E during inspection. Beta 3 can inspect it. Disconnect unsafe devices first. Extract into a new folder. Open PowerShell there and run <code class="command">.\cangeq.ps1 inspect storage</code> to check volume identities.</li>
 <li>Run <code class="command">.\cangeq-GUI.cmd -Steward</code>. Save a snapshot, choose a healthy folder and review pending changes.</li>
 <li>Export a private handoff under Reinstallation. Verify independent backups and follow the <a href="https://github.com/styayur/cangeq/blob/main/docs/stewardship.md">offline guide</a>.</li>
 </ol>
@@ -296,7 +296,7 @@ cangeq</a>
 </details>
 <details>
 <summary><span lang="zh-CN">预检能证明可以重装吗？</span><span lang="en">Can preflight confirm it’s safe to reinstall?</span></summary>
-<p lang="zh-CN">不能。<code>source-preflight</code> 默认离线。显式联网时只比对指定公开提交的归档。请在独立介质恢复源码、依赖和重要数据并验证构建。无需授权清理或迁移。</p>
+<p lang="zh-CN">不能。<code>source-preflight</code> 默认离线。显式联网时只比对指定公开提交的归档。请在独立介质恢复源码、依赖和重要数据并验证构建。预检报告不授权清理或迁移。</p>
 <p lang="en">No. <code>source-preflight</code> works offline by default. Optional online checks compare a specified public commit archive. Restore code, dependencies and important data on independent media and verify a build. No cleanup or migration is authorized by the report.</p>
 </details>
 </div>

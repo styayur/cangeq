@@ -10,7 +10,7 @@
 
 2026-12-29 UTC，维护者仅批准此实验性 Beta 在 A2=BLOCKED 时公开预发布。缺少可丢弃的 Windows 11 客户端，真实 GUI 安装、失败重试和新普通终端仍待验收。W1–W8 为 NOT RUN。[问题 #44](https://github.com/styayur/cangeq/issues/44) 保持开放。未获 Authenticode 签名。StableEligible=false，稳定 Latest 仍为 v2.6.0。
 
-旧机运行 `cangeq-GUI.cmd -Capture`，保存审阅后的选择，另存 SHA-256。新机进入 Windows 11 桌面后运行 `cangeq-GUI.cmd -Restore`，导入方案，核对工作卷并审阅目录。软件安装与环境设置单独确认。勾选初始化可配置 Node.js、核验 npm、按需安装 pnpm 12 和通过 uv 配置 Python。新开普通 PowerShell 7 检查命令。个人文件、待发源码、WSL 数据和账户恢复手段仍须独立备份。
+旧机在 Beta 3 解压目录中打开普通 PowerShell，运行 `.\cangeq-GUI.cmd -Capture`，保存审阅后的选择，另存 SHA-256。新机进入 Windows 11 桌面后，在同一版本的解压目录中运行 `.\cangeq-GUI.cmd -Restore`，导入方案，核对工作卷并审阅目录。软件安装与环境设置单独确认。勾选初始化可配置 Node.js、核验 npm、按需安装 pnpm 12 和通过 uv 配置 Python。新开普通 PowerShell 7 检查命令。个人文件、待发源码、WSL 数据和账户恢复手段仍须独立备份。
 
 [桌面流程](docs/gui.md) · [重装操作单](docs/day-of.md) · [Architecture 说明](docs/releases/v2026.12.0-beta.3.md) · [验收证据](VALIDATION.md)
 
@@ -44,12 +44,12 @@ Genesis 是**未签名预发布版**。[实机与专项验收 W1–W8](https://g
 
 1. 完成 Windows 初始设置。部署软件需准备 Windows PowerShell 5.1、WinGet 1.8 或更高版本、网络和长期可用的非系统 NTFS 卷。先备份重要文件。
 2. 双击 `Run.bat`，按 **2** 自选软件，按 **3** 查看日志，按 **Q** 退出。回车会直接部署当前选择。在 Genesis 中可先运行 `.\cangeq.ps1 plan -Json` 预览。
-3. 在 Genesis 中也可以用普通账户双击 `cangeq-GUI.cmd`。叠加环境预设、调整软件勾选，再审阅位置、权限和警告。导入软件预设只改变勾选。准备好后再确认部署和协议。
+3. Genesis 用户可以用普通账户双击 `cangeq-GUI.cmd`。在 Architecture Beta 3 中请运行 `.\cangeq-GUI.cmd -Classic` 打开同一部署界面。叠加环境预设、调整软件勾选，再审阅位置、权限和警告。导入软件预设只改变勾选。准备好后再确认部署和协议。
 4. 机器级操作按提示使用同一账户批准 UAC。安装后请核对实际验证结果与本地日志。
 
 ## 初始化目录和存储
 
-在 Genesis 中打开 **设置 → 工作空间**。选择磁盘和用途，编辑布局，预览后再确认。仅创建缺少的目录和父目录。目录冲突或卷身份变化时请先解决问题再重试。现有文件留在原位，可选归档介质可以离线。[目录示例与 CLI](docs/workspace.md)
+在 Genesis 或 Beta 3 的经典部署界面中打开 **设置 → 工作空间**。选择磁盘和用途，编辑布局，预览后再确认。仅创建缺少的目录和父目录。目录冲突或卷身份变化时请先解决问题再重试。现有文件留在原位，可选归档介质可以离线。[目录示例与 CLI](docs/workspace.md)
 
 应用目录默认为 `D:\apps`，状态目录为 `D:\data\whinset`，缓存位于 `D:\cache`。软件存储与工作空间布局分别配置。`whinset` 与 `cangeq` 共享设置和执行核心。升级后请重新生成并审阅计划，历史运行记录仍可查询。
 

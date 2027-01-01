@@ -48,10 +48,10 @@ npm config get cache
 
 uv 缓存默认在 `D:\cache\uv`，Python 在 `D:\apps\runtimes\Python`，Node.js 在 `D:\apps\runtimes\Node`，npm 缓存在 `D:\cache\npm`。项目原有锁文件和版本选择保留；2.4.3 对正常 fnm/uv 版本链接的目标检查继续保留。
 
-已配置 fnm 和 Node.js 后，如需 pnpm，可运行：
+已配置 fnm 和 Node.js 后，如需 pnpm，可在解压目录运行以下脚本。请先核对设置文件路径和项目的版本要求。脚本可复用已有 pnpm，否则通过 npm 安装，不锁定精确版本。它会设置全局存储目录和用户 PATH。需要指定 pnpm 12 补丁版本时，请按 [Architecture Beta 3 指南](gui.md)操作，两种方式选其一。
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Enable-Pnpm.ps1 -ConfigPath D:\data\whinset\settings.json
+powershell.exe -NoProfile -File .\scripts\Enable-Pnpm.ps1 -ConfigPath D:\data\whinset\settings.json
 ```
 
 ## 可选材料准备与接续

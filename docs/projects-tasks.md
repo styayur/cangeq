@@ -1,6 +1,6 @@
 # 项目与任务复核 / Projects and tasks
 
-供 Stewardship Beta 独立 ZIP 使用。普通账户进入解压目录，或运行 `.\cangeq-GUI.cmd -Steward`，选择“项目源码”或“任务复核”。只检查已授权的健康目录，先暂停编辑和 Git 操作。示例均为合成路径，请自行替换。复核输出包含路径和提交标识，仅私下保存。不要把个人资料、课堂作业或独有实验数据登记为可丢弃任务。
+适用于 Stewardship Beta 2 和 Architecture Beta 3 的独立 ZIP。普通账户进入解压目录，或运行 `.\cangeq-GUI.cmd -Steward`，选择“项目源码”或“任务复核”。只检查已授权的健康目录，先暂停编辑和 Git 操作。示例均为合成路径，请自行替换。复核输出包含路径和提交标识，仅私下保存。不要把个人资料、课堂作业或独有实验数据登记为可丢弃任务。
 
 ## 不带走旧工作区时，下一版会缺什么
 
@@ -44,7 +44,7 @@ $p = 'D:\Review'
 .\cangeq.ps1 projects verify -InputPath "$p\targets.json" -Online -Json
 ```
 
-可选 `PublicRef` 会把指定公开引用名发到 api.github.com，核对分支或轻量标签是否仍指向目标。缺省时引用状态为 `NotChecked`。向 codeload.github.com 取回归档，按路径和 Git blob 逐项匹配。`RemoteRecoverable` 只覆盖该提交的归档内容。另查历史、外部依赖、LFS 实体以及真实构建。无自动 fetch、凭据、仓库钩子、未知远端或自动重试。每批串行最多 4 次引用请求和 4 次归档请求，每个归档 64 MiB 压缩、128 MiB 展开。遇限流、超时或不一致时缩小清单并保留缺口，避免频繁重试。Architecture 开发版可在一个清单中分批核对最多 1024 个目标，整体共享请求和时间预算。查看 `Batches` 中的范围、时间和待复查路径。通过 `-Before` 指向上次完整报告，优先复查超出预算、未知和超过七天的目标。上次结果只改变顺序。所有目标重新检查，联网仍需本次逐项同意。同一轮内相同仓库、引用、提交及目标树可共享成功的归档比较，保留全部目标分母。Stewardship 每批最多 64 个目标，每棵树限 50,000 条目，每个仓库最多比较 32 条本地分支，超时 300 秒后不再启动新项目。旧版[单项目检查](source-preflight.md)仍可使用。
+可选 `PublicRef` 会把指定公开引用名发到 api.github.com，核对分支或轻量标签是否仍指向目标。缺省时引用状态为 `NotChecked`。向 codeload.github.com 取回归档，按路径和 Git blob 逐项匹配。`RemoteRecoverable` 只覆盖该提交的归档内容。另查历史、外部依赖、LFS 实体以及真实构建。无自动 fetch、凭据、仓库钩子、未知远端或自动重试。一次项目核验命令串行发出最多 4 次引用请求和 4 次归档请求，每个归档 64 MiB 压缩、128 MiB 展开。遇限流、超时或不一致时缩小清单并保留缺口，避免频繁重试。Architecture Beta 3可在一个清单中分批核对最多 1024 个目标，整体共享请求和时间预算。查看 `Batches` 中的范围、时间和待复查路径。通过 `-Before` 指向上次完整报告，优先复查超出预算、未知和超过七天的目标。上次结果只改变顺序。所有目标重新检查，联网仍需本次逐项同意。同一轮内相同仓库、引用、提交及目标树可共享成功的归档比较，保留全部目标分母。Stewardship Beta 2 的清单最多 64 个目标，每棵树限 50,000 条目，每个仓库最多比较 32 条本地分支，超时 300 秒后不再启动新项目。旧版[单项目检查](source-preflight.md)仍可使用。
 
 ## 任务如何结束
 
@@ -88,6 +88,6 @@ $s = "$p\tasks.json"
 
 ## English quick start
 
-Use the commands and synthetic JSON above in the extracted ZIP. Choose a healthy local root or a private manifest of explicit project targets. Keep reports and state outside all worktrees. Install recent Git for Windows separately if needed. Discovery and inspection start offline. Review each `PendingDelta` and `Undetermined` target, including other branches, ignored files and external inputs. `Completed` is a task classification. An offline tracking ref can be stale. Only authorize `Public: true` and `-Online` for approved public GitHub projects. The repository, commit and optional public ref are disclosed to GitHub. Archive verification cannot establish a reproducible build or independent backup.
+Use the commands and synthetic JSON above in the extracted ZIP. Choose a healthy local root or a private manifest of explicit project targets. Keep reports and state outside all worktrees. Install recent Git for Windows separately if needed. Discovery and inspection start offline. Review each `PendingDelta` and `Undetermined` target, including other branches, ignored files and external inputs. `Completed` is a task classification. An offline tracking ref can be stale. Only authorize `Public: true` and `-Online` for approved public GitHub projects. The repository, commit and optional public ref are disclosed to GitHub. Beta 2 accepts up to 64 targets and Beta 3 up to 1,024. Each invocation shares a limit of four ref requests and four archive requests across its batches. Archive verification cannot establish a reproducible build or independent backup.
 
 Register a private task with all its projects and output copies. Preview dependencies and preserve unique work. Re-register edits with the current `ExpectedRevision`. Confirm one step at a time through Delivered, Verified, Retired and Reclaimable. Verification and the final review require explicit online permission. Observations never advance state. Evidence expires after seven days. A suggestion never authorizes removal. Exit 0 reports successful observation only. [Offline handbook](stewardship.md)

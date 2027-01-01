@@ -37,11 +37,11 @@
 
 报告路径可留空，仅导出交接包和记录阶段时必填。使用已有目录、完整路径和新的 `.json` 文件名，避开检查范围。任务状态另行管理。提交写入后请等待完成。若显示 Partial、Unknown 或错误，先核对权限、卷和路径，再缩小范围重试。请保留原始文件，退出时关闭窗口。工具不删除文件，不能证明已备份或允许擦除。
 
-## 软件部署与目录蓝图
+## 经典部署界面与目录蓝图
 
 **设置 → 工作空间** 仍用于目录初始化。[目录蓝图与快照 / Workspace guide](workspace.md)。软件选择与目录预览各自确认。
 
-Windows 11 上将完整 ZIP 解压到独立文件夹，以普通用户双击 `cangeq-GUI.cmd`（旧入口 `Whinset-GUI.cmd` 仍可用）。默认跟随 Windows 界面语言，右上角可切换本次会话语言。按 Tab 移动焦点、空格勾选、Ctrl+Tab 切换标签。点 i 查看说明。
+Windows 11 上将完整 ZIP 解压到独立文件夹。在该目录打开普通 PowerShell。Architecture Beta 3 请运行 `.\cangeq-GUI.cmd -Classic`。Genesis 和 Stewardship 可双击 `cangeq-GUI.cmd`。旧入口 `Whinset-GUI.cmd` 仍可用。默认跟随 Windows 界面语言，右上角可切换本次会话语言。按 Tab 移动焦点、空格勾选、Ctrl+Tab 切换标签。点 i 查看说明。
 
 1. **选择**。默认六项保持不变。基础、开发、AI、工程预设按目录 Profile 的组叠加。自定义从空白开始，我的环境恢复最后一次“保存为我的环境”保存的选择。搜索和筛选不会清空勾选或重新检测。技术详情显示来源、标识与分组。
 2. **审阅**。进入即后台生成计划，核对安装位置、复用、权限、阻断与警告。选择或生效设置变化后必须重新审阅。存储草稿先保存或放弃。
@@ -54,10 +54,12 @@ Windows 11 上将完整 ZIP 解压到独立文件夹，以普通用户双击 `ca
 
 ## English
 
-For Stewardship, run `.\cangeq-GUI.cmd -Steward` from the extracted folder to bypass deployment startup checks. Alternatively, choose **Stewardship** from the main window. Press **i** for local input formats. Choose Observation for a private baseline, Capacity for a bounded scan, Projects and Tasks for changes and retirements, Changes for drift, and Reinstallation for an impact assessment, export or checkpoint. Select a row and press Enter to inspect evidence. Ctrl+C copies selected text. Review incomplete results before retrying.
+In Architecture Beta 3, double-click `cangeq-GUI.cmd` to open the workstation wizard. From a standard PowerShell in the extracted folder, use `.\cangeq-GUI.cmd -Capture` to save the old PC’s selections and keep their digest separately. On the new PC use `.\cangeq-GUI.cmd -Restore`, verify the profile and volume, then review folder creation separately from software and runtime changes. Back up files independently. [Reinstallation checklist](day-of.md)
+
+For Stewardship, run `.\cangeq-GUI.cmd -Steward` from the extracted folder to bypass deployment startup checks. Alternatively, choose **Stewardship** from the classic deployment window. Press **i** for local input formats. Choose Observation for a private baseline, Capacity for a bounded scan, Projects and Tasks for changes and retirements, Changes for drift, and Reinstallation for an impact assessment, export or checkpoint. Select a row and press Enter to inspect evidence. Ctrl+C copies selected text. Review incomplete results before retrying.
 
 Explicit task registration and advancement update the chosen ledger after confirmation. Allow online access only for approved public projects. Use a new absolute JSON path outside the scanned roots for reports. Export and record require a new file. An independent backup remains essential. [Handoff guide](stewardship.md) · [Day-of checklist](day-of.md)
 
-### Deployment
+### Classic deployment
 
-Start `cangeq-GUI.cmd` as a standard user. Add profiles or select Custom to clear. Save as mine stores a separate selection. Import only changes checkboxes. Review automatically probes again. Check locations and warnings, continue and confirm deployment. Results distinguish verification from installer exit. Copy diagnostics includes counts, exit code and restart flag only. Settings contains environment checks, recovery, storage and full configuration. After an upgrade generate a new plan. [CLI](cli.md) · [Contracts](interface-contract.md) · [History](../CHANGELOG.md)
+In Architecture Beta 3, run `.\cangeq-GUI.cmd -Classic`. In Genesis or Stewardship, start `cangeq-GUI.cmd` as a standard user. Add profiles or select Custom to clear. Save as mine stores a separate selection. Import only changes checkboxes. Review automatically probes again. Check locations and warnings, continue and confirm deployment. Results distinguish verification from installer exit. Copy diagnostics includes counts, exit code and restart flag only. Settings contains environment checks, recovery, storage and full configuration. After an upgrade generate a new plan. [CLI](cli.md) · [Contracts](interface-contract.md) · [History](../CHANGELOG.md)

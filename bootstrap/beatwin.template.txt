@@ -11,7 +11,7 @@
 #   requires administrator access. Declining UAC stops the elevated phase.
 # - Different-user UAC credentials are unsupported. WSL distribution registration
 #   and Docker daemon checks stay in the intended original user's process.
-# - Logs and state are preserved under %LOCALAPPDATA%\Whinset\v2. The temporary
+# - Your storage settings determine the state and log paths. The temporary
 #   download/extract folder is removed after the command finishes.
 # - No automatic rollback is claimed. Review the published plan, package licenses
 #   and recovery limits before changing $WhinsetMode from 'plan' to 'apply'.
@@ -79,7 +79,7 @@ try {
         $resultCode = $LASTEXITCODE
         Write-Host ''
         Write-Host "Plan exit code: $resultCode" -ForegroundColor $(if ($resultCode -eq 0) { 'Green' } else { 'Red' })
-        Write-Host "State and logs will be stored under: $env:LOCALAPPDATA\Whinset\v2"
+        Write-Host 'State and log paths depend on your storage settings. A plan does not start an installation.'
     } else {
         Set-Location -LiteralPath $extractPath
         Write-Host 'Building the reviewed execution plan...' -ForegroundColor Cyan
@@ -99,7 +99,7 @@ try {
         Write-Host ''
         Write-Host "__WHINSET_BRAND__ exit code: $resultCode" -ForegroundColor $(if ($resultCode -eq 0) { 'Green' } elseif ($resultCode -eq 3010) { 'Yellow' } else { 'Red' })
         if ($resultCode -eq 3010) { Write-Host 'Restart Windows, then run the same apply block again or: __WHINSET_ENTRY__ recover -Retry' -ForegroundColor Yellow }
-        Write-Host "State and logs: $env:LOCALAPPDATA\Whinset\v2"
+        Write-Host 'To inspect the latest run, extract the same release and run .\__WHINSET_ENTRY__.ps1 status -Json with the same settings.'
     }
 } finally {
     Set-Location $previousLocation

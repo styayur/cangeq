@@ -1,6 +1,6 @@
 # 观察环境与估算空间 / Inspection and capacity
 
-适用于 Stewardship Beta。完整解压后在包目录以普通账户打开 Windows PowerShell 5.1 或 PowerShell 7。下文路径均为合成示例，请先选择健康的本地目录。检查前暂停编辑与同步。不要在故障设备上试扫。
+适用于 Stewardship Beta 2 和 Architecture Beta 3。Beta 2 的 `inspect` 会跳过 E 盘。Beta 3 不再按该盘符排除，默认检查本地固定卷和可移动卷。指定 `CANGEQ_ACCESS_BINDINGS` 时仅允许已核实的绑定。请先断开不宜访问的设备，参见[访问范围](../SECURITY.md#architecture-profiles)。完整解压后在包目录以普通账户打开 Windows PowerShell 5.1 或 PowerShell 7。下文路径均为合成示例，请先选择健康的本地目录。检查前暂停编辑与同步。不要在故障设备上试扫。
 
 ## 先做低成本观察
 
@@ -65,7 +65,7 @@
 
 ## English
 
-Run the commands above in the extracted Stewardship directory as a standard Windows user. Replace synthetic paths with healthy local directories. `inspect` is offline, excludes drive E, and reads local registration, PATH candidates, task metadata and drive mappings. It never executes a discovered program. A process hit does not prove availability in an ordinary terminal. Keep full reports private. `-Share` suppresses identities and paths. Only `-OutputPath` creates a report, in an existing directory outside the observed roots.
+Run the commands above in the extracted Beta 2 or Beta 3 directory as a standard Windows user. Replace synthetic paths with healthy local directories. Stewardship Beta 2 skips drive E during inspection. Architecture Beta 3 checks local fixed and removable drives by default, including E if present. Disconnect unsafe devices first. With `CANGEQ_ACCESS_BINDINGS` only verified bindings are allowed. Offline `inspect` reads local registration, PATH candidates, task metadata and drive mappings. It never executes a discovered program. A process hit does not prove availability in an ordinary terminal. Keep full reports private. `-Share` suppresses identities and paths. Only `-OutputPath` creates a report, in an existing directory outside the observed roots.
 
 `capacity scan` enumerates only selected directories, serially, without reading file contents. Windows PowerShell 5.1 may use the system compiler and temporary files to load the scanner. Use GUI cancellation or create the specified fresh cancellation marker while scanning. Review `Gaps` and `StopReason` and retry narrower roots. Shared links count once when identifiable. Allocated and logical bytes describe observed files. Reclaimable space remains unknown. Directory names are hints only. Never infer permission to remove data.
 

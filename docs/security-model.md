@@ -4,7 +4,7 @@
 
 ## 正常执行
 
-选择软件或显式执行命令后开始部署。用户级操作在原账户进程运行；需要管理员权限的操作由正常同一账户 UAC（管理员授权弹窗）启动工作进程。拒绝 UAC 返回退出码 4。
+`Run.bat` 按回车或完成软件自选后会开始部署。普通 `apply` 接受协议并执行。图形界面先审阅，再单独确认。用户级操作在原账户进程运行；需要管理员权限的操作由正常同一账户 UAC（管理员授权弹窗）启动工作进程。拒绝 UAC 返回退出码 4。
 
 工作进程校验请求、计划、账户和本次操作标识，从当前目录清单重建允许的操作；提权请求使用 nonce（一次性随机标识）避免重复消费。计划不提供任意 PowerShell 脚本文本作为执行内容。
 
@@ -15,11 +15,13 @@
 
 ## 图形界面边界
 
-GUI（`ui/Whinset.Gui.ps1`）以当前普通账户运行，自身不申请常驻管理员权限；需要提权的步骤仍由 `whinset.ps1` 既有的同账户一次 UAC 与 nonce 工作进程模型处理。GUI 只从 `config/packages.json` 目录提供勾选项（Key 经正则白名单校验），配置导入在写入前做字段校验且只做字节复制（字符串字段中的命令文本绝不执行），导入覆盖前备份原配置；预设导出只写纯数据 JSON，GUI 从不自动执行预设。子进程参数中开关与包键与路径分别安全转义（`-Package` 为单个逗号分隔参数），标准输出按 UTF-8 读取。取消运行沿用协作式标记，不强制结束安装器进程；GUI 的恢复检查只调用 `recover -Json`。另行确认后才可重试已审阅的同版本任务，`Export result` 在无契约结果时拒绝生成文件。
+Architecture Beta 3 默认打开工作站向导。`ui/Architecture.Worker.ps1` 在后台加载模块，核对工作卷、目录和软件审阅摘要。导入方案不授予执行权限。详见[方案和预览限制](../SECURITY.md#architecture-profiles)。
+
+经典部署界面（`ui/Whinset.Gui.ps1`）以当前普通账户运行，自身不申请常驻管理员权限；需要提权的步骤仍由 `whinset.ps1` 既有的同账户一次 UAC 与 nonce 工作进程模型处理。GUI 只从 `config/packages.json` 目录提供勾选项（Key 经正则白名单校验），配置导入在写入前做字段校验且只做字节复制（字符串字段中的命令文本绝不执行），导入覆盖前备份原配置；预设导出只写纯数据 JSON，GUI 从不自动执行预设。子进程参数中开关与包键与路径分别安全转义（`-Package` 为单个逗号分隔参数），标准输出按 UTF-8 读取。取消运行沿用协作式标记，不强制结束安装器进程；GUI 的恢复检查只调用 `recover -Json`。另行确认后才可重试已审阅的同版本任务，`Export result` 在无契约结果时拒绝生成文件。
 
 ## 提权 Worker 与执行快照完整性（3.0.0-beta.1）
 
-- 提权请求 nonce 必须为 32 位小写十六进制（`^[a-f0-9]{32}$`），创建时间与 UTC 当前时间差必须满足 `-30 < age <= 600` 秒，并核对 `PlanHash`、`RunId`、原始用户 SID 与当前机器身份。校验全部通过后才以原子方式（`CreateNew`）创建消费标记 `elevation-consumed-<nonce>` 并执行；重放同一请求会被拒绝。请求文件本身若已被同账户本地进程篡改，不构成本模型之外的跨用户边界。
+- 提权请求 nonce 必须为 32 位小写十六进制（`^[a-f0-9]{32}$`），创建时间与 UTC 当前时间差必须满足 `-30 <= age <= 600` 秒，并核对 `PlanHash`、`RunId`、原始用户 SID 与当前机器身份。校验全部通过后才以原子方式（`CreateNew`）创建消费标记 `elevation-consumed-<nonce>` 并执行；重放同一请求会被拒绝。请求文件本身若已被同账户本地进程篡改，不构成本模型之外的跨用户边界。
 - 父进程在 `07-Apply.ps1` 中冻结 `src`、`config`、`scripts` 引擎快照并生成 `engine-manifest.json`，将其 SHA-256 作为 `-ManifestSha256` 传给 `src/Whinset.ElevatedWorker.ps1`。
 - Worker 在 `Import-Module Whinset.psd1` **之前**调用 `Assert-WhinsetWorkerSnapshotIntegrity`：核对清单文件哈希、64 位小写 SHA-256 格式、逐文件哈希、无路径遍历/盘符/重解析点/重复条目（不区分大小写去重），以及 `src`/`config`/`scripts` 内无未列入清单的多余文件。任何一项不符即中止提权执行。
 
@@ -35,7 +37,7 @@ GUI（`ui/Whinset.Gui.ps1`）以当前普通账户运行，自身不申请常驻
 - 文本模式：Authorization 头、`Bearer` 令牌、JSON 键值中的凭据键、`token|password|passwd|secret|api_key|access_token|refresh_token|client_secret`（支持连字符/下划线形式）键值、GitHub `github_pat_`/`gh[opsur]_` 令牌、`sk-` 密钥、`AKIA` 后接 16 位字符的 AWS 风格标识，以及 JWT 形态字符串。命中的凭据值统一替换为字面量 `[REDACTED]`（保留键名或 `Authorization:` / `Bearer` 前缀以便定位）。
 - 结构化键名：`token`、`password`、`passwd`、`secret`、`api_key`/`apikey`/`api-key`、`access_token`、`refresh_token`、`client_secret`、`authorization`（大小写不敏感）对应的整个值替换为 `[REDACTED]`，并递归处理嵌套字典与对象（默认最大深度 8）。
 
-**诚实披露的边界**：
+**日志脱敏的局限**：
 
 1. 脱敏针对显式写入日志/事件/结果文件的字段与追加的错误区块；PowerShell `Start-Transcript` 直接捕获的原始控制台主机输出（例如第三方安装器把令牌直接打印到控制台且未经过错误对象路径）**不会**被正则钩子实时拦截。3.0.0-beta.2 起补充事后边界：旧引擎 `Invoke-Winget` 回显前先经 `Protect-SetupNewPCLogText`（与 `Protect-WhinsetLogText` 同规则集）脱敏，`Stop-Transcript` 结束后对 transcript 文件按 UTF-8/UTF-16 识别做**原地脱敏重写**（重写失败仅告警，不中断运行）；重写窗口期内文件短暂含原文，同账户进程读取风险仍在下方第 2 条边界内。
 2. 同一登录用户下的恶意本地进程原则上能读取该用户可读的临时文件或删除消费标记文件；nonce 防重放与快照校验用于防止跨进程意外重放和快照篡改，不声称防御已完全控制同账户会话的攻击者。
@@ -56,7 +58,7 @@ GUI（`ui/Whinset.Gui.ps1`）以当前普通账户运行，自身不申请常驻
 
 启动日志先于模块和配置读取建立，执行状态另存于 `runs`。独立项普通失败后继续，依赖项按状态跳过；取消、UAC 拒绝、重启要求或必须停止整次运行的错误结束后续步骤。
 
-`handoff.json` 只保存材料和配置数据。桌面接续重新验证材料和当前环境；恢复任务重新检查当前前提。相关接口见 [CLI](cli.md)。
+`genesis prepare` 生成的 `handoff.json` 用于材料和配置接续。[Stewardship 交接包](stewardship.md)记录观察和检查点，即使文件名相同也不能用作安装输入。桌面接续重新验证材料和当前环境；恢复任务重新检查当前前提。相关接口见 [CLI](cli.md)。
 
 ## 取消与事件通道（2.6.0）
 

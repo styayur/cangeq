@@ -1,3 +1,7 @@
+【v1 历史资料，仅供查阅】
+以下步骤可能以管理员权限执行 WinUtil、更改系统设置并登记登录续跑任务。请勿照此配置当前版本。
+文中的目录用占位符表示。旧版文件清单见本目录 README.md，现行安装方法见 ../README.zh-CN.md。
+
 Windows 11 新机安装参考：Windows 基础 -> 重启 -> 开发环境
 
 这是人工执行与脚本设计的同一份顺序参考。自动化版本请优先使用：
@@ -13,7 +17,7 @@ Profiles: Minimal / Developer / AI / Engineering / Full，可通过 -Profile 与
 
 0. 直接执行脚本（推荐）
 
-   Set-Location "E:\Docs\configwenjian"
+   Set-Location -LiteralPath "<旧版脚本所在目录>"
    Unblock-File .\SetupNewPC_Optimized.ps1
    Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
    .\SetupNewPC_Optimized.ps1 -Profile Developer
@@ -58,7 +62,7 @@ Profiles: Minimal / Developer / AI / Engineering / Full，可通过 -Profile 与
    .\Install-Applications.WithConfirmation.ps1 -Profile Full
 
    每个应用单独提示，只有输入 Y 才安装。
-4. 硬件与系统诊断
+5. 硬件与系统诊断
 
    LibreHardwareMonitor:
    winget install --id LibreHardwareMonitor.LibreHardwareMonitor -e
@@ -75,7 +79,7 @@ Profiles: Minimal / Developer / AI / Engineering / Full，可通过 -Profile 与
    独立 Process Explorer 入口:
    winget install --id Microsoft.Sysinternals.ProcessExplorer -e
 
-5. 启用 WSL/VMP 前置组件
+6. 启用 WSL/VMP 前置组件
 
    VirtualMachinePlatform 和 Microsoft-Windows-Subsystem-Linux 是 WSL2 与
    Docker Desktop WSL2 backend 的基础组件。启用后检查是否要求重启。

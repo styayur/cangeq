@@ -14,7 +14,7 @@
 
 ## JSON 结果契约
 
-`apply -Json`（及 `status`、`recover` 等命令的 `-Json`）输出一个 JSON 文档。2.6.0 在该文档中新增 `Contract` 对象，作为统一结果契约；原有字段（`Ok`、`ExitCode`、`Status`、`StopAll`、`RunId`、`PlanHash`、`RunDirectory`、`LogPath`、`State`、`Recovery`、`Results`、`Error`、`ErrorDetails`）保持不变。
+`apply -Json` 输出一个 JSON 文档。自 2.6.0 起，执行结果包含 `Contract` 对象。参数错误可能只返回错误信息。`status -Json` 返回 `HasRun`、`Latest`、`Recovery` 等字段，`recover -Json` 仅检查恢复条件。不要假定这些查询包含 `Contract`。`apply` 的原有字段（`Ok`、`ExitCode`、`Status`、`StopAll`、`RunId`、`PlanHash`、`RunDirectory`、`LogPath`、`State`、`Recovery`、`Results`、`Error`、`ErrorDetails`）保持不变。
 
 `Contract` 字段：
 
@@ -47,7 +47,7 @@
 | `InstallationStatus` | 安装事实（安装器观察到的结果） |
 | `VerificationStatus` | 验证结果（安装后检查） |
 | `Phase` | 当前阶段（如 `Dependency`、`Installation`、`Verification`） |
-| `Location` | 实际安装/部署位置（来自计划） |
+| `Location` | 计划中的安装位置，可能为空。实际位置需在安装后核验 |
 | `FailureReason` | 失败原因（成功时为空） |
 | `RestartRequired` | 该操作是否要求重启 |
 
@@ -58,7 +58,7 @@
 | 内部状态 | 契约状态 |
 | --- | --- |
 | `AlreadyInstalled` | `Reused` |
-| `Succeeded` / `Warning`（验证通过） | `Verified` |
+| `Succeeded` / `Warning`（`VerificationStatus` 未标为 `Failed`） | `Verified` |
 | `Succeeded` / `Warning`（验证失败） | `InstalledUnverified` |
 | `AwaitingReboot` | `AwaitingRestart` |
 | `Skipped` | `Skipped` |
@@ -71,7 +71,7 @@
 
 - `recover -Retry -Json` 在既有信封（`Ok`、`ExitCode`、`Status`、`RunId`、`PlanHash`、`State`、`Recovery`、`RunDirectory`、`LogPath`）上补充 **`Contract`** 对象（与 `apply -Json` 同构的逐项契约状态）与 **`Error`** 字段；GUI 结果页与脚本可直接复用契约汇总。
 - `storage inspect|validate|save|defaults -Json` 返回**报告信封**：`Version`、`Command`、`Action`、`Ok`、`ExitCode`、`TargetPath`、`TargetSource`（`Environment`/`StateRoot`）、`TargetExists`、`SavedReadable`、`Editable`、`Layout`、`Storage`（候选/生效布局对象）、`VolumesVerified`、`Issues`（字符串数组）、`Notes`。校验拒绝仍返回报告信封（`Ok=false`、`Issues` 列出原因）；无效输入走通用错误信封（`Ok=false`、`Command`、`ExitCode=2`、`Error`、`ErrorDetails`）。语义边界见 [CLI 文档](cli.md#存储设置动词-storage300-beta2-补充)。
-- 提权拒绝时，运行目录 `events.jsonl`（运行记录，非 `-EventsPath` 协议汇）**自 beta.2 起无条件**追加 `elevation.denied`（含 `Reason` 与 `ElevatedOperationCount`）；提权通道本身失败追加 `elevation.failed`。二者是运行记录事件，不改变 `-EventsPath` 协议事件名集合（仍为 13 种）。
+- 提权拒绝时，运行目录 `operations.jsonl`（运行记录，独立于 `-EventsPath` 指定的 `events.jsonl`）**自 beta.2 起无条件**追加 `elevation.denied`（含 `Reason` 与 `ElevatedOperationCount`）；提权通道本身失败追加 `elevation.failed`。二者是运行记录事件，不改变 `-EventsPath` 协议事件名集合（仍为 13 种）。
 
 ## 退出码
 
@@ -105,7 +105,7 @@
 
 进度规则：没有可信百分比时 `Progress` 为 `{"Indeterminate":true}`；有可信整数百分比时为 `{"Indeterminate":false,"Percent":N}`。Whinset 不输出编造的百分比。
 
-事件名与含义（出现顺序即正常执行顺序，非排他）：
+以下按 `contract -Json` 列出的事件名说明含义。实际顺序取决于操作，例如软件检测可先于 `plan.generated`。
 
 | 事件 | 说明 |
 | --- | --- |

@@ -1,10 +1,14 @@
+【v1 历史资料，仅供查阅】
+以下步骤可能以管理员权限执行 WinUtil、更改系统设置并登记登录续跑任务。请勿照此配置当前版本。
+文中的目录用占位符表示。旧版文件清单见本目录 README.md，现行安装方法见 ../README.zh-CN.md。
+
 Windows 新机配置脚本与 DSC 使用说明
 
 零、直接执行所需的代码（先看这里）
 
 管理员 PowerShell 中执行：
 
-Set-Location "E:\Docs\configwenjian"
+Set-Location -LiteralPath "<旧版脚本所在目录>"
 Unblock-File .\SetupNewPC_Optimized.ps1
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
 .\SetupNewPC_Optimized.ps1 -Profile Developer
@@ -95,7 +99,7 @@ Windows 基础完成后检查待重启状态，必要时保存进度并停止。
 
 1. 在管理员 PowerShell 中进入文件目录。
 
-Set-Location "E:\Docs\configwenjian"
+Set-Location -LiteralPath "<旧版脚本所在目录>"
 
 2. 解除文件锁定，并只对当前进程放行脚本。
 

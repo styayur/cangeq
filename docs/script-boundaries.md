@@ -14,7 +14,8 @@ cangeq 普通桌面操作和 CLI `apply` 都调用 `Invoke-WhinsetSetup`，接�
 | `src/Whinset/03-Readiness.ps1` | 检查 WinGet，请求 App Installer 注册并复查 |
 | `src/Whinset/03-Reconcile.ps1` | 读取、兼容迁移和保存唯一权威 `settings.json` |
 | `scripts/Source-Preflight.ps1` | 只读检查单个 Git 工作树，绕过安装初始化与会话日志 |
-| `cangeq-GUI.cmd`、`Whinset-GUI.cmd`、`ui/Whinset.Gui.ps1`、`ui/Whinset.Gui.xaml` | WPF 图形界面入口与视图：以普通权限通过子进程调用 `cangeq.ps1`，从不导入 Whinset 模块，从不执行导入的配置 |
+| `cangeq-GUI.cmd`、`ui/Architecture.ps1`、`ui/Architecture.Worker.ps1` | Beta 3 默认工作站向导。后台任务加载模块，分开复核目录与软件，安装前比对审阅摘要 |
+| `cangeq-GUI.cmd -Classic`、`Whinset-GUI.cmd`、`ui/Whinset.Gui.ps1`、`ui/Whinset.Gui.xaml` | 经典部署界面，以普通权限通过子进程调用 `cangeq.ps1`，从不导入 Whinset 模块，从不执行导入的配置 |
 | `ui/Whinset.Gui.Model.ps1` | GUI 纯数据模型：目录读取、配置 Schema 校验与字节复制导入/导出、JSON/契约/事件解析，无 WPF 与子进程副作用 |
 | `src/Whinset/02-Contract.ps1` | 接口契约：JSON 结果契约、JSONL 事件协议、协作式取消 |
 | `src/Whinset/02-PackageRules.ps1` | 读取并校验目录中的 `Deployment` 软件规则 |
