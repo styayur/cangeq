@@ -8,6 +8,8 @@
 
 ------------------------------------------------------------------------
 
+> **历史文档**　下文的“当前”指 2026-12-08 交付的 Whinset 2.5.3。此后公开的 [v2.5.3](https://github.com/styayur/cangeq/releases/tag/v2.5.3) 中，`Whinset-v2.5.3.zip` 的 SHA-256 与下文一致。下文保留编写时对公开仓库状态的判断。安装和维护现行版本请参阅 [cangeq 中文说明](README.zh-CN.md)。
+
 ## 1. 文档范围与版本基线
 
 本文记录 Whinset 从早期 Windows 装机脚本、2.2.0 Foundation 基线，到
@@ -25,7 +27,7 @@
 
 **重要的版本同步说明：** 截至 2026-12-08，公开 GitHub 仓库
 `styayur/whinset` 的 `main` 分支 README 仍标注其源代码版本为
-`v2.0.0-rc.2`。本文记录的 2.2.0---2.5.3
+`v2.0.0-rc.2`。本文记录的 2.2.0 至 2.5.3
 是本轮交付包与本地实机迭代形成的开发线。现有材料不能证明 2.5.3
 已同步提交到公开仓库、创建 Git tag 或发布 GitHub Release。因此，本文是
 2.5.3 交付线的技术文档，不代表公开仓库默认分支已经达到 2.5.3。
@@ -89,74 +91,37 @@ Whinset 是面向 Windows 11
 
 公开仓库历史显示，项目由 Windows 新电脑初始化脚本逐步发展为 Whinset：
 
-  ---------------------------------------------------------------------
-  阶段                               主要变化
-  ---------------------------------- ----------------------------------
-  初始 Windows setup 脚本            建立 Windows
-                                     新电脑软件与环境初始化基础。
-
-  v1.0.0                             形成 workstation provisioning
-                                     system（工作站部署系统）。
-
-  v1.1.0                             调整默认 WinUtil 与安装器组合。
-
-  v2.0.0-rc.1                        引入 Whinset PowerShell 模块和
-                                     CLI；软件目录采用稳定 Key 与精确
-                                     Source/ID；引入依赖
-                                     DAG、计划摘要、UAC
-                                     worker、可恢复状态和 JSONL
-                                     运行日志。
-
-  v2.0.0-rc.2                        强化原用户身份边界、同用户
-                                     UAC、一次性
-                                     nonce、计划/状态校验、提权 worker
-                                     快照和中断恢复。真实
-                                     UAC、特权安装与重启仍需 Windows
-                                     验收。
-  ---------------------------------------------------------------------
+| 阶段 | 主要变化 |
+| --- | --- |
+| 初始 Windows setup 脚本 | 建立 Windows 新电脑软件与环境初始化基础。 |
+| v1.0.0 | 形成 workstation provisioning system（工作站部署系统）。 |
+| v1.1.0 | 调整默认 WinUtil 与安装器组合。 |
+| v2.0.0-rc.1 | 引入 Whinset PowerShell 模块和 CLI；软件目录采用稳定 Key 与精确 Source/ID；引入依赖 DAG、计划摘要、UAC worker、可恢复状态和 JSONL 运行日志。 |
+| v2.0.0-rc.2 | 强化原用户身份边界、同用户 UAC、一次性 nonce、计划/状态校验、提权 worker 快照和中断恢复。真实 UAC、特权安装与重启仍需 Windows 验收。 |
 
 公开历史可参考：
 
--   初始脚本：<https://github.com/styayur/whinset/commit/b8e9ea3d0b2074e16dd9b52d135ebf9ee0309cef>
--   v1.0.0：<https://github.com/styayur/whinset/commit/49c6198edfb1cd77d299f91756d597d017ee52f7>
--   v1.1.0：<https://github.com/styayur/whinset/commit/bb4a25bd3c1ca99e0a76b62ad02dfc74c394f041>
--   v2.0.0-rc.1：<https://github.com/styayur/whinset/commit/fc506e5c86c7ce716902687e62b7231d1d28472e>
+-   初始脚本：<https://github.com/styayur/cangeq/commit/b8e9ea3d0b2074e16dd9b52d135ebf9ee0309cef>
+-   v1.0.0：<https://github.com/styayur/cangeq/commit/49c4c9c90708f67051bc150375077663866d4b94>
+-   v1.1.0：<https://github.com/styayur/cangeq/commit/bb4a25bd3c1ca99e0a76b62ad02dfc74c394f041>
+-   v2.0.0-rc.1：<https://github.com/styayur/cangeq/commit/cbf38080baaf743e6807d61ee5c9fdcb472bd863>
 -   v2.0.0-rc.2
-    安全修复：<https://github.com/styayur/whinset/commit/d9dc7c68b6ef952ab4a7c9b3be54a5db9b10edd9>
+    安全修复：<https://github.com/styayur/cangeq/commit/d9dc7c68b6ef952ab4a7c9b3be54a5db9b10edd9>
 
-### 3.2 本轮 2.2.0---2.5.3 交付线
+### 3.2 本轮 2.2.0 至 2.5.3 交付线
 
-  ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-  版本           开发重点                                                                                                                         暴露的问题或验收状态
-  -------------- -------------------------------------------------------------------------------------------------------------------------------- ----------------------------------------------------------------------------------------------
-  **2.2.0        将 Foundation、开发环境和重装向导整合；默认软件清单与基础工具选择成形。                                                          采用单一 `DataRoot` 派生 `Programs/Runtime/Cache/Tools` 等目录；Foundation
-  Foundation**                                                                                                                                    部分流程使用厂商默认位置，可能写入 C 盘。39 项静态归档检查通过，但 PowerShell 执行与 Windows
-                                                                                                                                                  实机验收未完成。
-
-  **2.3.0        将软件、运行环境、工具、数据、缓存、临时文件、项目和状态拆分为独立路径；增加卷身份绑定、已有软件识别、安装阶段准备和桌面接续。   378 项回归通过，但首次 Windows 实机执行被 `D:\apps` 上级目录 ACL
-  Genesis**                                                                                                                                       检查阻断，且正式日志尚未初始化。证明静态测试无法替代真实 Windows 运行。
-
-  **2.4.0**      轻量减法重构：移除运行时 `APPLY` 确认口令和过度权限门禁；启动即记日志；单项失败继续处理其他独立软件。                            修复共享目录权限检查过严、启动早期无日志、管理员进度回传和软件识别集合变量冲突等问题。报告为
-                                                                                                                                                  429 项通过；Windows 专属项目仍需实机验证。
-
-  **2.4.1**      修复 PowerShell `$Matches` 自动变量冲突、uv 参数互斥、日志中文编码和错误堆栈丢失；改善重复运行时的软件/运行环境复用。            报告为 508 项通过、63 个 PowerShell 文件解析通过。实机日志随后仍发现 Miniforge 启动器路径与
-                                                                                                                                                  Sysinternals WinGet 哈希问题。
-
-  **2.4.2**      让不支持自定义目录的软件采用厂商正常安装方式；Chrome 等不再因没有 D 盘安装路径而被阻止。                                         核心方向从"强制所有软件进入 D 盘"调整为"能指定时优先 D 盘，否则按厂商方式安装"。
-
-  **2.4.3**      作为 2.5.0 重构基线，继续整合软件选择、路径和环境配置。                                                                          实机日志暴露 Conda 配置变量冲突、Rustup 安装成功后身份/位置验证失败，以及 Sysinternals
-                                                                                                                                                  下载哈希失配。
-
-  **2.5.0**      统一 `Run.bat` 用户入口、设置来源、安装流程和结果判定；再次运行按当前机器状态重新整理。                                          报告为 617 项通过。完整 Windows 安装器、UAC 和重启验收仍未完成。
-
-  **2.5.1**      修复 Conda 配置变量、Rustup 定向发现，并在 Sysinternals 哈希失配时刷新 WinGet 源后重试。                                         实机仍出现 Conda 调用 `pkgs` 内部临时 Python、Sysinternals 哈希持续不匹配等问题。
-
-  **2.5.2**      Miniforge 优先使用安装根目录 Conda 启动器；Sysinternals 改用微软官方 ZIP 和签名验证；OpenJDK 21 计划部署到 D                     实机确认 Miniforge、Go、Rust 配置成功；Sysinternals 出现 HTTP EOF；C 盘已有 Java
-                 盘；最终用户包精简到 47 个文件。                                                                                                 被误判为满足目标，导致 D 盘 Java 未部署。
-
-  **2.5.3**      Sysinternals 改为 .NET HTTP 流式下载、HTTP Range 断点续传、ETag/Last-Modified 版本一致性检查、ZIP 完整性与 Authenticode          20/20 源码级检查通过，47 文件 ZIP 检查通过。随后用户在真实 Windows 上手动验证 Sysinternals、D
-                 验证；修正 OpenJDK C/D 盘副本判断。                                                                                              盘 Java、JAVA_HOME 和 C 盘旧 JDK，三个验收目标全部通过。
-  ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+| 版本 | 开发重点 | 暴露的问题或验收状态 |
+| --- | --- | --- |
+| **2.2.0 Foundation** | 将 Foundation、开发环境和重装向导整合；默认软件清单与基础工具选择成形。 | 采用单一 `DataRoot` 派生 `Programs/Runtime/Cache/Tools` 等目录；Foundation 部分流程使用厂商默认位置，可能写入 C 盘。39 项静态归档检查通过，但 PowerShell 执行与 Windows 实机验收未完成。 |
+| **2.3.0 Genesis** | 将软件、运行环境、工具、数据、缓存、临时文件、项目和状态拆分为独立路径；增加卷身份绑定、已有软件识别、安装阶段准备和桌面接续。 | 378 项回归通过，但首次 Windows 实机执行被 `D:\apps` 上级目录 ACL 检查阻断，且正式日志尚未初始化。证明静态测试无法替代真实 Windows 运行。 |
+| **2.4.0** | 轻量减法重构：移除运行时 `APPLY` 确认口令和过度权限门禁；启动即记日志；单项失败继续处理其他独立软件。 | 修复共享目录权限检查过严、启动早期无日志、管理员进度回传和软件识别集合变量冲突等问题。报告为 429 项通过；Windows 专属项目仍需实机验证。 |
+| **2.4.1** | 修复 PowerShell `$Matches` 自动变量冲突、uv 参数互斥、日志中文编码和错误堆栈丢失；改善重复运行时的软件/运行环境复用。 | 报告为 508 项通过、63 个 PowerShell 文件解析通过。实机日志随后仍发现 Miniforge 启动器路径与 Sysinternals WinGet 哈希问题。 |
+| **2.4.2** | 让不支持自定义目录的软件采用厂商正常安装方式；Chrome 等不再因没有 D 盘安装路径而被阻止。 | 核心方向从"强制所有软件进入 D 盘"调整为"能指定时优先 D 盘，否则按厂商方式安装"。 |
+| **2.4.3** | 作为 2.5.0 重构基线，继续整合软件选择、路径和环境配置。 | 实机日志暴露 Conda 配置变量冲突、Rustup 安装成功后身份/位置验证失败，以及 Sysinternals 下载哈希失配。 |
+| **2.5.0** | 统一 `Run.bat` 用户入口、设置来源、安装流程和结果判定；再次运行按当前机器状态重新整理。 | 报告为 617 项通过。完整 Windows 安装器、UAC 和重启验收仍未完成。 |
+| **2.5.1** | 修复 Conda 配置变量、Rustup 定向发现，并在 Sysinternals 哈希失配时刷新 WinGet 源后重试。 | 实机仍出现 Conda 调用 `pkgs` 内部临时 Python、Sysinternals 哈希持续不匹配等问题。 |
+| **2.5.2** | Miniforge 优先使用安装根目录 Conda 启动器；Sysinternals 改用微软官方 ZIP 和签名验证；OpenJDK 21 计划部署到 D 盘；最终用户包精简到 47 个文件。 | 实机确认 Miniforge、Go、Rust 配置成功；Sysinternals 出现 HTTP EOF；C 盘已有 Java 被误判为满足目标，导致 D 盘 Java 未部署。 |
+| **2.5.3** | Sysinternals 改为 .NET HTTP 流式下载、HTTP Range 断点续传、ETag/Last-Modified 版本一致性检查、ZIP 完整性与 Authenticode 验证；修正 OpenJDK C/D 盘副本判断。 | 20/20 源码级检查通过，47 文件 ZIP 检查通过。随后用户在真实 Windows 上手动验证 Sysinternals、D 盘 Java、JAVA_HOME 和 C 盘旧 JDK，三个验收目标全部通过。 |
 
 ### 3.3 关键设计转变
 
@@ -214,52 +179,29 @@ flowchart TD
 
 ### 4.3 核心模块职责
 
-  ----------------------------------------------------------------------------------------
-  模块                      主要职责
-  ------------------------- --------------------------------------------------------------
-  `00-Constants.ps1`        版本、Schema、命令白名单、组名与退出码。
-
-  `01-Utilities.ps1`        JSON、SHA-256、原子写入、日志事件、错误详情、机器/用户身份。
-
-  `02-Catalog.ps1`          软件目录读取、Key/ID 解析、Profile/Group 选择、依赖排序。
-
-  `02-PackageRules.ps1`     软件安装位置与部署规则解析。
-
-  `03-Discovery.ps1`        注册信息、文件、可执行文件和已有工具发现。
-
-  `03-Environment.ps1`      Windows、PowerShell、WinGet、软件源和重启状态检查。
-
-  `03-Readiness.ps1`        WinGet 版本与当前用户注册就绪检查。
-
-  `03-Reconcile.ps1`        保存设置的读取、兼容迁移与统一。
-
-  `03-Storage.ps1`          SplitRoots 路径、卷绑定、目录边界、环境变量和缓存策略。
-
-  `04-Security.ps1`         同机器/同用户、提权请求、nonce、计划与状态身份验证。
-
-  `04-State.ps1`            运行状态、逐项结果、事件记录和最近运行索引。
-
-  `05-Plan.ps1`             构建操作计划、依赖关系、计划摘要和可信计划校验。
-
-  `06-Runner.ps1`           WinGet 与官方材料安装、Sysinternals/JDK
-                            专用部署、Conda/Go/Rust/WUTNet 等执行器。
-
-  `06-Runtimes.ps1`         uv/Python 与 fnm/Node 运行环境、版本和命令入口管理。
-
-  `07-Apply.ps1`            执行编排、UAC worker、进度回传、结果合并和恢复。
-
-  `08-Format.ps1`           人类可读结果、JSON 输出、status/doctor/resolve 与命令补全。
-
-  `08-Foundation.ps1`       Foundation 软件与 WUTNet 脚本能力。
-
-  `09-Genesis.ps1`          Genesis 设置、材料暂存、交接与接续。
-
-  `09-Migration.ps1`        旧目录与历史状态只读评估。
-
-  `09-Setup.ps1`            Foundation、开发环境与组合安装任务编排。
-
-  `10-Cli.ps1`              `Invoke-Whinset` 命令分发与参数校验。
-  ----------------------------------------------------------------------------------------
+| 模块 | 主要职责 |
+| --- | --- |
+| `00-Constants.ps1` | 版本、Schema、命令白名单、组名与退出码。 |
+| `01-Utilities.ps1` | JSON、SHA-256、原子写入、日志事件、错误详情、机器/用户身份。 |
+| `02-Catalog.ps1` | 软件目录读取、Key/ID 解析、Profile/Group 选择、依赖排序。 |
+| `02-PackageRules.ps1` | 软件安装位置与部署规则解析。 |
+| `03-Discovery.ps1` | 注册信息、文件、可执行文件和已有工具发现。 |
+| `03-Environment.ps1` | Windows、PowerShell、WinGet、软件源和重启状态检查。 |
+| `03-Readiness.ps1` | WinGet 版本与当前用户注册就绪检查。 |
+| `03-Reconcile.ps1` | 保存设置的读取、兼容迁移与统一。 |
+| `03-Storage.ps1` | SplitRoots 路径、卷绑定、目录边界、环境变量和缓存策略。 |
+| `04-Security.ps1` | 同机器/同用户、提权请求、nonce、计划与状态身份验证。 |
+| `04-State.ps1` | 运行状态、逐项结果、事件记录和最近运行索引。 |
+| `05-Plan.ps1` | 构建操作计划、依赖关系、计划摘要和可信计划校验。 |
+| `06-Runner.ps1` | WinGet 与官方材料安装、Sysinternals/JDK 专用部署、Conda/Go/Rust/WUTNet 等执行器。 |
+| `06-Runtimes.ps1` | uv/Python 与 fnm/Node 运行环境、版本和命令入口管理。 |
+| `07-Apply.ps1` | 执行编排、UAC worker、进度回传、结果合并和恢复。 |
+| `08-Format.ps1` | 人类可读结果、JSON 输出、status/doctor/resolve 与命令补全。 |
+| `08-Foundation.ps1` | Foundation 软件与 WUTNet 脚本能力。 |
+| `09-Genesis.ps1` | Genesis 设置、材料暂存、交接与接续。 |
+| `09-Migration.ps1` | 旧目录与历史状态只读评估。 |
+| `09-Setup.ps1` | Foundation、开发环境与组合安装任务编排。 |
+| `10-Cli.ps1` | `Invoke-Whinset` 命令分发与参数校验。 |
 
 `Whinset.psm1` 加载公共配置、兼容核心和 `src/Whinset`
 下模块；`Whinset.ElevatedWorker.ps1` 是受控提权执行入口。
@@ -328,18 +270,18 @@ Acyclic Graph，有向无环图），并对计划生成摘要。依赖循环、�
 
 当前 `config/genesis.json` 使用以下布局：
 
-  角色        默认路径                       用途
-  ----------- ------------------------------ --------------------------------
-  Apps        `D:\apps`                      普通软件本体
-  Runtime     `D:\apps\runtimes`             Python、Node 等受管运行环境
-  Tools       `D:\apps\tools`                开发工具、命令入口和工具目录
-  Data        `D:\data`                      应用长期数据
-  State       `D:\data\whinset`              Whinset 配置、状态、日志与报告
-  Cache       `D:\cache`                     uv、pip、npm、Conda 等缓存
-  Artifacts   `D:\cache\whinset\artifacts`   下载和离线安装材料
-  Temp        `D:\temp\whinset`              任务临时文件
-  Projects    `D:\work`                      用户项目工作区
-  Cli         `D:\apps\whinset`              可选安装后的 Whinset CLI 入口
+| 角色 | 默认路径 | 用途 |
+| --- | --- | --- |
+| Apps | `D:\apps` | 普通软件本体 |
+| Runtime | `D:\apps\runtimes` | Python、Node 等受管运行环境 |
+| Tools | `D:\apps\tools` | 开发工具、命令入口和工具目录 |
+| Data | `D:\data` | 应用长期数据 |
+| State | `D:\data\whinset` | Whinset 配置、状态、日志与报告 |
+| Cache | `D:\cache` | uv、pip、npm、Conda 等缓存 |
+| Artifacts | `D:\cache\whinset\artifacts` | 下载和离线安装材料 |
+| Temp | `D:\temp\whinset` | 任务临时文件 |
+| Projects | `D:\work` | 用户项目工作区 |
+| Cli | `D:\apps\whinset` | 可选安装后的 Whinset CLI 入口 |
 
 软件目录与 Whinset 状态目录分离。把 Whinset 状态写入 `D:\data\whinset`
 不会导致软件自动安装在该目录下。
@@ -378,52 +320,30 @@ E 盘在 `ArtifactSources`
 当前软件目录包含 34 个唯一软件
 Key，分组如下。一个软件可以属于多个组，因此各组数量不能相加当作唯一软件数量。
 
-  ----------------------------------------------------------------------------------------------------------------------
-  分组               软件
-  ------------------ ---------------------------------------------------------------------------------------------------
-  Core               Notepad3、7-Zip
-
-  Developer          PowerShell 7、Git、GitHub CLI、uv、Windows Terminal、fnm
-
-  AI                 ChatGPT Desktop、OpenAI Codex CLI
-
-  Engineering        R、RStudio、FreeCAD、Miniforge
-
-  Personal           Clash Verge Rev、HiBit
-                     Uninstaller、Chrome、PixPin、LibreHardwareMonitor、CrystalDiskInfo、CrystalDiskMark、Sysinternals
-                     Suite、Process Explorer、Steam、PotPlayer、Thorium
-
-  Optional           Postman、OpenJDK 21、Go、Rustup、MinGW-w64 GCC、R、RStudio、FreeCAD、Zed、Miniforge、Git LFS
-
-  Foundation         Clash Verge Rev、PowerShell 7、Bitwarden
-  ----------------------------------------------------------------------------------------------------------------------
+| 分组 | 软件 |
+| --- | --- |
+| Core | Notepad3、7-Zip |
+| Developer | PowerShell 7、Git、GitHub CLI、uv、Windows Terminal、fnm |
+| AI | ChatGPT Desktop、OpenAI Codex CLI |
+| Engineering | R、RStudio、FreeCAD、Miniforge |
+| Personal | Clash Verge Rev、HiBit Uninstaller、Chrome、PixPin、LibreHardwareMonitor、CrystalDiskInfo、CrystalDiskMark、Sysinternals Suite、Process Explorer、Steam、PotPlayer、Thorium |
+| Optional | Postman、OpenJDK 21、Go、Rustup、MinGW-w64 GCC、R、RStudio、FreeCAD、Zed、Miniforge、Git LFS |
+| Foundation | Clash Verge Rev、PowerShell 7、Bitwarden |
 
 `Geek` 是 `ExistingApplications` 中的已有应用识别项，不是当前 34 个
 WinGet 软件条目之一。WUTNet 是单独的固定版本脚本能力，不是 WinGet 包。
 
 ### 7.2 Profiles
 
-  -------------------------------------------------------------------------
-  Profile               组                    用途
-  --------------------- --------------------- -----------------------------
-  `custom`              空                    仅安装明确选择的软件/组
-
-  `minimal`             Core                  Notepad3 + 7-Zip
-
-  `developer`           Core + Developer      基础编辑、压缩、Git、GitHub
-                                              CLI、fnm、uv、PowerShell
-                                              7、Windows Terminal
-
-  `ai`                  Core + AI             基础软件与 AI 桌面/CLI
-
-  `engineering`         Core + Engineering    工程与科学计算软件
-
-  `full`                所有组                完整目录；必须主动选择
-
-  `foundation`          Foundation            PowerShell 7、Clash
-                                              Verge、Bitwarden；WUTNet 通过
-                                              Foundation 专项入口处理
-  -------------------------------------------------------------------------
+| Profile | 组 | 用途 |
+| --- | --- | --- |
+| `custom` | 空 | 仅安装明确选择的软件/组 |
+| `minimal` | Core | Notepad3 + 7-Zip |
+| `developer` | Core + Developer | 基础编辑、压缩、Git、GitHub CLI、fnm、uv、PowerShell 7、Windows Terminal |
+| `ai` | Core + AI | 基础软件与 AI 桌面/CLI |
+| `engineering` | Core + Engineering | 工程与科学计算软件 |
+| `full` | 所有组 | 完整目录；必须主动选择 |
+| `foundation` | Foundation | PowerShell 7、Clash Verge、Bitwarden；WUTNet 通过 Foundation 专项入口处理 |
 
 当前 `config/genesis.json` 保存的默认软件选择为
 Notepad3、7-Zip、Git、GitHub CLI、fnm、uv；Python 目标版本设置为
@@ -432,33 +352,16 @@ Notepad3、7-Zip、Git、GitHub CLI、fnm、uv；Python 目标版本设置为
 
 ### 7.3 特殊环境适配
 
-  ---------------------------------------------------------------------------------------------------
-  能力                   管理方式与关键边界
-  ---------------------- ----------------------------------------------------------------------------
-  Python / uv            uv 负责 Python 版本与依赖；缓存固定到 D 盘。受管 `uv`/`uvx`
-                         入口检查缓存与临时路径。
-
-  Node.js / fnm          fnm 管理 Node 版本；运行前验证 Node/npm 的真实路径与会话 PATH。
-
-  Miniforge / Conda      优先调用安装根目录的 `python.exe -m conda`，或根目录
-                         `Scripts\conda.exe`；不得从 `pkgs` 缓存目录挑选临时包启动器。
-
-  Go                     Go 安装/复用后验证 `go version`，并配置 GOPATH、GOMODCACHE、GOCACHE 等 D
-                         盘路径。
-
-  Rust                   Rustup 使用受管 `CARGO_HOME` / `RUSTUP_HOME`，验证 `rustc` 和
-                         `cargo`，命令入口位于 D 盘工具目录。
-
-  OpenJDK 21             只有 `D:\apps\OpenJDK21` 的 Java 21 通过验证才满足分目录目标；C 盘旧 JDK
-                         保留，不作为活动 D 盘 `JAVA_HOME`。
-
-  Sysinternals Suite     微软官方 ZIP；流式下载、Range 续传、ETag/Last-Modified、长度与 ZIP
-                         中央目录检查；部署后验证核心工具和二进制 Authenticode 签名。
-
-  WUTNet                 固定版本脚本材料放入 D
-                         盘工具目录；校园网账号登录、安装与具体网络认证按独立流程处理，不把它伪装成
-                         WinGet 软件。
-  ---------------------------------------------------------------------------------------------------
+| 能力 | 管理方式与关键边界 |
+| --- | --- |
+| Python / uv | uv 负责 Python 版本与依赖；缓存固定到 D 盘。受管 `uv`/`uvx` 入口检查缓存与临时路径。 |
+| Node.js / fnm | fnm 管理 Node 版本；运行前验证 Node/npm 的真实路径与会话 PATH。 |
+| Miniforge / Conda | 优先调用安装根目录的 `python.exe -m conda`，或根目录 `Scripts\conda.exe`；不得从 `pkgs` 缓存目录挑选临时包启动器。 |
+| Go | Go 安装/复用后验证 `go version`，并配置 GOPATH、GOMODCACHE、GOCACHE 等 D 盘路径。 |
+| Rust | Rustup 使用受管 `CARGO_HOME` / `RUSTUP_HOME`，验证 `rustc` 和 `cargo`，命令入口位于 D 盘工具目录。 |
+| OpenJDK 21 | 只有 `D:\apps\OpenJDK21` 的 Java 21 通过验证才满足分目录目标；C 盘旧 JDK 保留，不作为活动 D 盘 `JAVA_HOME`。 |
+| Sysinternals Suite | 微软官方 ZIP；流式下载、Range 续传、ETag/Last-Modified、长度与 ZIP 中央目录检查；部署后验证核心工具和二进制 Authenticode 签名。 |
+| WUTNet | 固定版本脚本材料放入 D 盘工具目录；校园网账号登录、安装与具体网络认证按独立流程处理，不把它伪装成 WinGet 软件。 |
 
 ## 8. 2.5.3 的重点实现
 
@@ -542,59 +445,43 @@ Whinset
 
 ### 10.1 开发阶段自动化检查
 
-  -----------------------------------------------------------------------------
-  版本                 报告的检查结果                 证据边界
-  -------------------- ------------------------------ -------------------------
-  2.2.0                39 项静态 ZIP/配置检查通过     PowerShell 执行与 Windows
-                                                      实机未运行
-
-  2.3.0                378 项回归通过；56 个          测试在 Linux PowerShell
-                       PowerShell 文件解析通过；51 项 7.7.0；22 项 Windows
-                       ZIP 检查通过                   专属检查未运行
-
-  2.4.0                429 项回归通过；42 项 ZIP      不等于完整 Windows
-                       检查通过                       实机验收
-
-  2.4.1                508 项回归通过；63 个          Windows
-                       PowerShell 文件解析通过        安装器/UAC/重启仍需实机
-
-  2.5.0                617 项回归通过                 构建环境为 Linux
-                                                      PowerShell 7.5.4；Windows
-                                                      实机未运行
-
-  2.5.1                640 项回归通过                 后续真实日志仍发现
-                                                      Conda/Sysinternals 问题
-
-  2.5.2                22 项最终包检查通过；47        后续 Windows 实机发现
-                       文件用户包                     Sysinternals EOF 与 Java
-                                                      目标路径问题
-
-  2.5.3                20/20 源码级检查通过；47 文件  构建环境未执行真实
-                       ZIP、CRC、路径和回读检查通过   Windows 下载、PowerShell
-                                                      5.1 安装器或完整 UAC 流程
-  -----------------------------------------------------------------------------
+| 版本 | 报告的检查结果 | 证据边界 |
+| --- | --- | --- |
+| 2.2.0 | 39 项静态 ZIP/配置检查通过 | PowerShell 执行与 Windows 实机未运行 |
+| 2.3.0 | 378 项回归通过；56 个 PowerShell 文件解析通过；51 项 ZIP 检查通过 | 测试在 Linux PowerShell 7.7.0；22 项 Windows 专属检查未运行 |
+| 2.4.0 | 429 项回归通过；42 项 ZIP 检查通过 | 不等于完整 Windows 实机验收 |
+| 2.4.1 | 508 项回归通过；63 个 PowerShell 文件解析通过 | Windows 安装器/UAC/重启仍需实机 |
+| 2.5.0 | 617 项回归通过 | 构建环境为 Linux PowerShell 7.5.4；Windows 实机未运行 |
+| 2.5.1 | 640 项回归通过 | 后续真实日志仍发现 Conda/Sysinternals 问题 |
+| 2.5.2 | 22 项最终包检查通过；47 文件用户包 | 后续 Windows 实机发现 Sysinternals EOF 与 Java 目标路径问题 |
+| 2.5.3 | 20/20 源码级检查通过；47 文件 ZIP、CRC、路径和回读检查通过 | 构建环境未执行真实 Windows 下载、PowerShell 5.1 安装器或完整 UAC 流程 |
 
 ### 10.2 2.5.3 用户侧 Windows 验收
 
 在 2.5.3 交付后，用户提供的 PowerShell 7.7.0 验收输出确认：
 
-**Sysinternals Suite** - `D:\apps\SysinternalsSuite` 存在。 - 扫描到 151
-个 EXE。 - 扫描到 151 个二进制文件；Microsoft Authenticode 签名异常数为
-0。 - 原始 ZIP 可读取，大小 357.3 MiB，164 个条目。
+**Sysinternals Suite**
 
-**OpenJDK 21** - `D:\apps\OpenJDK21\release` 显示
-`JAVA_VERSION=21.0.13.1`。 - `java.exe -version` 成功。 -
-`javac.exe -version` 成功。
+- `D:\apps\SysinternalsSuite` 存在。
+- 扫描到 151 个 EXE。
+- 扫描到 151 个二进制文件；Microsoft Authenticode 签名异常数为 0。
+- 原始 ZIP 可读取，大小 357.3 MiB，164 个条目。
 
-**JAVA_HOME 与旧版本保留** - Machine、User 和当前 Process 的 `JAVA_HOME`
-均为 `D:\apps\OpenJDK21`。 - 当前 PATH 实际解析到
-`D:\apps\OpenJDK21\bin\java.exe`。 - 原
-`C:\Program Files\Microsoft\jdk-21.0.13.103-hotspot` 文件仍存在，且
-`java -version` 正常。
+**OpenJDK 21**
 
-因此，2.5.3 的三个重点验收目标------Sysinternals 部署与签名、D 盘 JDK
+- `D:\apps\OpenJDK21\release` 显示 `JAVA_VERSION=21.0.13.1`。
+- `java.exe -version` 成功。
+- `javac.exe -version` 成功。
+
+**JAVA_HOME 与旧版本保留**
+
+- Machine、User 和当前 Process 的 `JAVA_HOME` 均为 `D:\apps\OpenJDK21`。
+- 当前 PATH 实际解析到 `D:\apps\OpenJDK21\bin\java.exe`。
+- 原 `C:\Program Files\Microsoft\jdk-21.0.13.103-hotspot` 文件仍存在，且 `java -version` 正常。
+
+因此，2.5.3 的三个重点验收目标——Sysinternals 部署与签名、D 盘 JDK
 运行、JAVA_HOME 指向 D 且 C 盘旧 JDK
-保留------均有用户侧实机命令输出支持。
+保留——均有用户侧实机命令输出支持。
 
 **证据限制：** 本次上传的 `result(6).json` 和 `session(6).log`
 是启动阶段快照，`result.json` 状态仍为
@@ -635,9 +522,13 @@ UAC、WinGet、重启和干净系统安装流程均已完成认证。
 ### 11.2 新增特殊运行环境
 
 Python、Node、Conda、Go、Rust、Java
-等不能只当作普通桌面软件。应有专用配置器负责： - 识别现有可执行文件； -
-判断目标目录是否真正就绪； - 配置缓存和命令入口； -
-在新进程/新终端中验证； - 区分"软件已安装"和"开发环境已可用"。
+等不能只当作普通桌面软件。应有专用配置器负责：
+
+- 识别现有可执行文件；
+- 判断目标目录是否真正就绪；
+- 配置缓存和命令入口；
+- 在新进程/新终端中验证；
+- 区分"软件已安装"和"开发环境已可用"。
 
 ### 11.3 新增官方便携材料
 
@@ -662,12 +553,12 @@ Python、Node、Conda、Go、Rust、Java
 
 2.5.2
 起采用最终用户包文件白名单，排除测试套件、CI、构建工具、历史报告和重复材料；2.5.3
-保持 47 个文件。维护原则是： -
-用户包只包含启动、运行、必要配置、简明文档和许可证； -
-测试、构建、审查和历史证据保留在开发仓库/验收材料； -
-不为了减少文件数把所有 PowerShell 逻辑合并成不可维护的巨型脚本； -
-每次构建验证版本一致性、ZIP
-CRC、路径安全、编码、文件白名单和两次构建摘要一致性。
+保持 47 个文件。维护原则是：
+
+- 用户包只包含启动、运行、必要配置、简明文档和许可证；
+- 测试、构建、审查和历史证据保留在开发仓库/验收材料；
+- 不为了减少文件数把所有 PowerShell 逻辑合并成不可维护的巨型脚本；
+- 每次构建验证版本一致性、ZIP CRC、路径安全、编码、文件白名单和两次构建摘要一致性。
 
 ## 12. 当前结论
 
@@ -707,9 +598,9 @@ CRC、路径安全、编码、文件白名单和两次构建摘要一致性。
 
 ### 项目链接
 
--   GitHub：<https://github.com/styayur/whinset>
+-   GitHub：<https://github.com/styayur/cangeq>
 -   当前公开
-    README：<https://github.com/styayur/whinset/blob/main/README.md>
+    README：<https://github.com/styayur/cangeq/blob/main/README.md>
 -   PowerShell WinGet
     包管理器：<https://learn.microsoft.com/windows/package-manager/winget/>
 -   Sysinternals

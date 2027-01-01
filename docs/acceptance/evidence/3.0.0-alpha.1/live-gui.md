@@ -38,6 +38,8 @@
 
 ## 5. 截图清单（2000×1360 PNG）
 
+[查看 alpha.1 标签下的原图](https://github.com/styayur/cangeq/tree/v3.0.0-alpha.1/docs/assets)。后续版本沿用了部分文件名。
+
 - `docs/assets/gui-overview.png`（环境检查表 + 品牌说明）
 - `docs/assets/gui-select.png`（默认六项勾选、搜索框、已选计数）
 - `docs/assets/gui-review.png`（Plan hash、目录版本、10 项操作表）
